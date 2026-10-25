@@ -8,6 +8,8 @@
 const RenderNutriMind = (() => {
   const STORE = "cnr.nutrimind.v2";
   const OLD_STORE = "cnr.nutrimind.v1";
+  const SID_STORE = "cnr.nutrimind.sid"; // anonymous id for server memory (nm_ + random), kept apart so "forget" can replace it
+  const REASONS = [["inaccurate", "Inaccurate"], ["incomplete", "Missing info"], ["unclear", "Unclear"], ["other", "Other"]];
   const MAX_Q = 600;
   const MAX_SAVED = 40;
   const MAX_CHATS = 25;
@@ -122,9 +124,11 @@ const RenderNutriMind = (() => {
     let chats = [];
     let activeId = null;
     let memory = null;
+    let server = true;
     try {
       const s = JSON.parse(localStorage.getItem(STORE) || "null");
       if (s && Array.isArray(s.chats)) {
+        server = s.server !== false;
         chats = s.chats.filter((c) => c && typeof c.id === "string" && Array.isArray(c.messages)).map(cleanChat);
         activeId = s.activeId;
         memory = s.memory;
@@ -140,7 +144,7 @@ const RenderNutriMind = (() => {
     memory.seen = now;
     let active = chats.find((c) => c.id === activeId) || chats.slice().sort((a, b) => b.updated - a.updated)[0];
     if (!active) { active = newChat(); chats.unshift(active); }
-    return { chats, activeId: active.id, memory, messages: active.messages.slice(), mode: active.mode, busy: false, stream: null };
+    return { chats, activeId: active.id, memory, server, messages: active.messages.slice(), mode: active.mode, busy: false, stream: null };
   }
   const activeChat = () => state.chats.find((c) => c.id === state.activeId);
 
@@ -160,7 +164,7 @@ const RenderNutriMind = (() => {
     }
     for (let tries = 0; tries < 5; tries++) {
       try {
-        localStorage.setItem(STORE, JSON.stringify({ v: 2, activeId: state.activeId, chats: state.chats, memory: state.memory }));
+        localStorage.setItem(STORE, JSON.stringify({ v: 2, activeId: state.activeId, chats: state.chats, memory: state.memory, server: state.server }));
         return;
       } catch {
         // Storage full: drop the oldest saved chat and try again.
@@ -186,10 +190,47 @@ const RenderNutriMind = (() => {
     return Object.entries(state.memory.topics).sort((a, b) => b[1] - a[1]).slice(0, n).map((e) => e[0]);
   }
   function forgetMemory() {
+    newSessionId(); // the old server notes can no longer be reached from this browser
     state.memory = cleanMemory(null);
     state.memory.seen = Date.now();
     hero = null;
     save();
+  }
+
+  // ── Server memory: short notes about what you asked, kept under an anonymous id for this browser ──
+  function sessionId() {
+    try {
+      let id = localStorage.getItem(SID_STORE) || "";
+      if (!/^nm_[a-z0-9]{12,40}$/.test(id)) {
+        id = "nm_" + (Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join(""));
+        localStorage.setItem(SID_STORE, id);
+      }
+      return id;
+    } catch { return ""; }
+  }
+  function newSessionId() { try { localStorage.removeItem(SID_STORE); } catch { /* ignore */ } }
+  const apiBase = () => String((AppState.state && AppState.state.baseUrl) || "").replace(/\/$/, "");
+  async function post(path, payload, ms) {
+    const site = ApiClient.siteRequest(apiBase() + path);
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms || 15000);
+    try {
+      return await fetch(site.url, { method: "POST", headers: { "Content-Type": "application/json", ...site.headers }, body: JSON.stringify(payload), signal: ctrl.signal });
+    } finally { clearTimeout(t); }
+  }
+  function writeServerMemory(q) {
+    const sid = state.server ? sessionId() : "";
+    if (!sid) return;
+    post("/memory/write", { session_id: sid, content: `User asked: ${q}`.slice(0, 300) }).catch(() => {});
+  }
+  async function sendFeedback(m, rating, reason) {
+    const i = state.messages.indexOf(m);
+    const q = i > 0 && state.messages[i - 1].role === "user" ? state.messages[i - 1].text : "";
+    if (!q) return;
+    try {
+      const res = await post("/feedback", { fid: m.fid, rating, reason: reason || "", mode: state.mode, question: q, answer: m.text });
+      flash(res.ok ? (rating === "none" ? "Feedback removed" : "Thanks for the feedback") : "Couldn't send feedback. Saved on this device.");
+    } catch { flash("Couldn't send feedback. Saved on this device."); }
   }
 
   // ── Dynamic welcome and sample prompts ──
@@ -405,8 +446,9 @@ const RenderNutriMind = (() => {
             <section class="nm-mem" aria-label="What NutriMind remembers">
               <h4>What NutriMind remembers</h4>
               <p class="nm-mem__text" id="nm-mem-text"></p>
+              <label class="nm-switch"><input type="checkbox" id="nm-server" /><span>Server memory: let NutriMind use my past questions to tailor answers</span></label>
               <button type="button" class="btn btn--sm" id="nm-forget">Forget my interests</button>
-              <p class="nm-mem__hint">Saved only in this browser. Never sent anywhere except the question you ask.</p>
+              <p class="nm-mem__hint">Chats stay in this browser. With server memory on, a short note of each question is stored under a random id (no name or account) and used to personalise answers. Forgetting starts a fresh id.</p>
             </section>
           </aside>
         </div>
@@ -441,6 +483,7 @@ const RenderNutriMind = (() => {
       paintDrawer();
       if (!state.messages.length) paint();
     });
+    root.querySelector("#nm-server").addEventListener("change", (e) => { state.server = e.target.checked; save(); flash(state.server ? "Server memory on" : "Server memory off"); });
     view.drawer.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer(); });
     root.addEventListener("keydown", (e) => { if (e.key === "Escape" && !view.drawer.hidden) closeDrawer(); });
   }
@@ -545,6 +588,7 @@ const RenderNutriMind = (() => {
     view.drawer.querySelector("#nm-mem-text").textContent = top.length
       ? "You have been exploring: " + top.map((k) => TOPICS[k][1] + " " + TOPICS[k][0]).join(", ") + "."
       : "Nothing yet. As you ask questions, NutriMind notices the topics you care about and tailors the welcome and ideas.";
+    view.drawer.querySelector("#nm-server").checked = state.server;
     view.drawer.querySelector("#nm-forget").disabled = !top.length && !state.memory.recent.length;
   }
 
@@ -689,6 +733,42 @@ const RenderNutriMind = (() => {
     ask(u.text, { attempt });
   }
 
+  const THUMB_UP = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 7.2V13H2.8V7.2H5zm0 0 2.3-4.6c1 0 1.7.8 1.5 1.8L8.4 6h3.6c.9 0 1.5.8 1.3 1.6l-.9 4.2a1.4 1.4 0 0 1-1.4 1.2H5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  const THUMB_DOWN = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="transform:rotate(180deg)"><path d="M5 7.2V13H2.8V7.2H5zm0 0 2.3-4.6c1 0 1.7.8 1.5 1.8L8.4 6h3.6c.9 0 1.5.8 1.3 1.6l-.9 4.2a1.4 1.4 0 0 1-1.4 1.2H5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+
+  // Like / dislike. The choice is kept with the message; a dislike offers one tap to say why.
+  function feedbackEl(m) {
+    const box = el('<span class="nm-fb" role="group" aria-label="Rate this answer"></span>');
+    const up = el(`<button type="button" class="nm-act nm-fb__btn" aria-label="Good answer" title="Good answer">${THUMB_UP}</button>`);
+    const down = el(`<button type="button" class="nm-act nm-fb__btn" aria-label="Bad answer" title="Bad answer">${THUMB_DOWN}</button>`);
+    const why = el('<span class="nm-fb__why"></span>');
+    const sync = () => {
+      up.setAttribute("aria-pressed", m.fb === "up");
+      down.setAttribute("aria-pressed", m.fb === "down");
+      why.innerHTML = "";
+      if (m.fb !== "down") return;
+      const lead = document.createElement("span");
+      lead.textContent = "What went wrong?";
+      why.appendChild(lead);
+      for (const [key, label] of REASONS) {
+        const c = el(`<button type="button" class="nm-chip" aria-pressed="${m.fbReason === key}">${esc(label)}</button>`);
+        c.addEventListener("click", () => { m.fbReason = key; save(); sync(); sendFeedback(m, "down", key); });
+        why.appendChild(c);
+      }
+    };
+    const rate = (value) => {
+      m.fb = m.fb === value ? undefined : value;
+      m.fbReason = undefined;
+      save(); sync();
+      sendFeedback(m, m.fb || "none", "");
+    };
+    up.addEventListener("click", () => rate("up"));
+    down.addEventListener("click", () => rate("down"));
+    box.append(up, down, why);
+    sync();
+    return box;
+  }
+
   function messageEl(m, index) {
     if (m.role === "user") {
       if (view.editing === index) return editorEl(m, index);
@@ -743,6 +823,7 @@ const RenderNutriMind = (() => {
       catch { copy.textContent = "Press and hold to copy"; }
     });
     tools.appendChild(copy);
+    if (m.fid) tools.appendChild(feedbackEl(m));
     if (!state.busy) {
       if (index === state.messages.length - 1 && index > 0) {
         const re = el(`<button type="button" class="nm-act">${RETRY_ICON}<span>Retry</span></button>`);
@@ -891,12 +972,19 @@ const RenderNutriMind = (() => {
     const timer = setTimeout(() => ctrl.abort(), 45000);
     try {
       const site = ApiClient.siteRequest(base + "/rag/ask");
-      const res = await fetch(site.url, {
+      const sid = state.server ? sessionId() : "";
+      const call = (withSession) => fetch(site.url, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...site.headers },
-        body: JSON.stringify(opts.attempt ? { query: apiQuery, context: state.mode, top_k: TOPK_STEPS[opts.attempt % TOPK_STEPS.length] } : { query: apiQuery, context: state.mode }),
+        body: JSON.stringify({
+          query: apiQuery, context: state.mode,
+          ...(opts.attempt ? { top_k: TOPK_STEPS[opts.attempt % TOPK_STEPS.length] } : {}),
+          ...(withSession ? { session_id: sid } : {}),
+        }),
         signal: ctrl.signal,
       });
+      let res = await call(!!sid);
+      if (!res.ok && sid && res.status !== 429) res = await call(false); // memory unavailable: answer without it
       const body = await res.json().catch(() => null);
       const data = body && (body.data || body);
       if (res.ok && data && typeof data.answer === "string" && data.answer.trim()) {
@@ -904,7 +992,8 @@ const RenderNutriMind = (() => {
           reply = { role: "bot", text: "I wasn't sure what you meant, so I haven't answered. Try again with the food name, for example \u201CHow many calories are in 50 g of nsima?\u201D", sources: [] };
         } else {
           const shaped = shapeAnswer(data);
-          reply = { role: "bot", text: shaped.text, sources: shaped.sources, tries: opts.attempt || 0 };
+          reply = { role: "bot", text: shaped.text, sources: shaped.sources, tries: opts.attempt || 0, fid: uid() };
+          if (!opts.attempt) writeServerMemory(q);
         }
       } else {
         reply = { role: "bot", error: true, text: failText(res.status), retry: q };

@@ -142,3 +142,13 @@ body.is-nutrimind .content { max-width: 820px; padding: 16px 20px 0; }
 
 .nm-toast { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1100; background: var(--text-primary); color: var(--bg); font-size: 13px; padding: 8px 14px; border-radius: 999px; box-shadow: var(--shadow-md); }
 @media (prefers-reduced-motion: reduce) { .nm-drawer__panel { animation: none; } }
+
+/* Feedback and server memory */
+.nm-fb { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.nm-fb__btn { padding: 2px 4px; border-radius: 6px; }
+.nm-fb__btn[aria-pressed="true"] { color: var(--accent-strong); background: var(--accent-bg); }
+.nm-fb__why { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; font-size: 12px; color: var(--text-secondary); }
+.nm-chip { font: inherit; font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--bg); border: 1px solid var(--border-strong); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.nm-chip[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.nm-switch { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.4; color: var(--text-primary); cursor: pointer; }
+.nm-switch input { margin-top: 3px; accent-color: var(--accent); flex: none; }
