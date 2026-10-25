@@ -63,7 +63,7 @@ const WEIGHT_BASED = new Set(["weight_kg", "bmi", "waz", "whz", "baz"]);
 
 const PLAUSIBLE_RANGE = { weight_kg: [0.3, 400], height_cm: [20, 260], muac_cm: [5, 60], hc_cm: [20, 70] };
 // WHO Anthro flags for biologically implausible z-scores; head circumference, MUAC and BMI 5-19 use the same +/-5 the repo's endpoints use.
-const IMPLAUSIBLE_Z = { waz: [-6, 5], haz: [-6, 6], whz: [-5, 5], baz: [-5, 5], hcz: [-5, 5], muacz: [-5, 5] };
+export const IMPLAUSIBLE_Z = { waz: [-6, 5], haz: [-6, 6], whz: [-5, 5], baz: [-5, 5], hcz: [-5, 5], muacz: [-5, 5] };
 
 // A condition has a state per visit: 0 none, 1 present, 2 severe (or obesity). labels[state] is what the response shows.
 export const CONDITIONS = {
@@ -402,6 +402,25 @@ async function loadReferences(needs, fetchRows) {
   }
   await Promise.all(jobs);
   return { store, failed, errors };
+}
+
+// ─── Z-scores for single measurements (used by the data quality engine) ─────
+
+/**
+ * WHO z-scores for a list of single child measurements, with the reference rows read in a few batched queries.
+ * items: [{ sex: 'boys'|'girls', ageMonths, weightKg?, heightCm?, hcCm?, muacCm?, measured?: 'lying'|'standing' }]
+ * Returns { results: [{ ind, na }], referenceErrors } in the same order; ind holds waz, haz, whz, baz, hcz, muacz and muac_class
+ * exactly as the longitudinal engine and GET /growth/assess compute them. No implausible-value filtering happens here.
+ */
+export async function childZScores(items, fetchRows, opts = {}) {
+  const o = { ...DEFAULTS, ...opts };
+  const visits = items.map((it) => ({
+    ageMonths: Number.isInteger(it.ageMonths) ? it.ageMonths : null,
+    weightKg: it.weightKg ?? null, heightCm: it.heightCm ?? null, hcCm: it.hcCm ?? null, muacCm: it.muacCm ?? null, measured: it.measured ?? null,
+  }));
+  const plans = items.map((it, i) => planVisit({ sex: it.sex ?? null }, visits[i], o));
+  const refs = await loadReferences(collectNeeds(plans), fetchRows);
+  return { results: items.map((_, i) => computeIndicators(visits[i], plans[i], refs, o)), referenceErrors: refs.errors };
 }
 
 // ─── One participant ────────────────────────────────────────────────────────

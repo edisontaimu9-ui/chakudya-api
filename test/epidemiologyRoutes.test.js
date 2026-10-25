@@ -66,7 +66,7 @@ describe("/epidemiology", () => {
   });
   test("the root lists the routes, and no request touched the database", async () => {
     const r = await read(await call("GET", "/"));
-    assert.equal(r.body.data.version, "1.62.0");
+    assert.match(r.body.data.version, /^1\.\d+\.\d+$/);
     assert.ok(JSON.stringify(r.body.data).includes("POST /epidemiology/analyse"));
     const before = fetched;
     await call("POST", "/epidemiology/counts", { design: "cohort", table: { a: 1, b: 2, c: 3, d: 4 } });

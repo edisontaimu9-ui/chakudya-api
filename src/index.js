@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.62.0
+ * Version: 1.63.0
+ * v1.63.0 changes: nutrition data quality & harmonisation engine (src/dataQuality.js, no SQL, any API key, nothing stored). POST /data-quality/audit (a survey or study dataset -> unit and range validation through the
+ *   /research/harmonise rules, WHO z-score implausibility flags, consistency checks (age against dates, swapped columns, BMI and supplied z-scores against recomputed values, duplicates), survey-level quality: completeness,
+ *   digit preference, age heaping, sex and age ratios, z-score SD / skewness / kurtosis, by team or cluster, and an analysis-ready table), GET /data-quality/reference. Reads the WHO reference tables (read only) in a few batched queries.
  * v1.62.0 changes: nutrition epidemiology engine (src/epidemiology.js, src/epidemiologyStats.js, no SQL, no database reads, any API key, nothing stored). POST /epidemiology/analyse (research dataset + design -> prevalence,
  *   cumulative incidence and person-time rates where the design permits, risk / prevalence / odds ratios and differences with confidence intervals, stratified indicators, Mantel-Haenszel adjustment, group means),
  *   POST /epidemiology/counts (the same estimators from published or tabulated counts), GET /epidemiology/reference. A case_control design returns odds ratios only.
@@ -726,6 +729,7 @@ import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.j
 import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from "./energyLookup.js";
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
 import { computeGestationalAge, computePregnancyWeightGain, computePregnancyPlan, computePregnancyAssessment, pregnancyReferenceCatalog } from "./pregnancy.js";
+import { auditRequest as auditDataQuality, dataQualityReference } from "./dataQuality.js";
 import { analyseRequest as analyseEpidemiology, countsRequest as epidemiologyCounts, epidemiologyReference } from "./epidemiology.js";
 import { analyseParticipantRequest as analyseLongitudinal, analyseCohortRequest as analyseLongitudinalCohort, longitudinalReference } from "./longitudinal.js";
 import { harmonise as harmoniseResearch, convertValues as convertResearchValues, researchVariables, researchReference, needsNcpTerms } from "./researchEngine.js";
@@ -793,7 +797,7 @@ import { capSearchTerms } from "./searchTerms.js";
 // Single source of truth for the version reported by GET / (handleRoot).
 // Bump this alongside the changelog comment at the top of this file — the two
 // had drifted out of sync before (header said v1.4.0, GET / said v1.2.0).
-const CNR_VERSION = "1.62.0";
+const CNR_VERSION = "1.63.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1453,6 +1457,10 @@ function routePolicy(resource, method, param, action) {
   // Clinical nutrition research engine (src/researchEngine.js): standardisation of the request body. Only harmonise reads ncp_diagnosis_terms (read only), and only when diagnoses are sent. Any valid key.
   if (resource === "research" && ((param === "harmonise" && method === "POST") || (param === "convert" && method === "POST") || ((param === "variables" || param === "reference") && method === "GET"))) {
     return { auth: "key", rate: { limit: param === "harmonise" ? 30 : 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Nutrition data quality engine (src/dataQuality.js): audit of the request body. audit reads the WHO growth reference tables (read only, a few batched queries per request). Any valid key.
+  if (resource === "data-quality" && ((param === "audit" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: param === "audit" ? 20 : 100, windowSeconds: 60, scope: "ip" } };
   }
   // Nutrition epidemiology engine (src/epidemiology.js): arithmetic on the request body. No database access. Any valid key.
   if (resource === "epidemiology" && (((param === "analyse" || param === "counts") && method === "POST") || (param === "reference" && method === "GET"))) {
@@ -8183,6 +8191,8 @@ function handleRoot(env) {
         "GET  /research/reference[?section=rules|units|diagnoses|outcomes|limits]   (API key) → matching rules, unit factors, diagnosis concept list, outcome definitions and limits",
       ],
       longitudinal: [
+        "POST /data-quality/audit   (API key) → {records:[...], columns?, units?, missing_codes?, date_format?, group_by?, supplied_z?, options?{flag_rule, include_table, ...}} → unit and range validation, WHO z-score implausibility flags, consistency checks, survey quality (completeness, digit preference, age heaping, sex and age ratios, z-score SD), a per-team table and an analysis-ready table; nothing is corrected",
+        "GET  /data-quality/reference[?section=checks|survey_indicators|input|limits]   (API key) → what each check means, thresholds and limits",
         "POST /epidemiology/analyse   (API key) → {design: cross_sectional|cohort|case_control, records:[...], outcome:{variable, below|positive|...}, exposure?, strata?, adjust_for?, indicators?, means?, person_time?, confidence_level?, design_effect?} → prevalence or cumulative incidence with exact or Wilson intervals, risk / prevalence / odds ratios and differences with confidence intervals, stratified indicators, Mantel-Haenszel adjusted estimates, incidence rates; a case_control design returns odds ratios only",
         "POST /epidemiology/counts   (API key) → {design, proportions?:[{events,n}], table?:{a,b,c,d}, strata?:[{a,b,c,d}], rates?:{...}} → the same estimators from published or tabulated counts",
         "GET  /epidemiology/reference[?section=designs|measures|methods|input|limits]   (API key) → design rules, formulas, methods and limits",
@@ -10122,6 +10132,30 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         const result = harmoniseResearch(body, rctx);
         if (!result.ok) return err(result.error);
         return success(result.data, { message: "Research data harmonisation" });
+      }
+      return notFound();
+    }
+
+    case "data-quality": {
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        const result = dataQualityReference(url.searchParams.get("section") ?? undefined);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Data quality reference" });
+      }
+      if (param === "audit") {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        // WHO reference rows, read-only. A failed query is reported in the audit's warnings instead of failing the request.
+        const fetchRows = async (table, filters, limit) => {
+          const { ok, status, body: rows } = await db.select(table, { filters, limit });
+          if (!ok) throw new Error(rows?.message || `Query failed (${status})`);
+          return Array.isArray(rows) ? rows : [];
+        };
+        const result = await auditDataQuality(body, fetchRows, { today: new Date().toISOString().slice(0, 10) });
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Data quality audit" });
       }
       return notFound();
     }

@@ -135,3 +135,16 @@ export function fisherExact(a, b, c, d) {
   }
   return Math.min(1, p);
 }
+
+/** Exact two-sided binomial test of k successes in n trials against probability p0 (sum of outcomes no more likely than the observed one). */
+export function binomialTwoSided(k, n, p0) {
+  if (!(n > 0) || !(p0 > 0 && p0 < 1)) return null;
+  const lnPmf = (x) => lnGamma(n + 1) - lnGamma(x + 1) - lnGamma(n - x + 1) + x * Math.log(p0) + (n - x) * Math.log(1 - p0);
+  const obs = lnPmf(k);
+  let p = 0;
+  for (let x = 0; x <= n; x++) {
+    const l = lnPmf(x);
+    if (l <= obs + 1e-9) p += Math.exp(l);
+  }
+  return Math.min(1, p);
+}

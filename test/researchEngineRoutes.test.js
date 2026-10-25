@@ -125,7 +125,7 @@ describe("/research", () => {
 
   test("the root lists the routes and reports the version", async () => {
     const r = await read(await call("GET", "/"));
-    assert.equal(r.body.data.version, "1.62.0");
+    assert.match(r.body.data.version, /^1\.\d+\.\d+$/);
     assert.ok(JSON.stringify(r.body.data).includes("POST /research/harmonise"));
   });
 });

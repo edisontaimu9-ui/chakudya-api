@@ -1795,6 +1795,60 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/longitudinal/cohort \
 
 Screening and research aid, not a diagnosis. Trend, change and status-transition rules are this engine's own descriptive definitions (see `GET /longitudinal/reference`).
 
+### Nutrition data quality engine (`/data-quality`) — `v1.63.0+`
+
+Audits a survey or study dataset before analysis and returns it standardised, with every problem named and traced to the record, the variable and the field team. Any valid API key, nothing stored, no SQL to run. It reads the WHO growth reference tables (read only) in a few batched queries, the same tables and classifiers behind `GET /growth/assess`, so a z-score here is the z-score that endpoint returns.
+
+| Route | What it does |
+|---|---|
+| `POST /data-quality/audit` | Up to 2000 `records`: unit and range validation, implausible z-scores, consistency checks, survey-level quality, per-team comparison, optional analysis-ready table |
+| `GET /data-quality/reference` | What each check means, the screening bands and the limits; `section=checks\|survey_indicators\|input\|limits` |
+
+**Relation to `/research`.** Unit validation, plausibility ranges, missing codes (`missing_codes`), date formats and variable naming come from `POST /research/harmonise`, and `columns`, `units`, `missing_codes` and `date_format` work exactly as they do there (variable names such as `weight`, `height`, `length`, `muac`, `hc`, `age-years`, `sex`, `date-of-birth`, `assessment-date`). The audit runs harmonise on your records in chunks, then adds what a single-study harmoniser cannot: checks against the WHO growth standards, checks across records, and survey-level statistics.
+
+**Record-level checks.** Each has a severity: `error` (the value is left out of the table), `warning`, or `info` (counted, not listed per record).
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `out_of_range`, `not_numeric`, `unrecognised_unit`, `unrecognised_category` | error | From harmonise. A value out of range lists the units in which it would be plausible (`possible_units`: 9100 kg reads as grams) |
+| `implausible_z` | error | A WHO z-score outside the WHO limits (haz -6/+6, waz -6/+5, whz -5/+5, baz and head-circumference and MUAC -5/+5), or with `options.flag_rule: "survey_mean"` more than `flag_range` (default 3) from the survey's own mean; `"both"` applies both |
+| `weight_exceeds_height` | error | Weight in kg above height in cm: the columns may be swapped. Both are left out |
+| `visit_before_birth`, `future_date` | error | Date problems; age is not used from a bad date |
+| `age_mismatch` | warning | An age column and the dates disagree by more than 1 month; the dates are used |
+| `bmi_mismatch` | warning | A recorded BMI differs from weight and height by more than `bmi_tolerance` (0.5) |
+| `z_mismatch` | warning | A supplied z-score (`supplied_z: {"haz": "haz_col"}`) differs from the recomputed WHO value by more than `z_tolerance` (0.1): another reference, software version, age rounding, or a unit error |
+| `duplicate_record`, `duplicate_visit`, `duplicate_id` | warning | Identical records; the same id twice for one visit date; the same id twice with no visit date |
+
+Z-scores are worked out for children with a usable sex and age up to 228 months; position (lying under 24 months, standing from 24) follows the column used (`length` or `height`) and the WHO adjustment is applied and noted. Adults and records with no sex or age get unit, range and consistency checks only.
+
+**Survey-level indicators** (children aged `options.age_range`, default 6 to 59 months):
+- `completeness` of sex, age, weight, height or length, MUAC and head circumference, among the mapped columns.
+- `flagged`: records with an implausible z-score, overall and by indicator. For MUAC-for-age the band is excellent up to 1.0%, good up to 1.5%, acceptable up to 2.0%, problematic above (the mwana plausibility checks).
+- `z_scores`: mean, SD, skewness and excess kurtosis of each z-score after flagged values are removed. A weight-for-height SD outside `sd_range` (default 0.8 to 1.2) is noted. This is a screening convention, not a standard.
+- `digit_preference` for weight, height or length, MUAC and head circumference: the share of values ending in each digit **as written in the column** (the resolution is the finest decimal place found, so 0.1 kg data count the tenths digit), a chi-square p against evenly spread digits, and a `heaping_index` (0 for even digits, about 100 when every value ends in one digit) corrected for chance so small groups compare with large ones. A top digit holding 20% or more of values is called marked (convention).
+- `age_heaping`: share of ages at whole years against the share expected if ages were spread evenly, for ages given as a months column (ages worked out from dates cannot heap). A ratio of 2 or more is flagged.
+- `sex_ratio` and `age_ratio`: exact binomial tests (boys against girls; the share aged 24 months or more against the share expected for an even spread of ages, 0.667 for 6 to 59 months, overridable with `age_ratio_expected`). A small p can be real (sampling, migration) as well as selective measurement.
+
+**By team or cluster.** `group_by: "team"` repeats the indicators for each value (up to 50 groups) and lists a group under `review` when its flag rate is at least double the survey's, its weight-for-height SD is outside `sd_range`, or its digit heaping is well above the survey's and significant.
+
+**Output.** `summary` (records ok, with warnings, with excluded values), `warnings`, `columns` (how each column was matched, from harmonise), `issues` (count, percent and example records per code), `suspected_unit_errors` (the unit in which each group of out-of-range values would be plausible, and what to declare), `survey_indicators`, `by_group`, `records` (the records with issues, up to `max_issue_records`, default 200), and with `options.include_table: true` an analysis-ready `table` (standardised values, z-scores, `qc_status`, `qc_codes`) in which every value an error flag removed is null.
+
+**Nothing is corrected.** A flagged value stays in the report with its reason and is left out of the table. SMART/ENA plausibility scores are not reproduced: read the statistics against your survey protocol.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/data-quality/audit \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"group_by":"team",
+       "columns":{"age_months":{"variable":"age-years","unit":"mo"},"weight_kg":{"variable":"weight","unit":"kg"},
+                  "length_cm":{"variable":"length","unit":"cm"},"muac_mm":{"variable":"muac","unit":"mm"}},
+       "options":{"include_table":true},
+       "records":[{"id":"C1","team":"T1","sex":"F","age_months":14,"weight_kg":8.9,"length_cm":71.2,"muac_mm":138},
+                  {"id":"C2","team":"T1","sex":"M","age_months":20,"weight_kg":9400,"length_cm":79,"muac_mm":141}]}'
+# -> C2's weight is flagged out_of_range, suspected_unit_errors says it would be plausible in g, and C2's weight is null in the table
+```
+
+Screening aid for data cleaning, not a verdict on a survey.
+
 ### Nutrition epidemiology engine (`/epidemiology`) — `v1.62.0+`
 
 Turns a research dataset, or counts from a paper, into the measures an epidemiologist reports: prevalence, incidence where the design permits, risk and odds ratios, differences, confidence intervals and stratified indicators. Any valid API key, nothing stored, no database read, no SQL to run.

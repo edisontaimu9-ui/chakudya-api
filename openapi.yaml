@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.62.0
+  version: 1.63.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -84,6 +84,7 @@ tags:
 - name: Research engine
 - name: Longitudinal outcomes
 - name: Nutrition epidemiology
+- name: Data quality
 - name: Ingredients
 - name: DRI
 - name: RAG
@@ -7506,6 +7507,62 @@ paths:
       summary: Request fields, variables, condition definitions, pattern rules, thresholds and limits (API key)
       parameters:
       - {name: section, in: query, schema: {type: string, enum: [input, variables, conditions, patterns, thresholds, limits]}}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /data-quality/audit:
+    post:
+      tags:
+      - Data quality
+      summary: Audit a nutrition dataset for unit errors, implausible measurements and inconsistencies (API key)
+      description: 'Send up to 2000 records (a survey or study dataset). Units, ranges, missing codes and variable names are validated with the same rules as POST /research/harmonise (columns, units, missing_codes and date_format work the same way). Children with sex and age (a date of birth with an assessment date, or an age column) get WHO z-scores from the same classifiers as GET /growth/assess, and implausible ones are flagged against the WHO limits (haz -6/+6, waz -6/+5, whz -5/+5, baz -5/+5), or against the survey mean with options.flag_rule survey_mean. Consistency checks: age column against dates, visit before birth, future dates, weight above height (swapped columns), recorded BMI against weight and height, supplied z-scores (supplied_z) against recomputed ones, duplicate records, ids and visits. Survey-level quality: completeness, digit preference in weight, height and MUAC (terminal-digit counts, chi-square p and a chance-corrected heaping index), age heaping, sex ratio and age ratio (exact binomial tests), and the mean, SD, skewness and kurtosis of each z-score; group_by repeats these for each team or cluster and lists those to review. Suspected unit errors are listed with the unit in which the values would be plausible. Nothing is corrected: flagged values are left in the report and set to null in the optional analysis table (options.include_table). Screening aid, not a verdict; SMART/ENA plausibility scores are not reproduced. Nothing is stored.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records: {type: array, maxItems: 2000, items: {type: object}}
+                columns: {type: object, description: 'source column -> {variable, unit?, value_map?}, as in /research/harmonise'}
+                units: {type: object, additionalProperties: {type: string}}
+                missing_codes: {type: array, maxItems: 20, items: {}}
+                date_format: {type: string, enum: [dmy, mdy, ymd]}
+                group_by: {type: string, description: 'column naming the team, cluster or enumerator (up to 50 groups)'}
+                supplied_z: {type: object, description: 'indicator -> column of z-scores from other software, e.g. {haz: haz_col}', additionalProperties: {type: string}}
+                options:
+                  type: object
+                  properties:
+                    flag_rule: {type: string, enum: [who, survey_mean, both], default: who}
+                    flag_range: {type: number, minimum: 1, maximum: 6, default: 3, description: 'z-score units from the survey mean (survey_mean rule)'}
+                    z_tolerance: {type: number, default: 0.1}
+                    bmi_tolerance: {type: number, default: 0.5}
+                    sd_range: {type: array, items: {type: number}, minItems: 2, maxItems: 2, default: [0.8, 1.2]}
+                    min_n: {type: integer, minimum: 10, maximum: 1000, default: 30}
+                    age_range: {type: array, items: {type: integer}, minItems: 2, maxItems: 2, default: [6, 59], description: 'whole months, for sex ratio, age ratio and the survey summaries'}
+                    age_ratio_expected: {type: number}
+                    max_issue_records: {type: integer, maximum: 2000, default: 200}
+                    include_table: {type: boolean, default: false}
+            example: {group_by: team, columns: {age_months: {variable: age-years, unit: mo}, weight_kg: {variable: weight, unit: kg}, length_cm: {variable: length, unit: cm}, muac_mm: {variable: muac, unit: mm}}, options: {include_table: true}, records: [{id: C1, team: T1, sex: F, age_months: 14, weight_kg: 8.9, length_cm: 71.2, muac_mm: 138}, {id: C2, team: T1, sex: M, age_months: 20, weight_kg: 9400, length_cm: 79, muac_mm: 141}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /data-quality/reference:
+    get:
+      tags:
+      - Data quality
+      summary: What each check means, the screening bands and the limits (API key)
+      parameters:
+      - {name: section, in: query, schema: {type: string, enum: [checks, survey_indicators, input, limits]}}
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'
