@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.59.0
+  version: 1.60.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -81,6 +81,7 @@ tags:
 - name: Critical care nutrition
 - name: Enteral nutrition
 - name: Micronutrient assessment
+- name: Research engine
 - name: Ingredients
 - name: DRI
 - name: RAG
@@ -7285,6 +7286,110 @@ paths:
               properties:
                 serum_k_mmol_l: {type: number}
             example: {serum_k_mmol_l: 2.6}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /research/harmonise:
+    post:
+      tags:
+      - Research engine
+      summary: Standardise nutrition variables across one or several clinical studies (API key)
+      description: 'Puts anthropometry, dietary intake, biochemistry, clinical signs, diagnoses and outcomes on one set of names and units. Send records for one study, or studies[] (each with study_id, records and optionally its own columns, units, date_format) for a pooled table. Units are never guessed: a value with no unit is reported as assumed_canonical. Out-of-range values are flagged with the units in which they would be plausible and are not altered. Derived: BMI and WHO adult class, % weight change (positive = loss), MUAC status, macronutrient % energy and per kg, GLIM, length of stay, 28- and 90-day mortality. Diagnoses (free text, ICD-10, NCP codes) map to a fixed concept list; negation and ambiguity return status review. Up to 500 records, 150 columns. Screening and standardisation aid, not a diagnosis.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                study_id: {type: string}
+                records: {type: array, maxItems: 500, items: {type: object}}
+                studies:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [study_id, records]
+                    properties:
+                      study_id: {type: string}
+                      records: {type: array, items: {type: object}}
+                      columns: {type: object, description: 'source column -> {variable, unit?, value_map?}'}
+                      units: {type: object, additionalProperties: {type: string}}
+                unit_system: {type: string, enum: [conventional, si]}
+                target_units: {type: object, additionalProperties: {type: string}}
+                columns: {type: object}
+                units: {type: object, additionalProperties: {type: string}}
+                missing_codes: {type: array, maxItems: 20, items: {}}
+                date_format: {type: string, enum: [dmy, mdy, ymd]}
+                population: {type: string, enum: [adult, paediatric, mixed]}
+                glim_bmi_cutoffs: {type: string, enum: [default, asian]}
+                muac_scheme: {type: string, enum: [cmam, who_hiv_2008]}
+                implausible: {type: string, enum: [flag, 'null']}
+                keep: {type: array, maxItems: 20, items: {type: string}}
+                assume_alive_without_death_date: {type: boolean}
+            example: {study_id: QECH, units: {albumin: g/L}, columns: {sex_code: {variable: sex, value_map: {'1': male, '2': female}}}, records: [{id: p1, age: 54, sex_code: 2, weight_lb: 150, height_cm: 165, albumin: 32, crp: '<5', diagnosis: 'Severe acute malnutrition; HIV positive'}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /research/convert:
+    post:
+      tags:
+      - Research engine
+      summary: Convert one nutrition value between units, with a plausibility check (API key)
+      description: 'Send {variable, value, from, to?} or {conversions: [...]} (up to 100). to defaults to the canonical unit, or the SI unit when unit_system is si. The value is converted and marked plausible or not; it is never refused for being out of range.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                variable: {type: string}
+                value: {}
+                from: {type: string}
+                to: {type: string}
+                unit_system: {type: string, enum: [conventional, si]}
+                conversions: {type: array, maxItems: 100, items: {type: object}}
+            example: {conversions: [{variable: glucose, value: 5.5, from: mmol/L}, {variable: hba1c, value: 48, from: mmol/mol}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /research/variables:
+    get:
+      tags:
+      - Research engine
+      summary: Data dictionary of standardised variables (API key)
+      description: 'Name, domain, kind, canonical and SI unit, accepted units, LOINC code (only where the API already registers one), plausibility range, aliases; plus the derived variables and their rules.'
+      parameters:
+      - {name: domain, in: query, schema: {type: string, enum: [anthropometry, biochemical, clinical, demographic, diagnosis, dietary, nfpe, outcome, timeline]}}
+      - {name: q, in: query, schema: {type: string}, description: 'search name, alias or label'}
+      - {name: name, in: query, schema: {type: string}, description: 'one variable by name or alias'}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /research/reference:
+    get:
+      tags:
+      - Research engine
+      summary: Matching rules, unit factors, diagnosis concepts and outcome definitions (API key)
+      parameters:
+      - {name: section, in: query, schema: {type: string, enum: [rules, units, diagnoses, outcomes, limits]}}
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'

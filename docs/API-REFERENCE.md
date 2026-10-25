@@ -1727,6 +1727,43 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/enteral-nutrition/cal
 # -> 63 ml/hr x 24 hours (1512 ml/day); 145 ml free water flush Q4
 ```
 
+### Clinical nutrition research engine (`/research`) — `v1.60.0+`
+
+Standardises the variables that differ between clinical nutrition studies so datasets can be compared and pooled: anthropometry, dietary intake, biochemical indicators, clinical signs, nutrition diagnoses and outcomes. Any valid API key, nothing stored, no SQL to run. Variable names, canonical units, LOINC codes and plausibility limits come from the same registry as `POST /fhir/Bundle/$nutrition-assessment`, and the cut-offs are the ones the other routes use (WHO adult BMI classes, weight-loss intervals, GLIM, fixed MUAC cut-offs), so a value means the same thing everywhere.
+
+| Route | What it does |
+|---|---|
+| `POST /research/harmonise` | Standardise one study (`records`) or several (`studies`): units, derived indices, diagnoses, outcomes, a flat table and a data-quality report |
+| `POST /research/convert` | One value, or up to 100, converted between units with a plausibility check |
+| `GET /research/variables` | Data dictionary: `domain`, `q` (search) or `name` (one variable, by name or alias) |
+| `GET /research/reference` | Matching rules, unit factors, diagnosis concept list and outcome definitions; `section=rules\|units\|diagnoses\|outcomes\|limits` |
+
+**Request.** `records` is an array of up to 500 objects (up to 150 distinct columns). Each key is matched, in order, by your `columns` mapping (`{"alb": {"variable": "albumin", "unit": "g/L"}, "sex_code": {"variable": "sex", "value_map": {"1": "male", "2": "female"}}}`), by a variable name or alias (`wt`, `hb`, `dbp`), then by name plus unit (`weight_lb`, `albumin_g_l`, `energy_kj`). A column that matches nothing is listed under `columns` as `unmapped` and in `warnings`; list it in `keep` to copy it through. `id` (or `record_id`, `subject_id`, `participant_id`) is carried as the identifier.
+
+**Units are never guessed.** Order of precedence: the cell (`"12 g/dL"` or `{"value": 12, "unit": "g/dL"}`), the `columns` unit, the unit in the column name, the study-wide `units` (`{"albumin": "g/L"}`), then the canonical unit, which is reported as `assumed_canonical` with a warning. Output is in each variable's canonical unit, or SI with `unit_system: "si"` (mmol/L, g/L, µmol/L, mmol/mol, kJ), and `target_units` overrides one variable. A converted value keeps its `original`. Decimal commas, numeric codes (`1`/`2`) and `dd/mm` dates are not guessed: use `value_map` and `date_format`.
+
+**Plausibility.** Values outside a variable's limits are flagged, never changed. The flag lists the units in which the number would be plausible (albumin `32` read as g/dL gives `possible_units: ["g/L"]`), which is how mixed-unit columns show up. `implausible: "null"` sets them to null. `"<5"` and `">200"` are kept as the number and marked `censored`. Missing: null, empty, `NA`, `N/A`, plus any `missing_codes` you declare (`[-99, 999]`).
+
+**Derived values** (shown only when every input is present): `bmi`, `bmi-category` (WHO adult classes, age 18+, not in pregnancy; children are pointed to `GET /growth/assess`), `waist-to-height-ratio`, `weight-change-percent` (positive = loss, as elsewhere in the API) and `weight-loss-significance` (standard intervals only), `muac-status` (CMAM cut-offs 6-59 months, WHO 2008 above; `muac_scheme` overrides), protein / fat / carbohydrate % energy and protein and energy per kg, `age-years` from dates, `length-of-stay`, `mortality-28d` and `mortality-90d` (true, false, or null with a reason; `assume_alive_without_death_date: true` only if follow-up is complete), and `glim-status` when the dataset carries GLIM inputs (adults; `glim_bmi_cutoffs: "asian"` for Asian cut-offs). `glim-status` is `insufficient-data` unless the criteria are already met or every criterion could be assessed, so a missing muscle assessment never reads as "not malnourished".
+
+**Diagnoses.** Put free text, ICD-10 codes or NCP codes in a `diagnosis` column (`dx`, `diagnoses`, `icd10`): one value, several separated by `;` or `|`, or an array. A fixed list of concepts (malnutrition by severity, stunting, wasting, weight status, micronutrient deficiencies, dehydration, dysphagia, malabsorption, common comorbidities) is assigned only on a text pattern, an ICD-10 prefix (longest wins: `E44.0` moderate, `E44.1` mild, `E46` unspecified) or an NCP code. Negation or uncertainty (`not obese`, `HIV negative`, `history of TB`, `suspected ...`) and several conditions in one text return `status: "review"` with the `candidates`, not a guess; unmatched text is `unmapped` and kept. `ncp_candidates` are NCP terms a dietitian would consider, with term text read from the NCP diagnostic terminology; an unknown NCP code is `invalid_code`. If that table cannot be read the codes are returned without term text and a warning says so.
+
+**Outcomes.** `died-in-hospital`, `readmission-30d`, `icu-admission`, `hospital-acquired-infection` (yes/no words or 1/0), `length-of-stay` and `icu-length-of-stay` (hours, days, weeks or months become days), and `cmam-outcome` (`cured`, `died`, `defaulted`, `non-responder`, `transferred`, with common spellings such as *recovered*, *lost to follow-up*, *non-recovered*, *referred*).
+
+**Several studies.** Send `studies: [{study_id, records, columns?, units?, date_format?}]` (up to 10, 500 records in all). Each study keeps its own column names and units; `unit_system` and `target_units` are set once at the top level so every study lands in the same units. The response has `pooled.table` (`study_id`, `id`, then one column per variable, with `units`) and `pooled.coverage` (`in_all_studies`, and `gaps` naming the studies a variable is missing from), plus the full per-study report.
+
+**Response.** `summary` (counts, conversions, flags), `warnings`, `columns` (how each column was matched and which unit source it used), `variables` (per variable: n, converted, out of range, mean, SD, median, range), `records` (`standardised`, `derived`, `diagnoses`, `flags`) and `table` (`columns`, `units`, `rows`, ready for R or pandas).
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/research/harmonise \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"unit_system":"si","studies":[
+        {"study_id":"A","units":{"albumin":"g/dL","glucose":"mg/dL","weight":"lb","height":"in"},"records":[{"id":1,"age":40,"weight":160,"height":70,"albumin":3.1,"glucose":100}]},
+        {"study_id":"B","columns":{"alb":{"variable":"albumin","unit":"g/L"}},"records":[{"id":2,"age":35,"weight_kg":60,"height_cm":160,"alb":28,"glucose":"5.0 mmol/L"}]}]}'
+```
+
+Standardisation and screening aids for research data, not a diagnosis. Values are standardised, not corrected. Micronutrient intake is not standardised here: use `POST /micronutrients/assess`. LOINC codes are carried only for items the API already registers.
+
 ### Micronutrient assessment (`/micronutrients`) — `v1.59.0+`
 
 A micronutrient-only screen against the NASEM DRI tables, by age, sex, pregnancy and lactation. Any valid API key, nothing stored. It reuses the EAR/RDA/AI/UL tables behind `GET /dri` and the adequacy rules behind `POST /dietary-assessment`. Intake is sent as nutrient totals; to assess foods, macronutrients and energy use `POST /dietary-assessment`.

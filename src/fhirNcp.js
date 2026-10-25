@@ -1173,7 +1173,7 @@ function indicatorObservation(ctx, part, defaultTime, subject) {
 
 // GLIM (Cederholm et al., 2019). Phenotypic >= 1 AND etiologic >= 1, after a
 // positive screen. Severity from the worst phenotypic criterion.
-function evaluateGlim({ bmi, age, bmiSet, lossPct, lossPeriodDays, muscle, inflammation, intakePct, intakeDays, malabsorption }) {
+export function evaluateGlim({ bmi, age, bmiSet, lossPct, lossPeriodDays, muscle, inflammation, intakePct, intakeDays, malabsorption }) {
   const notAssessed = [];
   const phenotypic = [];
   const grades = [];
