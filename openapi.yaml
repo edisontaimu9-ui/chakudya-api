@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.61.0
+  version: 1.62.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -83,6 +83,7 @@ tags:
 - name: Micronutrient assessment
 - name: Research engine
 - name: Longitudinal outcomes
+- name: Nutrition epidemiology
 - name: Ingredients
 - name: DRI
 - name: RAG
@@ -7512,6 +7513,109 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /epidemiology/analyse:
+    post:
+      tags:
+      - Nutrition epidemiology
+      summary: Prevalence, incidence, risk and odds ratios with confidence intervals from a research dataset (API key)
+      description: 'Send a dataset, the study design, an outcome and optionally an exposure and strata. The design decides what is reported. cross_sectional: prevalence with Wilson or exact intervals, prevalence ratio, difference and odds ratio. cohort: cumulative incidence (risk), risk ratio, difference and odds ratio; with a person_time column, incidence rates (exact Poisson interval) and rate ratios; baseline_outcome removes people who already have the outcome. case_control: the odds ratio only; prevalence, risk, incidence and risk ratios are refused. Outcome and exposure are binary rules on a column (positive values, or below / at_or_below / above / at_or_above / between for a numeric cut-off such as haz below -2). Unrecognised or missing values are excluded, counted and shown, never guessed. strata (up to 3, categories or numeric bands) give stratified prevalence, stratum-specific effect measures, Mantel-Haenszel pooled estimates, a Cochran-Mantel-Haenszel test, a heterogeneity test and a crude-versus-adjusted comparison; adjust_for cross-classifies several strata. indicators and means add other binary indicators and group means. design_effect widens intervals for cluster surveys; weights and clustering are not modelled. Up to 5000 records. Nothing is stored. Research aid, not a diagnosis.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [design, records, outcome]
+              properties:
+                design: {type: string, enum: [cross_sectional, cohort, case_control]}
+                records: {type: array, maxItems: 5000, items: {type: object}}
+                outcome: {$ref: '#/components/schemas/EpidemiologyRule'}
+                exposure:
+                  allOf:
+                  - $ref: '#/components/schemas/EpidemiologyRule'
+                  - type: object
+                    properties:
+                      reference: {description: 'compare every other level of this variable with this level (up to 10 levels)'}
+                      cutpoints: {type: array, items: {type: number}}
+                strata:
+                  type: array
+                  maxItems: 3
+                  items:
+                    oneOf:
+                    - {type: string, description: 'column name'}
+                    - type: object
+                      required: [variable]
+                      properties:
+                        variable: {type: string}
+                        name: {type: string}
+                        cutpoints: {type: array, maxItems: 19, items: {type: number}, description: 'numeric bands: [6, 24, 60] gives <6, 6 to <24, 24 to <60, 60+'}
+                adjust_for: {type: array, items: {type: string}, description: 'strata names to adjust for jointly (Mantel-Haenszel, up to 100 cells)'}
+                indicators: {type: array, maxItems: 10, items: {$ref: '#/components/schemas/EpidemiologyRule'}}
+                means: {type: array, maxItems: 10, items: {type: string}}
+                person_time: {type: string, description: 'cohort: column of follow-up time per participant'}
+                baseline_outcome: {description: 'cohort: column positive when the outcome was already present at baseline'}
+                missing_codes: {type: array, maxItems: 20, items: {}}
+                confidence_level: {type: number, minimum: 0.5, maximum: 0.999, default: 0.95}
+                ci_method: {type: string, enum: [wilson, exact], default: wilson}
+                design_effect: {type: number, minimum: 1, maximum: 20, default: 1}
+                rate_per: {type: number, default: 1000}
+            example: {design: cross_sectional, confidence_level: 0.95, outcome: {variable: haz, below: -2}, exposure: {variable: food_insecure, positive: 'yes'}, strata: [sex, {variable: age_months, name: age, cutpoints: [6, 24]}], records: [{food_insecure: 'yes', sex: F, age_months: 14, haz: -2.4}, {food_insecure: 'no', sex: M, age_months: 30, haz: -0.6}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /epidemiology/counts:
+    post:
+      tags:
+      - Nutrition epidemiology
+      summary: The same estimators from published or tabulated counts (API key)
+      description: 'For numbers from a paper or a table: proportions [{label, events, n}] with intervals; a 2x2 table {a, b, c, d} (a = exposed with the outcome, b = exposed without, c = unexposed with, d = unexposed without) with the measures the design permits; strata [{label, a, b, c, d}] for Mantel-Haenszel pooling, a heterogeneity test and a crude-versus-adjusted comparison; and rates {events_exposed, person_time_exposed, events_unexposed, person_time_unexposed} for a cohort. Counts must be whole numbers. Zero cells get 0.5 added for the ratios and the response says so.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [design]
+              properties:
+                design: {type: string, enum: [cross_sectional, cohort, case_control]}
+                proportions: {type: array, maxItems: 50, items: {type: object, properties: {label: {type: string}, events: {type: integer}, n: {type: integer}}}}
+                table: {$ref: '#/components/schemas/EpidemiologyTable'}
+                strata:
+                  type: array
+                  minItems: 2
+                  maxItems: 50
+                  items: {$ref: '#/components/schemas/EpidemiologyTable'}
+                rates: {type: object, properties: {events_exposed: {type: integer}, person_time_exposed: {type: number}, events_unexposed: {type: integer}, person_time_unexposed: {type: number}}}
+                confidence_level: {type: number, default: 0.95}
+                ci_method: {type: string, enum: [wilson, exact]}
+                design_effect: {type: number, default: 1}
+                rate_per: {type: number, default: 1000}
+            example: {design: cohort, table: {a: 20, b: 80, c: 10, d: 90}}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /epidemiology/reference:
+    get:
+      tags:
+      - Nutrition epidemiology
+      summary: Design rules, measure definitions, methods and limits (API key)
+      parameters:
+      - {name: section, in: query, schema: {type: string, enum: [designs, measures, methods, input, limits]}}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /micronutrients/assess:
     post:
       tags:
@@ -10400,6 +10504,29 @@ components:
             - $ref: '#/components/schemas/ListSuccess'
             - $ref: '#/components/schemas/CursorSuccess'
   schemas:
+    EpidemiologyRule:
+      type: object
+      required: [variable]
+      description: 'A binary rule on one column. Send at most one of positive, below, at_or_below, above, at_or_above, between. With none, the column is read as yes/no, true/false or 1/0.'
+      properties:
+        variable: {type: string}
+        positive: {description: 'value or list of values that count as positive (case-insensitive)'}
+        negative: {description: 'optional: values that count as negative; any other value is then excluded as unrecognised'}
+        below: {type: number}
+        at_or_below: {type: number}
+        above: {type: number}
+        at_or_above: {type: number}
+        between: {type: array, minItems: 2, maxItems: 2, items: {type: number}, description: '[low, high): low included, high not'}
+        name: {type: string, description: 'label for an indicator'}
+    EpidemiologyTable:
+      type: object
+      required: [a, b, c, d]
+      properties:
+        label: {type: string}
+        a: {type: integer, minimum: 0, description: 'exposed with the outcome'}
+        b: {type: integer, minimum: 0, description: 'exposed without the outcome'}
+        c: {type: integer, minimum: 0, description: 'unexposed with the outcome'}
+        d: {type: integer, minimum: 0, description: 'unexposed without the outcome'}
     Error:
       type: object
       properties:

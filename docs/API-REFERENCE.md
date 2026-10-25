@@ -1795,6 +1795,53 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/longitudinal/cohort \
 
 Screening and research aid, not a diagnosis. Trend, change and status-transition rules are this engine's own descriptive definitions (see `GET /longitudinal/reference`).
 
+### Nutrition epidemiology engine (`/epidemiology`) — `v1.62.0+`
+
+Turns a research dataset, or counts from a paper, into the measures an epidemiologist reports: prevalence, incidence where the design permits, risk and odds ratios, differences, confidence intervals and stratified indicators. Any valid API key, nothing stored, no database read, no SQL to run.
+
+| Route | What it does |
+|---|---|
+| `POST /epidemiology/analyse` | Up to 5000 `records` with a `design`, an `outcome` and optionally an `exposure`, `strata`, `indicators` and `means` |
+| `POST /epidemiology/counts` | The same estimators from tabulated numbers: `proportions`, a 2x2 `table`, `strata` tables, or `rates` |
+| `GET /epidemiology/reference` | Design rules, formulas, methods, input rules and limits; `section=designs\|measures\|methods\|input\|limits` |
+
+**The design decides what is reported.** Wrong-design measures are refused, not computed.
+
+| `design` | Reported | Not estimable |
+|---|---|---|
+| `cross_sectional` | prevalence with interval; prevalence ratio, difference and odds ratio; attributable fractions | incidence |
+| `cohort` | cumulative incidence (risk); risk ratio, difference and odds ratio; with `person_time`, incidence rates (exact Poisson interval) and rate ratios; `baseline_outcome` removes people who already had the outcome | |
+| `case_control` | odds ratio, and the share exposed among cases and among controls | prevalence, risk, incidence, risk ratio and difference (case and control numbers are set by the sampling) |
+
+**Defining the outcome and exposure.** A rule on one column: `{"variable": "haz", "below": -2}` (also `at_or_below`, `above`, `at_or_above`, `between: [low, high)` with the low value included), or `{"variable": "grade", "positive": ["sam", "mam"]}` for categories (case-insensitive; list `negative` too if you want any other value excluded as unrecognised). With no rule the column is read as yes/no, true/false or 1/0. Missing values (empty, `NA`, plus any `missing_codes` such as `[-99, 999]`) and unrecognised values are excluded, counted under `records.excluded_reasons` and an example shown, never guessed. When `positive` is given without `negative`, the values coded negative are listed under `definitions` so a typo is visible. An exposure with several levels, `{"variable": "wealth_quintile", "reference": "Q5"}`, compares every other level with the reference level.
+
+**Strata.** Up to three, each a column name or `{variable, name?, cutpoints?}`; `cutpoints: [6, 24, 60]` gives `<6`, `6 to <24`, `24 to <60`, `60+`. Each stratifier is analysed on its own: prevalence (or risk) by level, and with an exposure the effect measure in every level, a Mantel-Haenszel pooled estimate with a Cochran-Mantel-Haenszel test, a Woolf heterogeneity test, and a crude-versus-adjusted comparison (a gap over 10% flags possible confounding, a rule of thumb). `adjust_for: ["sex", "age"]` adjusts for several strata jointly by cross-classifying them (up to 100 cells). Up to 20 levels per stratum.
+
+**Other indicators.** `indicators: [{"name": "severe stunting", "variable": "haz", "below": -3}]` adds binary indicators with prevalence overall and by stratum; `means: ["haz", "waz"]` gives mean, SD and interval overall and by stratum.
+
+**Intervals.** `confidence_level` (default 0.95). Proportions: Wilson score, or Clopper-Pearson with `ci_method: "exact"`. Risk and prevalence ratios: log (Katz) method. Odds ratios: Woolf. Differences: Wald, in percentage points. Rates: exact Poisson (Garwood). If any cell of a 2x2 table is zero, 0.5 is added to every cell for the ratios and the response says so; differences are never corrected. Chi-square and Fisher's exact p-values are given, with a note when an expected count is under 5.
+
+**Surveys.** Intervals assume simple random sampling. For a cluster survey send `design_effect` (from your survey software): effective sample sizes are divided by it and standard errors inflated by its square root, and Fisher's test is omitted. Sampling weights, clustering and matching are not modelled: matched case-control data need conditional analysis, which this is not.
+
+**Incidence.** A cumulative incidence is a risk over the whole follow-up and is only valid if follow-up was complete and equal for everyone; otherwise send `person_time` and read the rates (per `rate_per`, default 1000 person-time units). The true onset time lies between visits.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/epidemiology/analyse \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"design":"cross_sectional","outcome":{"variable":"haz","below":-2},
+       "exposure":{"variable":"food_insecure","positive":"yes"},
+       "strata":["sex",{"variable":"age_months","name":"age","cutpoints":[6,24]}],
+       "records":[{"food_insecure":"yes","sex":"F","age_months":14,"haz":-2.4},{"food_insecure":"no","sex":"M","age_months":30,"haz":-0.6}]}'
+
+# Published numbers: 20/100 exposed and 10/100 unexposed had the outcome
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/epidemiology/counts \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"design":"cohort","table":{"a":20,"b":80,"c":10,"d":90}}'
+# -> risk ratio 2.00 (0.99 to 4.05), odds ratio 2.25 (0.99 to 5.09), risk difference 10 points (0.2 to 19.8)
+```
+
+Research and teaching aid, not a diagnosis or a causal conclusion. The Mantel-Haenszel estimates reproduce R's `mantelhaen.test` (checked on the Berkeley admissions data).
+
 ### Micronutrient assessment (`/micronutrients`) — `v1.59.0+`
 
 A micronutrient-only screen against the NASEM DRI tables, by age, sex, pregnancy and lactation. Any valid API key, nothing stored. It reuses the EAR/RDA/AI/UL tables behind `GET /dri` and the adequacy rules behind `POST /dietary-assessment`. Intake is sent as nutrient totals; to assess foods, macronutrients and energy use `POST /dietary-assessment`.
