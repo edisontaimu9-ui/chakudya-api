@@ -1764,6 +1764,37 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/research/harmonise \
 
 Standardisation and screening aids for research data, not a diagnosis. Values are standardised, not corrected. Micronutrient intake is not standardised here: use `POST /micronutrients/assess`. LOINC codes are carried only for items the API already registers.
 
+### Longitudinal nutrition outcomes engine (`/longitudinal`) — `v1.61.0+`
+
+Follows nutrition outcomes over repeated visits so cohort studies and follow-up research can read change, not just status. Any valid API key, nothing stored, no SQL to run. Every number reuses an existing module (the WHO classifiers behind `GET /growth/assess`, the adult BMI classes and weight-loss intervals, the fixed MUAC cut-offs), so a z-score here is the z-score the single endpoints return. The WHO reference rows are read (read only) in a few batched queries per request.
+
+| Route | What it does |
+|---|---|
+| `POST /longitudinal/analyse` | One participant's visits: indicators at each visit, change since the previous visit and since baseline, trends, condition patterns, data-quality flags |
+| `POST /longitudinal/cohort` | Up to 300 participants: paired change with 95% intervals, status transitions, incidence and recovery, retention, two-group comparison, optional flat table |
+| `GET /longitudinal/reference` | Request fields, variables, condition definitions, pattern rules, thresholds, limits; `section=input\|variables\|conditions\|patterns\|thresholds\|limits` |
+
+**Request.** `visits` is an array (up to 60 per participant, one per date) of `{date, weight_kg, length_cm \| height_cm, muac_cm, hc_cm, oedema?, pregnant?, intake?, measures?}`. Weight, length/height, MUAC and head circumference also accept `_g` or `_mm` spellings (send one per visit). `intake` (`{"energy_kcal": 1450}`) and `measures` (`{"hemoglobin_g_dl": 9.8}`) take any numeric names and are tracked like the built-in variables (up to 30 per request). Sex is `boys`/`girls` (or `male`/`female`). Age comes from `birth_date`, else the visit's `age_months`, else `baseline_age_months` moved forward by the elapsed time, which is flagged `age_estimated`; with no age, WHO z-scores and classes are not computed but changes and trends still are (`options.population: "adult"` for adults).
+
+**Per visit.** WHO z-scores from birth to 19 years (weight-, length/height-, weight-for-length/height-, BMI-, head-circumference- and MUAC-for-age), adult BMI class (not in pregnancy), fixed MUAC status (CMAM 115/125 mm for 6-59 months, WHO/FANTA cut-offs otherwise, or `muac_scheme: "who_hiv_2008"`), and change since the previous visit and since baseline (absolute, percent and per 30 days). A variable missing at a visit is compared with the last visit that has it.
+
+**Trends and conditions.** Each variable gets a least-squares slope with a 95% interval and a direction (a z-score is rising or falling when first-to-last change exceeds `z_change_threshold`, default 0.5). Conditions are stunting, underweight, wasting, thinness, overweight/obesity, low MUAC (by fixed cut-off and by z-score), nutritional oedema, and adult under- and overnutrition, each with a state per visit (0 none, 1 present, 2 severe or obesity) and a pattern: `never`, `incident` (new onset), `recovered` (with `sustained_recovery` over `recovery_consecutive_visits`, default 2), `relapsed`, `persistent` or `single_assessment`. Onset and recovery times lie between visits; the response gives days to the first visit that shows the change.
+
+**Data quality.** Out-of-range measurements (wrong unit), WHO-implausible z-scores, height falls, a z-score change of 3 or more between visits, and an adult weight change over 20% in 30 days are flagged, never corrected. WHO-implausible z-scores are left out of trends and conditions unless `implausible: "keep"`.
+
+**Cohort.** Participants carry an optional `group`. The response has paired change with 95% intervals, transition tables from first to last assessed visit, incidence (new cases among those without the condition at the start) and recovery (among those with it), follow-up time, retention against `schedule_days` (days since each participant's first visit, within `schedule_tolerance_days`, default 14), a two-group Welch comparison, and with `include_table: true` a flat participant-visit table (`cond_*` columns hold the 0/1/2 states) ready for R or pandas. A participant that cannot be analysed (bad dates, duplicate id) is listed under `excluded` and the rest are still analysed; `include_visits: true` returns every participant's visit-by-visit detail instead of one summary line. Limits: 300 participants, 60 visits each, 3000 visits in all.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/longitudinal/cohort \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"participants":[
+        {"id":"a","group":"intervention","sex":"girls","birth_date":"2023-06-01","visits":[{"date":"2024-06-01","muac_cm":11.2},{"date":"2024-09-01","muac_cm":12.8}]},
+        {"id":"b","group":"control","sex":"boys","birth_date":"2023-05-10","visits":[{"date":"2024-06-02","muac_cm":11.9},{"date":"2024-09-03","muac_cm":12.0}]}],
+       "options":{"schedule_days":[0,90],"include_table":true}}'
+```
+
+Screening and research aid, not a diagnosis. Trend, change and status-transition rules are this engine's own descriptive definitions (see `GET /longitudinal/reference`).
+
 ### Micronutrient assessment (`/micronutrients`) — `v1.59.0+`
 
 A micronutrient-only screen against the NASEM DRI tables, by age, sex, pregnancy and lactation. Any valid API key, nothing stored. It reuses the EAR/RDA/AI/UL tables behind `GET /dri` and the adequacy rules behind `POST /dietary-assessment`. Intake is sent as nutrient totals; to assess foods, macronutrients and energy use `POST /dietary-assessment`.

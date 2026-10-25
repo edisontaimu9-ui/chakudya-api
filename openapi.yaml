@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.60.0
+  version: 1.61.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -82,6 +82,7 @@ tags:
 - name: Enteral nutrition
 - name: Micronutrient assessment
 - name: Research engine
+- name: Longitudinal outcomes
 - name: Ingredients
 - name: DRI
 - name: RAG
@@ -7390,6 +7391,120 @@ paths:
       summary: Matching rules, unit factors, diagnosis concepts and outcome definitions (API key)
       parameters:
       - {name: section, in: query, schema: {type: string, enum: [rules, units, diagnoses, outcomes, limits]}}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /longitudinal/analyse:
+    post:
+      tags:
+      - Longitudinal outcomes
+      summary: Follow one participant's nutrition outcomes over repeated visits (API key)
+      description: 'Send one participant and their visits. Each visit returns weight, length/height, BMI, MUAC and head circumference, WHO z-scores (weight-, length/height-, weight-for-length/height-, BMI-, head-circumference- and MUAC-for-age, birth to 19 years), the adult BMI class and fixed MUAC status, change since the previous visit and since baseline, and data-quality flags. Per variable: a least-squares trend with a 95% interval. Per condition (stunting, wasting, underweight, thinness, overweight/obesity, low MUAC, oedema, adult under- and overnutrition): new onset, recovered, relapsed, persistent or never. Intake totals and any other numeric outcome ride along in intake and measures. Age comes from birth_date, else the visit age_months, else baseline_age_months moved forward (flagged as estimated). Nothing is stored. Up to 60 visits. Screening and research aid, not a diagnosis.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visits]
+              properties:
+                id: {type: string}
+                sex: {type: string, enum: [boys, girls, male, female]}
+                birth_date: {type: string, format: date}
+                baseline_age_months: {type: integer, minimum: 0, maximum: 1500}
+                measured: {type: string, enum: [lying, standing]}
+                visits:
+                  type: array
+                  maxItems: 60
+                  items:
+                    type: object
+                    required: [date]
+                    properties:
+                      date: {type: string, format: date}
+                      age_months: {type: integer}
+                      weight_kg: {type: number}
+                      length_cm: {type: number}
+                      height_cm: {type: number}
+                      muac_cm: {type: number}
+                      hc_cm: {type: number}
+                      oedema: {type: boolean}
+                      pregnant: {type: boolean}
+                      intake: {type: object, additionalProperties: {type: number}}
+                      measures: {type: object, additionalProperties: {type: number}}
+                options:
+                  type: object
+                  properties:
+                    implausible: {type: string, enum: [exclude, keep]}
+                    muac_scheme: {type: string, enum: [cmam, who_hiv_2008]}
+                    z_change_threshold: {type: number, minimum: 0.1, maximum: 3}
+                    recovery_consecutive_visits: {type: integer, minimum: 1, maximum: 10}
+                    population: {type: string, enum: [child, adult]}
+            example: {id: C1, sex: boys, birth_date: '2024-01-15', visits: [{date: '2024-07-15', weight_kg: 7.2, length_cm: 65, muac_cm: 14, intake: {energy_kcal: 600}}, {date: '2024-10-15', weight_kg: 7.6, length_cm: 67, muac_cm: 13.5, intake: {energy_kcal: 700}}, {date: '2025-01-15', weight_kg: 7.9, length_cm: 69, muac_cm: 12.2, measures: {hb: 9.1}}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /longitudinal/cohort:
+    post:
+      tags:
+      - Longitudinal outcomes
+      summary: Analyse a cohort's nutrition outcomes over follow-up (API key)
+      description: 'Send up to 300 participants (3000 visits in all), each as for /longitudinal/analyse plus an optional group. Returns paired change with 95% intervals, status transition tables (first to last assessed visit), incidence and recovery for each condition, follow-up time, retention against a visit schedule (schedule_days, schedule_tolerance_days), a two-group comparison when participants carry a group, and optionally a flat participant-visit table for R or pandas (include_table). A participant that cannot be analysed is listed under excluded with the reason; the rest are still analysed. Nothing is stored.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [participants]
+              properties:
+                participants:
+                  type: array
+                  maxItems: 300
+                  items:
+                    type: object
+                    required: [visits]
+                    properties:
+                      id: {type: string}
+                      group: {type: string}
+                      sex: {type: string}
+                      birth_date: {type: string, format: date}
+                      baseline_age_months: {type: integer}
+                      visits: {type: array, maxItems: 60, items: {type: object}}
+                options:
+                  type: object
+                  properties:
+                    schedule_days: {type: array, maxItems: 20, items: {type: integer, minimum: 0, maximum: 14600}, description: 'scheduled visit days since each participant''s first visit'}
+                    schedule_tolerance_days: {type: integer, minimum: 0, maximum: 180, default: 14}
+                    include_visits: {type: boolean, description: 'full visit-by-visit detail for every participant'}
+                    include_table: {type: boolean, description: 'flat participant-visit table'}
+                    implausible: {type: string, enum: [exclude, keep]}
+                    muac_scheme: {type: string, enum: [cmam, who_hiv_2008]}
+                    z_change_threshold: {type: number}
+                    recovery_consecutive_visits: {type: integer}
+                    population: {type: string, enum: [child, adult]}
+            example: {participants: [{id: a, group: intervention, sex: girls, birth_date: '2023-06-01', visits: [{date: '2024-06-01', muac_cm: 11.2}, {date: '2024-09-01', muac_cm: 12.8}]}, {id: b, group: control, sex: boys, birth_date: '2023-05-10', visits: [{date: '2024-06-02', muac_cm: 11.9}, {date: '2024-09-03', muac_cm: 12.0}]}], options: {schedule_days: [0, 90], include_table: true}}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /longitudinal/reference:
+    get:
+      tags:
+      - Longitudinal outcomes
+      summary: Request fields, variables, condition definitions, pattern rules, thresholds and limits (API key)
+      parameters:
+      - {name: section, in: query, schema: {type: string, enum: [input, variables, conditions, patterns, thresholds, limits]}}
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'

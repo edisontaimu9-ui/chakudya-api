@@ -3,7 +3,11 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.60.0
+ * Version: 1.61.0
+ * v1.61.0 changes: longitudinal nutrition outcomes engine (src/longitudinal.js, src/longitudinalStats.js, no SQL, any API key, nothing stored). POST /longitudinal/analyse (one participant's visits -> WHO z-scores, adult BMI class and MUAC
+ *   status at every visit, change since the previous visit and baseline, least-squares trend with 95% interval, onset / recovery / persistence / relapse of stunting, wasting, underweight, thinness, low MUAC, oedema and adult
+ *   under- and overnutrition, data-quality flags), POST /longitudinal/cohort (up to 300 participants: paired change with 95% intervals, status transition tables, incidence and recovery, retention against a visit schedule,
+ *   two-group comparison, flat visit table), GET /longitudinal/reference. Reads the WHO reference tables (read only) in a few batched queries per request.
  * v1.60.0 changes: clinical nutrition research engine (src/researchEngine.js, no SQL, any API key). POST /research/harmonise (standardise anthropometry, dietary intake, biochemistry, clinical signs,
  *   diagnoses and outcomes across one study or several: unit conversion, plausibility flags, censored values, BMI / % weight change / MUAC status / GLIM, ICD-10 and NCP diagnosis mapping, pooled table),
  *   POST /research/convert, GET /research/variables (data dictionary), GET /research/reference. Reads ncp_diagnosis_terms (read only) only when a request carries diagnoses.
@@ -719,6 +723,7 @@ import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.j
 import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from "./energyLookup.js";
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
 import { computeGestationalAge, computePregnancyWeightGain, computePregnancyPlan, computePregnancyAssessment, pregnancyReferenceCatalog } from "./pregnancy.js";
+import { analyseParticipantRequest as analyseLongitudinal, analyseCohortRequest as analyseLongitudinalCohort, longitudinalReference } from "./longitudinal.js";
 import { harmonise as harmoniseResearch, convertValues as convertResearchValues, researchVariables, researchReference, needsNcpTerms } from "./researchEngine.js";
 import { computeMicronutrientAssessment, micronutrientRequirements, micronutrientReference } from "./micronutrientAssessment.js";
 import { computeEnteralPlan, enteralReferenceCatalog, estimateWaterMlPerL, mapFormulaRow, pickFormulaByName } from "./enteralNutrition.js";
@@ -784,7 +789,7 @@ import { capSearchTerms } from "./searchTerms.js";
 // Single source of truth for the version reported by GET / (handleRoot).
 // Bump this alongside the changelog comment at the top of this file — the two
 // had drifted out of sync before (header said v1.4.0, GET / said v1.2.0).
-const CNR_VERSION = "1.60.0";
+const CNR_VERSION = "1.61.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1444,6 +1449,10 @@ function routePolicy(resource, method, param, action) {
   // Clinical nutrition research engine (src/researchEngine.js): standardisation of the request body. Only harmonise reads ncp_diagnosis_terms (read only), and only when diagnoses are sent. Any valid key.
   if (resource === "research" && ((param === "harmonise" && method === "POST") || (param === "convert" && method === "POST") || ((param === "variables" || param === "reference") && method === "GET"))) {
     return { auth: "key", rate: { limit: param === "harmonise" ? 30 : 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Longitudinal nutrition outcomes engine (src/longitudinal.js): analysis of the request body. analyse and cohort read the WHO growth reference tables (read only, a few batched queries per request). Any valid key.
+  if (resource === "longitudinal" && (((param === "analyse" || param === "cohort") && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: param === "analyse" ? 60 : param === "cohort" ? 20 : 100, windowSeconds: 60, scope: "ip" } };
   }
   // Micronutrient assessment (src/micronutrientAssessment.js): arithmetic on the request body against static DRI tables. No database access. Any valid key.
   if (resource === "micronutrients" && ((param === "assess" && method === "POST") || ((param === "requirements" || param === "reference") && method === "GET"))) {
@@ -8165,6 +8174,11 @@ function handleRoot(env) {
         "GET  /research/variables[?domain=&q=&name=]   (API key) → data dictionary: canonical and SI units, accepted units, LOINC, plausibility range, aliases",
         "GET  /research/reference[?section=rules|units|diagnoses|outcomes|limits]   (API key) → matching rules, unit factors, diagnosis concept list, outcome definitions and limits",
       ],
+      longitudinal: [
+        "POST /longitudinal/analyse   (API key) → {id?, sex?, birth_date?, visits:[{date, weight_kg, length_cm, muac_cm, hc_cm, oedema?, intake?, measures?}], options?} → per visit: WHO z-scores, adult BMI class, MUAC status, change since the previous visit and baseline; per variable: trend with 95% interval; per condition: new onset / recovered / persistent / relapsed; data-quality flags",
+        "POST /longitudinal/cohort   (API key) → {participants:[{id, group?, sex?, birth_date?, visits}], options?{schedule_days, include_visits, include_table}} → up to 300 participants: paired change with 95% intervals, status transition tables, incidence and recovery, retention against a visit schedule, two-group comparison, optional flat visit table",
+        "GET  /longitudinal/reference[?section=input|variables|conditions|patterns|thresholds|limits]   (API key) → request fields, variables, condition definitions, pattern rules, thresholds and limits",
+      ],
       micronutrients: [
         "POST /micronutrients/assess   (API key) → {age, sex | life_stage, intake {iron_mg, calcium_mg, ...} | days:[{intake}], plant_based_diet?} → likely inadequate / borderline / possibly low / above UL, with EAR, RDA, AI and UL beside each intake",
         "GET  /micronutrients/requirements?age=&sex=[&life_stage_type=&group=vitamin|mineral]   (API key) → EAR, RDA, AI, UL for the life stage",
@@ -10097,6 +10111,30 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         const result = harmoniseResearch(body, rctx);
         if (!result.ok) return err(result.error);
         return success(result.data, { message: "Research data harmonisation" });
+      }
+      return notFound();
+    }
+
+    case "longitudinal": {
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        const result = longitudinalReference(url.searchParams.get("section") ?? undefined);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Longitudinal outcomes reference" });
+      }
+      if (param === "analyse" || param === "cohort") {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        // WHO reference rows, read-only. A failed query makes the affected indicators 'not assessed' instead of failing the request.
+        const fetchRows = async (table, filters, limit) => {
+          const { ok, status, body: rows } = await db.select(table, { filters, limit });
+          if (!ok) throw new Error(rows?.message || `Query failed (${status})`);
+          return Array.isArray(rows) ? rows : [];
+        };
+        const result = param === "analyse" ? await analyseLongitudinal(body, fetchRows) : await analyseLongitudinalCohort(body, fetchRows);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: param === "analyse" ? "Longitudinal outcomes analysis" : "Longitudinal cohort analysis" });
       }
       return notFound();
     }
