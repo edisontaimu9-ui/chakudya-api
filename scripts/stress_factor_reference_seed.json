@@ -1,0 +1,793 @@
+[
+ {
+  "condition": "stress_factors",
+  "topic": "meta",
+  "item_key": "disclaimer",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Reference/estimate only, from the classic Harris-Benedict predictive energy equation (1919 coefficients as commonly reproduced in hospital dietetics guidelines) and the accompanying Barak et al (2002) stress factor and 24-hour adjustment tables. When more than one stress factor applies, use the highest one, do not multiply several together. Not a substitute for individualized clinical assessment; indirect calorimetry is preferred where available."
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 1
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "meta",
+  "item_key": "disclaimer_fever",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Estimate only. The 7% per degree F and 13% per degree C figures are the classic Hardy and DuBois relationship as cited in Nelms/Ireton-Jones, Nutrition Therapy and Pathophysiology, Ch. 2. Individual variation may be wide; measured indirect calorimetry is preferred when available and clinically indicated."
+  },
+  "unit": null,
+  "source": "Nelms/Ireton-Jones, Nutrition Therapy and Pathophysiology, Ch. 2 (Hardy and DuBois)",
+  "notes": null,
+  "sort_order": 2
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "citation",
+  "item_key": "harris_benedict",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Harris-Benedict equation; stress factors per Barak et al, 2002"
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 3
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "citation",
+  "item_key": "barak",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Barak et al, 2002"
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 4
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "citation",
+  "item_key": "adjustments",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2"
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 5
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "citation",
+  "item_key": "fever",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Hardy and DuBois relationship, as cited in Nelms/Ireton-Jones, Nutrition Therapy and Pathophysiology, Ch. 2"
+  },
+  "unit": null,
+  "source": "Nelms/Ireton-Jones, Nutrition Therapy and Pathophysiology, Ch. 2",
+  "notes": null,
+  "sort_order": 6
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "rules",
+  "item_key": "stress_factor_usage",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "If more than one stress factor could apply, use only the single highest one."
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 7
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "harris_benedict",
+  "item_key": "male",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "intercept": 66.5,
+   "weight": 13.8,
+   "height": 5,
+   "age": 6.8,
+   "formula": "66.5 + 13.8(Wt kg) + 5.0(Ht cm) - 6.8(Age)"
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": "BEE = intercept + weight x kg + height x cm - age x years",
+  "sort_order": 8
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "harris_benedict",
+  "item_key": "female",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "intercept": 655.1,
+   "weight": 9.6,
+   "height": 1.9,
+   "age": 4.7,
+   "formula": "655.1 + 9.6(Wt kg) + 1.9(Ht cm) - 4.7(Age)"
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": "BEE = intercept + weight x kg + height x cm - age x years",
+  "sort_order": 9
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "starvation_refeeding",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Starvation/refeeding risk",
+   "factor_range": "0.75 - 1.00",
+   "factor_low": 0.75,
+   "factor_high": 1
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 10
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "postop_no_complication",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Post-operatively (no complication)",
+   "factor_range": "1.05 - 1.15",
+   "factor_low": 1.05,
+   "factor_high": 1.15
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 11
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "general_surgery",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "General Surgery (major or with complications)",
+   "factor_range": "1.2 - 1.4",
+   "factor_low": 1.2,
+   "factor_high": 1.4
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 12
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "organ_transplantation",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Organ transplantation",
+   "factor_range": "1.2",
+   "factor_low": 1.2,
+   "factor_high": 1.2
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 13
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "active_ibd",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Active IBD",
+   "factor_range": "1.1 (1.2-1.25 for weight gain)",
+   "factor_low": 1.1,
+   "factor_high": 1.1,
+   "note": "1.2-1.25 if the goal is weight gain rather than maintenance"
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": "1.2-1.25 if the goal is weight gain rather than maintenance",
+  "sort_order": 14
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "fracture",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Fracture",
+   "factor_range": "1.25 - 1.30",
+   "factor_low": 1.25,
+   "factor_high": 1.3
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 15
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "sepsis_mild",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Sepsis/infection: mild (e.g. local infection, patient stable)",
+   "factor_range": "1.15 - 1.30",
+   "factor_low": 1.15,
+   "factor_high": 1.3
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 16
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "sepsis_severe",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Severe sepsis (i.e. systemic sepsis)",
+   "factor_range": "1.3 - 1.45",
+   "factor_low": 1.3,
+   "factor_high": 1.45
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 17
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "peritonitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Peritonitis (according to extent of peritonitis)",
+   "factor_range": "1.05 - 1.4",
+   "factor_low": 1.05,
+   "factor_high": 1.4
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 18
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "multiple_trauma",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Multiple trauma / multiple trauma with severe infection",
+   "factor_range": "1.30 - 1.55",
+   "factor_low": 1.3,
+   "factor_high": 1.55
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 19
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "respiratory_failure_copd",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Respiratory failure/COPD (non-ventilated)",
+   "factor_range": "1.00 - 1.25",
+   "factor_low": 1,
+   "factor_high": 1.25
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 20
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "active_tb",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Active TB (WHO, 2003)",
+   "factor_range": "at least 1.3 (up to 1.7)",
+   "factor_low": 1.3,
+   "factor_high": 1.7
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 21
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "acute_pancreatitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Acute Pancreatitis (Dickerson, 1991; Bouffard, 1989)",
+   "factor_range": "1.1 - 1.4",
+   "factor_low": 1.1,
+   "factor_high": 1.4
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 22
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "chronic_pancreatitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Chronic Pancreatitis",
+   "factor_range": "1.03",
+   "factor_low": 1.03,
+   "factor_high": 1.03
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 23
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "septic_pancreatitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Septic Pancreatitis",
+   "factor_range": "1.2",
+   "factor_low": 1.2,
+   "factor_high": 1.2
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 24
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "severe_septic_acute_pancreatitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Severe/Septic Acute Pancreatitis (Dickerson, 1991; Bouffard, 1989)",
+   "factor_range": "1.8 - 2.0",
+   "factor_low": 1.8,
+   "factor_high": 2
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 25
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "tbi_closed_head_injury",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Traumatic Brain Injury/Closed head injury (Cook et al, 2008)",
+   "factor_range": "1.4",
+   "factor_low": 1.4,
+   "factor_high": 1.4
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 26
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "tbi_with_other_injuries",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "TBI/CHI with other injuries/fractures (Cook et al, 2008)",
+   "factor_range": "1.6",
+   "factor_low": 1.6,
+   "factor_high": 1.6
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 27
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "acute_spinal_cord_injury",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Acute spinal cord injury (ASCI): paraplegia; tetraplegia",
+   "factor_range": "0.65 - 0.85; 0.5",
+   "factor_low": 0.5,
+   "factor_high": 0.85,
+   "note": "Paraplegia 0.65-0.85; tetraplegia 0.5"
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": "Paraplegia 0.65-0.85; tetraplegia 0.5",
+  "sort_order": 28
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "icu_septic",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "ICU: septic",
+   "factor_range": "1.2 - 1.6",
+   "factor_low": 1.2,
+   "factor_high": 1.6
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 29
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "cva",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "CVA",
+   "factor_range": "1.05",
+   "factor_low": 1.05,
+   "factor_high": 1.05
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 30
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "leukaemia",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Leukaemia",
+   "factor_range": "1.3",
+   "factor_low": 1.3,
+   "factor_high": 1.3
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 31
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "lymphoma",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Lymphoma",
+   "factor_range": "1.3",
+   "factor_low": 1.3,
+   "factor_high": 1.3
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 32
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "solid_tumours",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Solid tumours",
+   "factor_range": "1.2",
+   "factor_low": 1.2,
+   "factor_high": 1.2
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 33
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "liver_disease",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Liver Disease",
+   "factor_range": "1.3 - 1.4",
+   "factor_low": 1.3,
+   "factor_high": 1.4
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 34
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "stress_factor",
+  "item_key": "wound_healing",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "condition": "Wound healing",
+   "factor_range": "1.5",
+   "factor_low": 1.5,
+   "factor_high": 1.5
+  },
+  "unit": null,
+  "source": "Barak et al, 2002 stress factor table, as compiled in a hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 35
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "adjustment",
+  "item_key": "ventilation",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "factor": 0.95,
+   "note": "Multiply BEE x stress factor by 0.95 if mechanically ventilated."
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 36
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "adjustment",
+  "item_key": "body_temperature",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "percent_per_degree_c": 13,
+   "reference_c": 37,
+   "per_degree_c_above_37": "+13%",
+   "per_degree_c_below_37": "-13%",
+   "note": "For every 1°C above 37°C, add 13%; for every 1°C below 37°C, subtract 13% (applied to the stress-factor-adjusted value)."
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 37
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "adjustment",
+  "item_key": "sedatives_paralytics_barbiturates",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "factor_range": "0.75 - 1.00",
+   "factor_low": 0.75,
+   "factor_high": 1
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 38
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "adjustment",
+  "item_key": "activity_bedridden_awake",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "factor_range": "1.1 - 1.2",
+   "factor_low": 1.1,
+   "factor_high": 1.2
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 39
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "adjustment",
+  "item_key": "activity_very_restless",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "factor_range": "1.2 - 1.45",
+   "factor_low": 1.2,
+   "factor_high": 1.45
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 40
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "adjustment",
+  "item_key": "instruction",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Always multiply these factors with BEE (or with BEE x stress factor, if a stress factor also applies)."
+  },
+  "unit": null,
+  "source": "Hospital dietetics 'Predictive energy equations' reference sheet, section 1.2",
+  "notes": null,
+  "sort_order": 41
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "fever",
+  "item_key": "per_degree_c",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "percent": 13,
+   "reference": 37,
+   "unit": "C"
+  },
+  "unit": null,
+  "source": "Nelms/Ireton-Jones, Nutrition Therapy and Pathophysiology, Ch. 2 (Hardy and DuBois)",
+  "notes": "REE rises about 13% per degree C above 37 C",
+  "sort_order": 42
+ },
+ {
+  "condition": "stress_factors",
+  "topic": "fever",
+  "item_key": "per_degree_f",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "percent": 7,
+   "reference": 98.6,
+   "unit": "F"
+  },
+  "unit": null,
+  "source": "Nelms/Ireton-Jones, Nutrition Therapy and Pathophysiology, Ch. 2 (Hardy and DuBois)",
+  "notes": "REE rises about 7% per degree F above 98.6 F",
+  "sort_order": 43
+ }
+]

@@ -2101,6 +2101,26 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/refeeding/initiation 
   -d '{"population": "adult", "weight_kg": 60}'
 ```
 
+### Energy and stress factors (`/stress-factors`) — `v1.68.0+`
+
+Harris-Benedict BEE, the Barak et al (2002) clinical stress factors, the 24-hour energy adjustment factors and the fever (Hardy and DuBois) adjustment, moved here from the MCP server. Same design as burns and refeeding: the logic is in `src/stressFactors.js`; every coefficient, factor, percentage and text is read from `clinical_reference_values` (condition `stress_factors`, seeded by `sql/041_add_stress_factor_reference_values.sql`) and cached in the Worker for five minutes. There is no built-in fallback: if the rows cannot be read the answer is a 503 that names the SQL file to run. The older `/energy` engine is unchanged.
+
+| Route | What it does |
+|---|---|
+| `POST /stress-factors/harris-benedict` | `sex`, `weight_kg`, `height_cm`, `age_years`, optional `stress_factor`, `adjustment_factor`, `body_temp_c` (13% per degree C from 37 C, up or down): BEE, each factor applied, adjusted kcal/day |
+| `POST /stress-factors/fever` | `ree_kcal_per_day` with `body_temp_f` (7% per degree F above 98.6) or `body_temp_c` (13% per degree C above 37): percent increase and adjusted REE |
+| `GET /stress-factors/conditions` | The Barak et al stress factor table; `?condition_key=` returns one condition |
+| `GET /stress-factors/adjustments` | Ventilation, body temperature, sedation and activity factors |
+| `GET /stress-factors/reference` | Sections of the stored values; `?section=<name>` returns that section's rows |
+
+When more than one stress factor could apply, use only the single highest one. Every answer carries `disclaimer` and `citation`. Edit a row in `clinical_reference_values` in Supabase to correct a value; re-running the SQL never overwrites an edited row.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/stress-factors/harris-benedict \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"sex": "male", "weight_kg": 70, "height_cm": 175, "age_years": 40, "stress_factor": 1.2}'
+```
+
 ### Diabetes nutrition (`/diabetes`) — `v1.51.0+`
 
 Calculators and reference tables from Krause 16th ed. chapter 30, the ADA Standards of Care in Diabetes 2026 and the UCT exchange lists. Any valid API key. Where Krause (written around ADA 2021) and ADA 2026 differ, ADA 2026 is used and the difference is listed in `GET /diabetes/reference?section=known_issues`. Arithmetic added by this API and not printed in the sources is labelled in each result.

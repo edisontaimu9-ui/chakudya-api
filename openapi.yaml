@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.67.0
+  version: 1.68.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -83,6 +83,8 @@ tags:
   description: Burn nutrition calculators (Parkland fluid, Toronto and pediatric energy equations, protein, nitrogen balance, micronutrients, glycaemic targets, Holliday-Segar, Weir, hypermetabolism drugs). Reference values are stored in clinical_reference_values, not coded.
 - name: Refeeding syndrome
   description: ASPEN consensus refeeding syndrome risk (adult and paediatric), severity and initiation guidance. Reference values are stored in clinical_reference_values (condition refeeding), not coded.
+- name: Energy and stress factors
+  description: Harris-Benedict BEE with Barak et al (2002) clinical stress factors, 24-hour energy adjustment factors and the fever (Hardy and DuBois) adjustment. Reference values are stored in clinical_reference_values (condition stress_factors), not coded.
 - name: Enteral nutrition
 - name: Micronutrient assessment
 - name: Research engine
@@ -8460,6 +8462,113 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '503':
           description: The stored reference values are missing or unreadable (run sql/040_add_refeeding_reference_values.sql).
+  /stress-factors/harris-benedict:
+    post:
+      tags:
+      - Energy and stress factors
+      summary: Harris-Benedict BEE with optional stress, adjustment and temperature factors (API key)
+      description: 'Basal energy expenditure from the Harris-Benedict equation (coefficients stored in clinical_reference_values). Optionally multiplies by one stress factor (use the highest applicable one, see GET /stress-factors/conditions), a 24-hour adjustment factor (see GET /stress-factors/adjustments) and a body temperature change of 13% per degree C from 37 C. Returns every step.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sex, weight_kg, height_cm, age_years]
+              properties:
+                sex: {type: string, enum: [male, female]}
+                weight_kg: {type: number}
+                height_cm: {type: number}
+                age_years: {type: number}
+                stress_factor: {type: number}
+                adjustment_factor: {type: number}
+                body_temp_c: {type: number}
+            example: {sex: male, weight_kg: 70, height_cm: 175, age_years: 40, stress_factor: 1.2}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/041_add_stress_factor_reference_values.sql).
+  /stress-factors/fever:
+    post:
+      tags:
+      - Energy and stress factors
+      summary: Fever adjustment of a baseline REE (API key)
+      description: 'Hardy and DuBois relationship as cited in Nelms/Ireton-Jones Ch. 2: about 7% per degree F above 98.6 F or 13% per degree C above 37 C. Send body_temp_f or body_temp_c (Fahrenheit is used when both are sent). A temperature at or below normal gives 0%.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ree_kcal_per_day]
+              properties:
+                ree_kcal_per_day: {type: number}
+                body_temp_f: {type: number}
+                body_temp_c: {type: number}
+            example: {ree_kcal_per_day: 1500, body_temp_c: 39}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/041_add_stress_factor_reference_values.sql).
+  /stress-factors/conditions:
+    get:
+      tags:
+      - Energy and stress factors
+      summary: Clinical stress factors (Barak et al, 2002) (API key)
+      description: 'The stress factor table (starvation, post-op, surgery, sepsis, trauma, pancreatitis, TBI, spinal cord injury, ICU, cancer, liver disease, wound healing and others). Send condition_key for one row. When more than one condition applies, use only the single highest factor.'
+      parameters:
+      - name: condition_key
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/041_add_stress_factor_reference_values.sql).
+  /stress-factors/adjustments:
+    get:
+      tags:
+      - Energy and stress factors
+      summary: 24-hour energy expenditure adjustment factors (API key)
+      description: 'Ventilation (0.95), body temperature (13% per degree C from 37 C), sedatives and paralytics (0.75 to 1.00), activity when bedridden and awake (1.1 to 1.2) and very restless (1.2 to 1.45). Multiply with BEE, or with BEE x stress factor when one applies.'
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/041_add_stress_factor_reference_values.sql).
+  /stress-factors/reference:
+    get:
+      tags:
+      - Energy and stress factors
+      summary: Stored stress factor reference values (API key)
+      description: 'Lists the sections of clinical_reference_values (condition stress_factors); use section to get the rows of one. The values can be edited in Supabase and reach the calculators within five minutes.'
+      parameters:
+      - name: section
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/041_add_stress_factor_reference_values.sql).
   /dietary-assessment:
     post:
       tags:

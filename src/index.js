@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.67.0
+ * Version: 1.68.0
+ * v1.68.0 changes: energy and stress factor calculators (src/stressFactors.js), moved from the MCP server's Harris-Benedict, stress factor and fever tools, reference data stored (clinical_reference_values, condition 'stress_factors', sql/041, seed scripts/stress_factor_reference_seed.json).
+ *   POST /stress-factors/harris-benedict (BEE with optional stress, 24h adjustment and body temperature factors), /fever (Hardy and DuBois); GET /stress-factors/conditions[?condition_key=] (Barak et al 2002 table), /adjustments, /reference[?section=]. Any API key. Existing /energy engine is unchanged.
  * v1.67.0 changes: ASPEN refeeding calculators (src/refeedingNutrition.js), moved from the MCP server's aspen refeeding tools, reference data stored (clinical_reference_values, condition 'refeeding', sql/040, seed scripts/refeeding_reference_seed.json).
  *   POST /refeeding/risk-adult (Table 3), /risk-pediatric (Table 5), /severity (RS definition), /initiation (Tables 6-7); GET /refeeding/reference[?section=]. Any API key. Intake of exactly 7 days is now moderate in the paediatric risk table (the MCP tool wrongly gave significant).
  * v1.66.0 changes: burn nutrition calculators (src/burnNutrition.js), moved from the MCP server's burn tools. First calculators whose reference data is stored, not coded: every coefficient, band, dose and
@@ -749,6 +751,7 @@ import { analyseParticipantRequest as analyseLongitudinal, analyseCohortRequest 
 import { harmonise as harmoniseResearch, convertValues as convertResearchValues, researchVariables, researchReference, needsNcpTerms } from "./researchEngine.js";
 import { computeMicronutrientAssessment, micronutrientRequirements, micronutrientReference } from "./micronutrientAssessment.js";
 import { computeEnteralPlan, enteralReferenceCatalog, estimateWaterMlPerL, mapFormulaRow, pickFormulaByName } from "./enteralNutrition.js";
+import { computeHarrisBenedict, computeFever, stressFactorConditions, adjustmentReference, stressReferenceCatalog, loadStressFactorReference } from "./stressFactors.js";
 import { computeRefeedingRiskAdult, computeRefeedingRiskPediatric, computeRefeedingSeverity, computeRefeedingInitiation, refeedingReferenceCatalog, loadRefeedingReference } from "./refeedingNutrition.js";
 import { computeParkland, computeBurnEnergy, computeBurnProtein, computeBurnNitrogenBalance, computeBurnMicronutrients, computeBurnGlycemicTargets, computeMaintenanceFluid, computeIndirectCalorimetry, computePediatricEquations, computeBurnPharmacology, burnReferenceCatalog, loadBurnReference } from "./burnNutrition.js";
 import { computeProteinByStress, computeNpeNitrogenRatio, computeNitrogenBalance, computeCarbohydrateRequirement, fatRequirement, computePropofolFat, choFatRatioReference, computeElectrolyteReplacement, computePotassiumDeficit, computeIcuFluid, criticalCareReferenceCatalog } from "./criticalCare.js";
@@ -821,7 +824,9 @@ const BURN_CALCULATORS = {
 const BURN_POST = Object.keys(BURN_CALCULATORS);
 const REFEEDING_CALCULATORS = { "risk-adult": computeRefeedingRiskAdult, "risk-pediatric": computeRefeedingRiskPediatric, severity: computeRefeedingSeverity, initiation: computeRefeedingInitiation };
 const REFEEDING_POST = Object.keys(REFEEDING_CALCULATORS);
-const CNR_VERSION = "1.67.0";
+const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFever };
+const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
+const CNR_VERSION = "1.68.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1508,6 +1513,10 @@ function routePolicy(resource, method, param, action) {
   }
   // Enteral nutrition calculator (src/enteralNutrition.js): arithmetic on the request body. calculate may read enteral_formulas (read only) when formula_id or formula_name is sent. Any valid key.
   if (resource === "enteral-nutrition" && ((param === "calculate" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Energy and stress factor calculators (src/stressFactors.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). Any valid key.
+  if (resource === "stress-factors" && ((method === "POST" && Object.hasOwn(STRESS_POST, param ?? "")) || (method === "GET" && (Object.hasOwn(STRESS_GET, param ?? "") || param === "reference")))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
   // ASPEN refeeding calculators (src/refeedingNutrition.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). Any valid key.
@@ -8312,6 +8321,13 @@ function handleRoot(env) {
         "POST /refeeding/initiation   (API key) → {population: adult|pediatric, weight_kg, at_risk_for_rs?, prefeeding_electrolytes_severely_low?} → ASPEN Table 6/7 starting calories or GIR, advancement, electrolyte, thiamin and monitoring guidance",
         "GET  /refeeding/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'refeeding')",
       ],
+      "stress-factors": [
+        "POST /stress-factors/harris-benedict   (API key) → {sex, weight_kg, height_cm, age_years, stress_factor?, adjustment_factor?, body_temp_c?} → Harris-Benedict BEE, the factors applied in order and the adjusted kcal/day",
+        "POST /stress-factors/fever   (API key) → {ree_kcal_per_day, body_temp_f | body_temp_c} → percent increase (7% per degree F above 98.6, 13% per degree C above 37) and adjusted REE",
+        "GET  /stress-factors/conditions[?condition_key=]   (API key) → Barak et al (2002) clinical stress factors; one condition or the whole table",
+        "GET  /stress-factors/adjustments   (API key) → 24-hour energy adjustment factors (ventilation, body temperature, sedation, activity)",
+        "GET  /stress-factors/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'stress_factors')",
+      ],
       "critical-care": [
         "POST /critical-care/protein-by-stress   (API key) → {stress_level? 0-3, weight_kg?} → g/kg/day (and g/day) by metabolic stress; omit stress_level for the whole table",
         "POST /critical-care/npe-nitrogen-ratio   (API key) → {npe_kcal, protein_g} → NPE:N2 ratio and stress interpretation",
@@ -10445,6 +10461,29 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         return success(result.data, { message: `ASPEN refeeding: ${param}` });
       }
       return notFound();
+    }
+
+    case "stress-factors": {
+      // Reference rows come from clinical_reference_values (condition 'stress_factors'); the logic is in src/stressFactors.js.
+      const isReference = param === "reference";
+      const post = param && Object.hasOwn(STRESS_POST, param) ? STRESS_POST[param] : null;
+      const get = param && Object.hasOwn(STRESS_GET, param) ? STRESS_GET[param] : null;
+      if (!isReference && !post && !get) return notFound();
+      if (post && request.method !== "POST") return err("Method not allowed", 405);
+      if ((isReference || get) && request.method !== "GET") return err("Method not allowed", 405);
+      let body = null;
+      if (post) {
+        body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+      }
+      const loaded = await loadStressFactorReference(db);
+      if (!loaded.ok) return err(loaded.error, loaded.status);
+      let result;
+      if (isReference) result = stressReferenceCatalog(loaded.ref, url.searchParams.get("section") ?? undefined);
+      else if (get) result = get({ condition_key: url.searchParams.get("condition_key") ?? undefined }, loaded.ref);
+      else result = post(body, loaded.ref);
+      if (!result.ok) return err(result.error, result.status ?? 400);
+      return success(result.data, { message: isReference ? "Stress factor reference values (stored in clinical_reference_values)" : `Stress factors: ${param}` });
     }
 
     case "critical-care": {
