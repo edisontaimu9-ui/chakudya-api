@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.63.0
+ * Version: 1.64.0
+ * v1.64.0 changes: malnutrition research engine (src/malnutrition.js, no SQL, any API key, nothing stored). POST /malnutrition/analyse (survey or study records -> stunting, underweight, wasting, overweight and 5-19 year thinness
+ *   with moderate and severe parts and intervals, UNICEF/WHO/World Bank prevalence levels, GAM and SAM by WHZ, MUAC, oedema and combined with the WHZ/MUAC overlap, concurrent wasting and stunting, CIAF, mean z-scores, by age group,
+ *   sex and any column with tests for difference, expected cases, z-scores recomputed from measurements or taken from supplied columns), GET /malnutrition/reference. Reads the WHO reference tables (read only) in a few batched queries.
  * v1.63.0 changes: nutrition data quality & harmonisation engine (src/dataQuality.js, no SQL, any API key, nothing stored). POST /data-quality/audit (a survey or study dataset -> unit and range validation through the
  *   /research/harmonise rules, WHO z-score implausibility flags, consistency checks (age against dates, swapped columns, BMI and supplied z-scores against recomputed values, duplicates), survey-level quality: completeness,
  *   digit preference, age heaping, sex and age ratios, z-score SD / skewness / kurtosis, by team or cluster, and an analysis-ready table), GET /data-quality/reference. Reads the WHO reference tables (read only) in a few batched queries.
@@ -729,6 +732,7 @@ import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.j
 import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from "./energyLookup.js";
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
 import { computeGestationalAge, computePregnancyWeightGain, computePregnancyPlan, computePregnancyAssessment, pregnancyReferenceCatalog } from "./pregnancy.js";
+import { analyseRequest as analyseMalnutrition, malnutritionReference } from "./malnutrition.js";
 import { auditRequest as auditDataQuality, dataQualityReference } from "./dataQuality.js";
 import { analyseRequest as analyseEpidemiology, countsRequest as epidemiologyCounts, epidemiologyReference } from "./epidemiology.js";
 import { analyseParticipantRequest as analyseLongitudinal, analyseCohortRequest as analyseLongitudinalCohort, longitudinalReference } from "./longitudinal.js";
@@ -797,7 +801,7 @@ import { capSearchTerms } from "./searchTerms.js";
 // Single source of truth for the version reported by GET / (handleRoot).
 // Bump this alongside the changelog comment at the top of this file — the two
 // had drifted out of sync before (header said v1.4.0, GET / said v1.2.0).
-const CNR_VERSION = "1.63.0";
+const CNR_VERSION = "1.64.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1457,6 +1461,10 @@ function routePolicy(resource, method, param, action) {
   // Clinical nutrition research engine (src/researchEngine.js): standardisation of the request body. Only harmonise reads ncp_diagnosis_terms (read only), and only when diagnoses are sent. Any valid key.
   if (resource === "research" && ((param === "harmonise" && method === "POST") || (param === "convert" && method === "POST") || ((param === "variables" || param === "reference") && method === "GET"))) {
     return { auth: "key", rate: { limit: param === "harmonise" ? 30 : 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Malnutrition research engine (src/malnutrition.js): analysis of the request body. analyse reads the WHO growth reference tables (read only, a few batched queries per request). Any valid key.
+  if (resource === "malnutrition" && ((param === "analyse" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: param === "analyse" ? 20 : 100, windowSeconds: 60, scope: "ip" } };
   }
   // Nutrition data quality engine (src/dataQuality.js): audit of the request body. audit reads the WHO growth reference tables (read only, a few batched queries per request). Any valid key.
   if (resource === "data-quality" && ((param === "audit" && method === "POST") || (param === "reference" && method === "GET"))) {
@@ -8191,6 +8199,8 @@ function handleRoot(env) {
         "GET  /research/reference[?section=rules|units|diagnoses|outcomes|limits]   (API key) → matching rules, unit factors, diagnosis concept list, outcome definitions and limits",
       ],
       longitudinal: [
+        "POST /malnutrition/analyse   (API key) → {records:[...], columns?, z_columns?, z_scale?, oedema?, strata?, population?, confidence_level?, ci_method?, design_effect?, options?{age_range, flag_rule, z_source, include_table}} → stunting, underweight, wasting, overweight (and 5-19 year thinness) with moderate and severe parts, intervals and UNICEF/WHO/World Bank prevalence levels; GAM and SAM by WHZ, MUAC, oedema and combined; concurrent wasting and stunting and CIAF; mean z-scores; by age group, sex and your own columns with tests for difference; expected cases",
+        "GET  /malnutrition/reference[?section=indicators|acute_malnutrition|thresholds|anthropometric_failure|input|limits]   (API key) → case definitions, thresholds and limits",
         "POST /data-quality/audit   (API key) → {records:[...], columns?, units?, missing_codes?, date_format?, group_by?, supplied_z?, options?{flag_rule, include_table, ...}} → unit and range validation, WHO z-score implausibility flags, consistency checks, survey quality (completeness, digit preference, age heaping, sex and age ratios, z-score SD), a per-team table and an analysis-ready table; nothing is corrected",
         "GET  /data-quality/reference[?section=checks|survey_indicators|input|limits]   (API key) → what each check means, thresholds and limits",
         "POST /epidemiology/analyse   (API key) → {design: cross_sectional|cohort|case_control, records:[...], outcome:{variable, below|positive|...}, exposure?, strata?, adjust_for?, indicators?, means?, person_time?, confidence_level?, design_effect?} → prevalence or cumulative incidence with exact or Wilson intervals, risk / prevalence / odds ratios and differences with confidence intervals, stratified indicators, Mantel-Haenszel adjusted estimates, incidence rates; a case_control design returns odds ratios only",
@@ -10132,6 +10142,30 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         const result = harmoniseResearch(body, rctx);
         if (!result.ok) return err(result.error);
         return success(result.data, { message: "Research data harmonisation" });
+      }
+      return notFound();
+    }
+
+    case "malnutrition": {
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        const result = malnutritionReference(url.searchParams.get("section") ?? undefined);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Malnutrition research reference" });
+      }
+      if (param === "analyse") {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        // WHO reference rows, read-only. A failed query is reported in the warnings instead of failing the request.
+        const fetchRows = async (table, filters, limit) => {
+          const { ok, status, body: rows } = await db.select(table, { filters, limit });
+          if (!ok) throw new Error(rows?.message || `Query failed (${status})`);
+          return Array.isArray(rows) ? rows : [];
+        };
+        const result = await analyseMalnutrition(body, fetchRows, { today: new Date().toISOString().slice(0, 10) });
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Malnutrition research analysis" });
       }
       return notFound();
     }

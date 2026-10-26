@@ -143,7 +143,12 @@ export async function auditRequest(body, fetchRows, ctx = {}) {
   // ── 1. Harmonise in chunks: units, ranges, missing codes, variable names ──
   const pass = {};
   for (const k of ["columns", "units", "missing_codes", "date_format"]) if (!absent(body[k])) pass[k] = body[k];
-  const keep = [groupBy, ...Object.values(suppliedZ)].filter(Boolean);
+  let extraKeep = [];
+  if (!absent(body.keep)) {
+    if (!Array.isArray(body.keep) || body.keep.length > 20 || body.keep.some((k) => typeof k !== "string" || !k.trim())) return fail("keep must be a list of up to 20 column names to leave unflagged");
+    extraKeep = body.keep.map((k) => k.trim());
+  }
+  const keep = [groupBy, ...Object.values(suppliedZ), ...extraKeep].filter(Boolean);
   if (keep.length) pass.keep = [...new Set(keep)];
   const std = new Array(records.length);
   const hflags = new Array(records.length);
@@ -430,7 +435,8 @@ export async function auditRequest(body, fetchRows, ctx = {}) {
   }
   data.source = SOURCE;
   data.disclaimer = DISCLAIMER;
-  return { ok: true, data };
+  // ctx.withRows: other engines (src/malnutrition.js) reuse the per-record values, z-scores and flags worked out here
+  return ctx.withRows ? { ok: true, data, rows } : { ok: true, data };
 }
 
 // ─── Reference ──────────────────────────────────────────────────────────────
@@ -458,7 +464,8 @@ const SECTIONS = {
     by_group: "the same indicators for each value of group_by; a group is listed for review when its flag rate is at least double the survey's, its WHZ SD is outside sd_range, or its digit heaping index is well above the survey's and its chi-square p is under 0.01",
   }),
   input: () => ({
-    audit: "POST /data-quality/audit: { records:[{...}], columns?, units?, missing_codes?, date_format?, group_by?, supplied_z?, options? }",
+    audit: "POST /data-quality/audit: { records:[{...}], columns?, units?, missing_codes?, date_format?, group_by?, supplied_z?, keep?, options? }",
+    keep: "extra column names to leave out of the unrecognised-column warning (columns you use yourself)",
     harmonise_fields: "columns, units, missing_codes and date_format work exactly as in POST /research/harmonise (variable names such as weight, height, length, muac, hc, age-years, sex, date-of-birth, assessment-date, bmi, oedema)",
     group_by: "a column naming the team, cluster or enumerator (up to 50 groups)",
     supplied_z: "{ haz: 'haz_col', whz: 'whz_col' }: z-score columns from other software, compared with the recomputed WHO values",

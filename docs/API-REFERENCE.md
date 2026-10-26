@@ -1795,6 +1795,58 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/longitudinal/cohort \
 
 Screening and research aid, not a diagnosis. Trend, change and status-transition rules are this engine's own descriptive definitions (see `GET /longitudinal/reference`).
 
+### Malnutrition research engine (`/malnutrition`) — `v1.64.0+`
+
+Population-level summaries of child malnutrition from survey or study records, using the WHO growth standards and standard case definitions. Any valid API key, nothing stored, no SQL to run. It reads the WHO reference tables (read only) in a few batched queries. Measurement validation and z-scores come from the data quality engine, which runs the `/research/harmonise` rules, so a z-score here is the z-score `GET /growth/assess` returns.
+
+| Route | What it does |
+|---|---|
+| `POST /malnutrition/analyse` | Up to 2000 `records`: prevalence of each form of malnutrition, acute malnutrition, concurrent failure and CIAF, mean z-scores, by age group, sex and your columns |
+| `GET /malnutrition/reference` | Case definitions, thresholds and limits; `section=indicators\|acute_malnutrition\|thresholds\|anthropometric_failure\|input\|limits` |
+
+**Indicators** (default age range 0 to 59 months, `options.age_range` up to 228). Each has moderate and severe parts, an interval, and mean z-score; z exactly at a cut-off is not a case.
+
+| Indicator | Definition | Ages |
+|---|---|---|
+| `stunting` | height-for-age z < -2 (severe < -3) | all |
+| `underweight` | weight-for-age z < -2 (severe < -3) | to 120 months (WHO reference limit) |
+| `wasting` | weight-for-length/height z < -2 (severe < -3) | 0 to 59 months |
+| `overweight_whz` | weight-for-length/height z > +2 (above +3 shown separately) | 0 to 59 months |
+| `thinness`, `overweight_baz` | BMI-for-age z < -2 (< -3); z > +1 (> +2) | 60 to 228 months |
+
+**Prevalence level.** For stunting, wasting and overweight in children under 5, the response gives the UNICEF/WHO/World Bank level from the point estimate: stunting under 2.5% very low, 2.5 to under 10 low, 10 to under 20 medium, 20 to under 30 high, 30 or more very high; wasting and overweight under 2.5 very low, 2.5 to under 5 low, 5 to under 10 medium, 10 to under 15 high, 15 or more very high. No thresholds are published for underweight, so none is given. The level is withheld when the age range goes beyond 59 months.
+
+**Acute malnutrition** (`acute_malnutrition`): global (GAM) and severe (SAM) by WHZ (z < -2, < -3), by MUAC (< 125 mm, < 115 mm; 6 to 59 months) and combined (either criterion, for children with both measurements), each including bilateral oedema (`oedema`: name of a yes/no, 1/0 or grade column). A child with oedema is a case even with no usable weight. Without an oedema column the response warns that acute malnutrition may be under-estimated. `overlap` shows the children below only the WHZ cut-off, only the MUAC cut-off, both, or neither: the two criteria find overlapping but different children.
+
+**Anthropometric failure** (`anthropometric_failure`): concurrent wasting and stunting, the share of wasted children who are also stunted, and the Composite Index of Anthropometric Failure with its groups (A none, B wasting only, C wasting and underweight, D wasting, stunting and underweight, E stunting and underweight, F stunting only, Y underweight only), for children with all three z-scores valid.
+
+**By group.** `by_stratum` repeats the indicators by age group (0 to 5, 6 to 11, 12 to 23, 24 to 35, 36 to 47, 48 to 59 months, ...), sex, and up to three columns you name in `strata` (a column, or `{variable, name?, cutpoints?}`), each with a chi-square test of equal prevalence across groups.
+
+**Supplied z-scores.** For secondary analysis of survey files, `z_columns: {"haz": "hc70", "waz": "hc71", "whz": "hc72"}` uses z-score columns instead of recomputing. `z_scale: 100` for values in hundredths, `missing_codes: [9996, 9997, 9998, 9999]` for the file's missing codes; supplied values are checked against the same WHO limits as recomputed ones. Age is still needed for the age range and groups (map it in `columns`). When measurements are present too, `sample.supplied_vs_recomputed` compares the two, which exposes a wrong scale or a different reference. `options.z_source` is `auto` (supplied where present), `supplied` or `recomputed`.
+
+**Exclusions are counted.** `sample.excluded` lists children with no age, outside the age range, or with no valid z-score, and `implausible_z_scores_removed` by indicator (WHO flexible limits by default; `options.flag_rule: "survey_mean"` flags values far from the survey mean). `data_quality` summarises records with excluded values and suspected unit errors; send the same records to `POST /data-quality/audit` for digit preference, age heaping and sex and age ratios by team.
+
+**Intervals and surveys.** Wilson by default or exact (`ci_method`), `confidence_level` 0.95; mean z-scores use a t interval. Intervals assume simple random sampling: send `design_effect` from your survey software for a cluster survey. Sampling weights are not applied, so prevalences from a weighted survey will not match published weighted estimates. `population: {"children": 120000}` adds expected prevalent cases (prevalence x population, with the interval scaled): cases at the time of the survey, not new cases over a year. `options.include_table: true` returns a flat table of classified children (0 not present, 1 moderate, 2 severe) for R or pandas.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/malnutrition/analyse \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"oedema":"oedema","strata":["district"],
+       "columns":{"age_months":{"variable":"age-years","unit":"mo"},"weight_kg":{"variable":"weight","unit":"kg"},
+                  "length_cm":{"variable":"length","unit":"cm"},"height_cm":{"variable":"height","unit":"cm"},"muac_mm":{"variable":"muac","unit":"mm"}},
+       "records":[{"id":"K1","sex":"F","age_months":14,"weight_kg":8.1,"length_cm":71,"muac_mm":128,"oedema":"no","district":"Zomba"},
+                  {"id":"K2","sex":"M","age_months":30,"weight_kg":11.2,"height_cm":86.5,"muac_mm":137,"oedema":"no","district":"Machinga"}]}'
+
+# Secondary analysis of z-scores stored in hundredths (survey file)
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/malnutrition/analyse \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"columns":{"b4":{"variable":"sex","value_map":{"1":"male","2":"female"}},"hw1":{"variable":"age-years","unit":"mo"}},
+       "z_columns":{"haz":"hc70","whz":"hc72"},"z_scale":100,"missing_codes":[9996,9997,9998,9999],"design_effect":1.8,
+       "records":[{"b4":1,"hw1":18,"hc70":-250,"hc72":-80},{"b4":2,"hw1":40,"hc70":9998,"hc72":120}]}'
+```
+
+Research aid for population-level summaries, not a diagnosis or a clinical classification of any child.
+
 ### Nutrition data quality engine (`/data-quality`) — `v1.63.0+`
 
 Audits a survey or study dataset before analysis and returns it standardised, with every problem named and traced to the record, the variable and the field team. Any valid API key, nothing stored, no SQL to run. It reads the WHO growth reference tables (read only) in a few batched queries, the same tables and classifiers behind `GET /growth/assess`, so a z-score here is the z-score that endpoint returns.

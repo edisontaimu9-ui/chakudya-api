@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.63.0
+  version: 1.64.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -85,6 +85,7 @@ tags:
 - name: Longitudinal outcomes
 - name: Nutrition epidemiology
 - name: Data quality
+- name: Malnutrition research
 - name: Ingredients
 - name: DRI
 - name: RAG
@@ -7507,6 +7508,63 @@ paths:
       summary: Request fields, variables, condition definitions, pattern rules, thresholds and limits (API key)
       parameters:
       - {name: section, in: query, schema: {type: string, enum: [input, variables, conditions, patterns, thresholds, limits]}}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /malnutrition/analyse:
+    post:
+      tags:
+      - Malnutrition research
+      summary: Population-level malnutrition indicators from survey or study records (API key)
+      description: 'Send up to 2000 child records. Measurements are validated with the /research/harmonise rules and the data quality engine; z-scores are recomputed with the WHO standards (the same classifiers as GET /growth/assess), or taken from z_columns you supply (with z_scale, for example 100 for values in hundredths, and missing_codes) for secondary analysis of survey files. Implausible z-scores are excluded by the WHO flexible limits (or against the survey mean) and counted. Reports, for the age range (default 0 to 59 months): stunting, underweight, wasting, and overweight, each with moderate and severe parts, a Wilson or exact interval and, for children under 5, the UNICEF/WHO/World Bank prevalence level for stunting, wasting and overweight (very low to very high); thinness and overweight by BMI-for-age from 60 months when the range extends; global and severe acute malnutrition by WHZ, by MUAC (125 and 115 mm), by oedema and combined, with the WHZ/MUAC overlap; concurrent wasting and stunting and the Composite Index of Anthropometric Failure; mean z-scores; the same by age group, sex and up to three columns you name, with a chi-square test for difference between groups; expected case numbers for a population; and an optional flat table. design_effect widens intervals for cluster surveys; sampling weights are not applied. Nothing is stored. Research aid, not a diagnosis.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records: {type: array, maxItems: 2000, items: {type: object}}
+                columns: {type: object, description: 'source column -> {variable, unit?, value_map?}, as in /research/harmonise'}
+                units: {type: object, additionalProperties: {type: string}}
+                missing_codes: {type: array, maxItems: 20, items: {}}
+                date_format: {type: string, enum: [dmy, mdy, ymd]}
+                z_columns: {type: object, description: 'indicator -> column of z-scores to use instead of recomputing', properties: {haz: {type: string}, waz: {type: string}, whz: {type: string}, baz: {type: string}}}
+                z_scale: {type: number, default: 1, description: 'divide supplied z-scores by this (100 for hundredths)'}
+                oedema: {type: string, description: 'column: yes/no, true/false, 1/0 or a grade'}
+                strata: {type: array, maxItems: 3, items: {}, description: 'columns, or {variable, name?, cutpoints?}'}
+                population: {type: object, properties: {children: {type: integer}}, description: 'gives expected prevalent case numbers'}
+                confidence_level: {type: number, default: 0.95}
+                ci_method: {type: string, enum: [wilson, exact], default: wilson}
+                design_effect: {type: number, default: 1}
+                options:
+                  type: object
+                  properties:
+                    age_range: {type: array, items: {type: integer}, minItems: 2, maxItems: 2, default: [0, 59]}
+                    flag_rule: {type: string, enum: [who, survey_mean, both], default: who}
+                    z_source: {type: string, enum: [auto, supplied, recomputed], default: auto}
+                    z_tolerance: {type: number, default: 0.1}
+                    include_table: {type: boolean, default: false}
+            example: {oedema: oedema, strata: [district], confidence_level: 0.95, columns: {age_months: {variable: age-years, unit: mo}, weight_kg: {variable: weight, unit: kg}, length_cm: {variable: length, unit: cm}, height_cm: {variable: height, unit: cm}, muac_mm: {variable: muac, unit: mm}}, records: [{id: K1, sex: F, age_months: 14, weight_kg: 8.1, length_cm: 71, muac_mm: 128, oedema: 'no', district: Zomba}, {id: K2, sex: M, age_months: 30, weight_kg: 11.2, height_cm: 86.5, muac_mm: 137, oedema: 'no', district: Machinga}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /malnutrition/reference:
+    get:
+      tags:
+      - Malnutrition research
+      summary: Case definitions, thresholds and limits (API key)
+      parameters:
+      - {name: section, in: query, schema: {type: string, enum: [indicators, acute_malnutrition, thresholds, anthropometric_failure, input, limits]}}
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'

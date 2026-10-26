@@ -44,7 +44,7 @@ const FALSE_WORDS = new Set(["false", "no", "n", "0", "negative", "control", "un
 
 // ─── Options ────────────────────────────────────────────────────────────────
 
-function readOptions(body) {
+export function readOptions(body) {
   const o = { level: 0.95, ci_method: "wilson", deff: 1, rate_per: 1000 };
   if (!absent(body.confidence_level)) {
     const n = Number(body.confidence_level);
@@ -358,7 +358,7 @@ function binaryRule(spec, path, codes) {
 }
 
 /** A grouping variable: categories as recorded, or numeric bands from cutpoints. Returns { variable, levelOf(record) -> label | null | "bad", order } */
-function groupRule(spec, path, codes) {
+export function groupRule(spec, path, codes) {
   if (typeof spec === "string") spec = { variable: spec };
   if (!isObj(spec) || typeof spec.variable !== "string" || !spec.variable.trim()) return fail(`${path} must be a column name or { variable, cutpoints? }`);
   const variable = spec.variable.trim();
