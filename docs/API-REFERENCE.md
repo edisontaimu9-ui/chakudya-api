@@ -2055,6 +2055,32 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/critical-care/nitroge
   -d '{"urine_volume_l": 2, "urinary_urea_mmol_l": 250}'
 ```
 
+### Burn nutrition (`/burns`) — `v1.66.0+`
+
+Calculators for burn patients, moved here from the MCP server's burn tools (sources: Rousseau et al, Clin Nutr 2013, ESPEN endorsed recommendations; the Abillama burns deck; Mrazek et al, Semin Plast Surg 2024). **The numbers are stored, not coded.** The formulas are in `src/burnNutrition.js`; every coefficient, band, dose and reference text is read from the `clinical_reference_values` table (`condition = 'burns'`, seeded by `sql/039_add_clinical_reference_values.sql`). The Worker keeps the rows for five minutes, so a correction made in Supabase reaches the calculators within that time. If the table is empty or cannot be read the routes answer `503` and name the file to run; there are no built-in fallback numbers. Any valid API key. No writes.
+
+| Route | What it does |
+|---|---|
+| `POST /burns/fluid-resuscitation` | `weight_kg`, `tbsa_burned_percent`, `hours_since_burn` (optional): Parkland 24 h volume, first 8 h and next 16 h volumes and rates, volume left in the current window |
+| `POST /burns/energy` | `weight_kg`, `height_cm`, `age_years`, `sex`; adults also `tbsa_burned_percent`, `kcal_intake_past_24h`, `body_temp_c`, `days_post_burn`: Toronto REE (adult) or weight-only Schofield (under 18) |
+| `POST /burns/protein` | `tbsa_burned_percent`, `weight_kg` and `is_pediatric` (optional): g/kg/day, g/day and NPC:N ratio |
+| `POST /burns/nitrogen-balance` | `protein_intake_g`, `uun_g`, `open_wound_percent` and `weight_kg` (optional): nitrogen balance and burned-tissue loss estimate |
+| `POST /burns/micronutrients` | `tbsa_burned_percent`, optional `bmi`, `age_years`, `chronically_malnourished`: vitamin and trace-element guidance, vitamin A half-dose flag |
+| `POST /burns/glycemic-targets` | optional `weight_kg`, `total_energy_kcal_per_day`: carbohydrate ceiling and glucose targets |
+| `POST /burns/maintenance-fluid` | `weight_kg`: Holliday-Segar daily maintenance fluid (not resuscitation fluid) |
+| `POST /burns/indirect-calorimetry` | `vo2_ml_per_min`, `vco2_ml_per_min`, optional `apply_activity_factor`, `daytime_variability_percent` (10-20), `tbsa_burned_percent`: REE by the modified Weir equation |
+| `POST /burns/pediatric-equations` | `sex`, `age_years`, `weight_kg`, `tbsa_burned_percent` (optional): Curreri Junior, Galveston, Mayes, Schofield and WHO side by side |
+| `POST /burns/pharmacology` | optional `weight_kg`: dosing for growth hormone, IGF-1/IGFBP-3, insulin, propranolol and oxandrolone, with the oxandrolone regulatory warning |
+| `GET /burns/reference` | Sections of the stored values; `?section=<name>` returns that section's rows |
+
+Every answer carries `disclaimer` and `citation`. No predictive equation is accurate for burns: indirect calorimetry is the gold standard and these are fallbacks. To correct a value, edit its row in `clinical_reference_values` in Supabase (`value` holds the numbers or text; `band_min`/`band_max` with the two inclusive flags choose the row for a patient value). Re-running the SQL file never overwrites an edited row; delete the row first to restore its seed value.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/burns/fluid-resuscitation \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"weight_kg": 70, "tbsa_burned_percent": 40}'
+```
+
 ### Diabetes nutrition (`/diabetes`) — `v1.51.0+`
 
 Calculators and reference tables from Krause 16th ed. chapter 30, the ADA Standards of Care in Diabetes 2026 and the UCT exchange lists. Any valid API key. Where Krause (written around ADA 2021) and ADA 2026 differ, ADA 2026 is used and the difference is listed in `GET /diabetes/reference?section=known_issues`. Arithmetic added by this API and not printed in the sources is labelled in each result.

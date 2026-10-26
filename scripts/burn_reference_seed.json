@@ -1,0 +1,1517 @@
+[
+ {
+  "condition": "burns",
+  "topic": "meta",
+  "item_key": "disclaimer_adult",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Educational/clinical-support calculation only, per Abillama F. Medical Nutrition Therapy in Burns (LAUMCRH Beirut Lebanon), citing ESPEN endorsed recommendations (Rousseau et al, Clin Nutr 2013;32:497-502) and sources noted per tool. Indirect calorimetry is the gold standard for energy needs when available — no predictive equation is fully accurate. Not a substitute for individualized clinical assessment."
+  },
+  "unit": null,
+  "source": "Abillama F. Medical Nutrition Therapy in Burns: Optimizing Healing and Recovery. LAUMCRH Beirut Lebanon (teaching deck citing ESPEN 2013, Williams 2011, Wise 2019, Pantet 2019)",
+  "notes": null,
+  "sort_order": 1
+ },
+ {
+  "condition": "burns",
+  "topic": "meta",
+  "item_key": "disclaimer_pediatric",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Educational/clinical-support calculation only, per Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg. 2024;38:125-132. Not a substitute for individualized clinical assessment or current prescribing information — verify drug approval status independently, as regulatory status can change after this source's publication date (2024)."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 2
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "parkland",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Baxter CR, 1974 (Parkland formula)"
+  },
+  "unit": null,
+  "source": "Baxter CR, 1974 (Parkland formula)",
+  "notes": null,
+  "sort_order": 3
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "energy_pediatric",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Mrazek et al, Semin Plast Surg 2024;38:125-132, Table 1 (weight-only Schofield)"
+  },
+  "unit": null,
+  "source": "Mrazek et al, Semin Plast Surg 2024;38:125-132, Table 1 (weight-only Schofield)",
+  "notes": null,
+  "sort_order": 4
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "energy_adult",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Toronto equation; Harris-Benedict basal (no stress/activity factor); Curreri, historical — all per Rousseau et al, Clin Nutr 2013;32:497-502"
+  },
+  "unit": null,
+  "source": "Toronto equation; Harris-Benedict basal (no stress/activity factor); Curreri, historical — all per Rousseau et al, Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 5
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "protein_pediatric",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Rousseau et al, Clin Nutr 2013;32:497-502 (ESPEN endorsed recommendations), Table 1"
+  },
+  "unit": null,
+  "source": "Rousseau et al, Clin Nutr 2013;32:497-502 (ESPEN endorsed recommendations), Table 1",
+  "notes": null,
+  "sort_order": 6
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "protein_adult",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Rousseau et al, Clin Nutr 2013;32:497-502 (ESPEN endorsed recommendations)"
+  },
+  "unit": null,
+  "source": "Rousseau et al, Clin Nutr 2013;32:497-502 (ESPEN endorsed recommendations)",
+  "notes": null,
+  "sort_order": 7
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "nitrogen_balance",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Gottschlich, 1993 (burned-tissue nitrogen loss estimate)"
+  },
+  "unit": null,
+  "source": "Gottschlich, 1993 (burned-tissue nitrogen loss estimate)",
+  "notes": null,
+  "sort_order": 8
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "micronutrients",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Rousseau et al 2013 (ESPEN); Pantet et al, Clin Nutr 2019;38:246-251; Zeitouni et al 2022 (Vitamin A); Siddiqi et al 2022 / Nakajima et al 2019 (Vitamin C)"
+  },
+  "unit": null,
+  "source": "Rousseau et al 2013 (ESPEN); Pantet et al, Clin Nutr 2019;38:246-251; Zeitouni et al 2022 (Vitamin A); Siddiqi et al 2022 / Nakajima et al 2019 (Vitamin C)",
+  "notes": null,
+  "sort_order": 9
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "glycemic",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Rousseau et al, Clin Nutr 2013;32:497-502 (ESPEN endorsed recommendations), Table 1 — strong recommendation"
+  },
+  "unit": null,
+  "source": "Rousseau et al, Clin Nutr 2013;32:497-502 (ESPEN endorsed recommendations), Table 1 — strong recommendation",
+  "notes": null,
+  "sort_order": 10
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "maintenance_fluid",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Holliday MA, Segar WE. Pediatrics 1957;19(05):823-832"
+  },
+  "unit": null,
+  "source": "Holliday MA, Segar WE. Pediatrics 1957;19(05):823-832",
+  "notes": null,
+  "sort_order": 11
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "indirect_calorimetry",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Weir JB. J Physiol 1949;109(1-2):1-9 (modified Weir equation)"
+  },
+  "unit": null,
+  "source": "Weir JB. J Physiol 1949;109(1-2):1-9 (modified Weir equation)",
+  "notes": null,
+  "sort_order": 12
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "pediatric_equations",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Mrazek et al, Semin Plast Surg 2024;38:125-132, Table 1"
+  },
+  "unit": null,
+  "source": "Mrazek et al, Semin Plast Surg 2024;38:125-132, Table 1",
+  "notes": null,
+  "sort_order": 13
+ },
+ {
+  "condition": "burns",
+  "topic": "citation",
+  "item_key": "pharmacology",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Mrazek et al, Semin Plast Surg 2024;38:125-132"
+  },
+  "unit": null,
+  "source": "Mrazek et al, Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 14
+ },
+ {
+  "condition": "burns",
+  "topic": "population",
+  "item_key": "adult_from_age_years",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "years": 18
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 15
+ },
+ {
+  "condition": "burns",
+  "topic": "parkland",
+  "item_key": "formula",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "ml_per_kg_per_percent_tbsa": 4,
+   "first_period_hours": 8,
+   "total_hours": 24,
+   "first_fraction": 0.5,
+   "indicated_above_tbsa_percent": 10,
+   "formula_text": "4 mL x weight(kg) x %TBSA burned; half in first 8h post-burn, half over next 16h",
+   "note_below_threshold": "TBSA is <=10% — the Parkland formula is indicated for burns >10% TBSA; smaller burns typically don't need formal formula-driven resuscitation. Result shown for reference only.",
+   "note_window_elapsed": "hours_since_burn is >=24 — the initial 24h Parkland window has elapsed."
+  },
+  "unit": null,
+  "source": "Abillama F. Medical Nutrition Therapy in Burns: Optimizing Healing and Recovery. LAUMCRH Beirut Lebanon (teaching deck citing ESPEN 2013, Williams 2011, Wise 2019, Pantet 2019)",
+  "notes": null,
+  "sort_order": 16
+ },
+ {
+  "condition": "burns",
+  "topic": "toronto",
+  "item_key": "equation",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "intercept": -4343,
+   "tbsa": 10.5,
+   "kcal_intake_past_24h": 0.23,
+   "harris_benedict": 0.84,
+   "body_temp_c": 114,
+   "days_post_burn": -4.5,
+   "formula_text": "REE = -4343 + (10.5 x %TBSA burned) + (0.23 x kcal intake past 24h) + (0.84 x Harris-Benedict) + (114 x T degC) - (4.5 x days post-burn)",
+   "note": "Per source: no predictive equation is fully accurate; indirect calorimetry (fed state, repeated through hospitalization, results rounded up without exceeding +10% of measured value) is the gold standard where available."
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 17
+ },
+ {
+  "condition": "burns",
+  "topic": "toronto",
+  "item_key": "harris_benedict_male",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "const": 66.47,
+   "weight": 13.75,
+   "height": 5.003,
+   "age": -6.755
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 18
+ },
+ {
+  "condition": "burns",
+  "topic": "toronto",
+  "item_key": "harris_benedict_female",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "const": 655.1,
+   "weight": 9.563,
+   "height": 1.85,
+   "age": -4.676
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 19
+ },
+ {
+  "condition": "burns",
+  "topic": "toronto",
+  "item_key": "reference_rapid_formula",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "kcal_per_kg_low": 25,
+   "kcal_per_kg_high": 30,
+   "note": "25-30 kcal/kg/day (fixed weight-based ICU formula) — per Rousseau et al 2013, this UNDERFEEDS burn patients (Rimdeika et al, 2006). Shown for comparison only."
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 20
+ },
+ {
+  "condition": "burns",
+  "topic": "toronto",
+  "item_key": "reference_curreri",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "kcal_per_kg": 25,
+   "kcal_per_percent_tbsa": 40,
+   "formula_text": "25 x weight_kg + 40 x %TBSA burned (Curreri, historical)",
+   "note": "Historical formula from the 1970s-80s 'hyperalimentation' era. Rousseau et al 2013 explicitly identifies this as a cause of routine massive OVERFEEDING in burn patients (deliveries around 5000 kcal/day were treated as normal under this equation), which caused morbidity including fatty liver infiltration and increased infectious morbidity. Shown for historical comparison only — not a recommended target."
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 21
+ },
+ {
+  "condition": "burns",
+  "topic": "schofield_weight_only",
+  "item_key": "male_lt3",
+  "band_min": null,
+  "band_max": 3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "sex": "male",
+   "slope": 59.51,
+   "intercept": -30.4,
+   "age_band": "male <3y",
+   "formula": "(59.51 x weight_kg) - 30.4"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 22
+ },
+ {
+  "condition": "burns",
+  "topic": "schofield_weight_only",
+  "item_key": "male_3_10",
+  "band_min": 3,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "sex": "male",
+   "slope": 22.706,
+   "intercept": 504.3,
+   "age_band": "male 3-10y",
+   "formula": "(22.706 x weight_kg) + 504.3"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 23
+ },
+ {
+  "condition": "burns",
+  "topic": "schofield_weight_only",
+  "item_key": "male_10_18",
+  "band_min": 10,
+  "band_max": 18,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "sex": "male",
+   "slope": 17.686,
+   "intercept": 658.2,
+   "age_band": "male 10-18y",
+   "formula": "(17.686 x weight_kg) + 658.2"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 24
+ },
+ {
+  "condition": "burns",
+  "topic": "schofield_weight_only",
+  "item_key": "female_lt3",
+  "band_min": null,
+  "band_max": 3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "sex": "female",
+   "slope": 58.31,
+   "intercept": -31.1,
+   "age_band": "female <3y",
+   "formula": "(58.31 x weight_kg) - 31.1"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 25
+ },
+ {
+  "condition": "burns",
+  "topic": "schofield_weight_only",
+  "item_key": "female_3_10",
+  "band_min": 3,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "sex": "female",
+   "slope": 20.315,
+   "intercept": 485.9,
+   "age_band": "female 3-10y",
+   "formula": "(20.315 x weight_kg) + 485.9"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 26
+ },
+ {
+  "condition": "burns",
+  "topic": "schofield_weight_only",
+  "item_key": "female_10_19",
+  "band_min": 10,
+  "band_max": 19,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "sex": "female",
+   "slope": 13.384,
+   "intercept": 692.6,
+   "age_band": "female 10-19y",
+   "formula": "(13.384 x weight_kg) + 692.6"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 27
+ },
+ {
+  "condition": "burns",
+  "topic": "who_weight_only",
+  "item_key": "male_lt3",
+  "band_min": null,
+  "band_max": 3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "sex": "male",
+   "slope": 60.9,
+   "intercept": -54,
+   "age_band": "male 0-3y",
+   "formula": "(60.9 x weight_kg) - 54"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 28
+ },
+ {
+  "condition": "burns",
+  "topic": "who_weight_only",
+  "item_key": "male_3_10",
+  "band_min": 3,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "sex": "male",
+   "slope": 22.7,
+   "intercept": 495,
+   "age_band": "male 3-10y",
+   "formula": "(22.7 x weight_kg) + 495"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 29
+ },
+ {
+  "condition": "burns",
+  "topic": "who_weight_only",
+  "item_key": "male_10_18",
+  "band_min": 10,
+  "band_max": 18,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "sex": "male",
+   "slope": 17.5,
+   "intercept": 651,
+   "age_band": "male 10-18y",
+   "formula": "(17.5 x weight_kg) + 651"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 30
+ },
+ {
+  "condition": "burns",
+  "topic": "who_weight_only",
+  "item_key": "female_lt3",
+  "band_min": null,
+  "band_max": 3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "sex": "female",
+   "slope": 61,
+   "intercept": -51,
+   "age_band": "female 0-3y",
+   "formula": "(61.0 x weight_kg) - 51"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 31
+ },
+ {
+  "condition": "burns",
+  "topic": "who_weight_only",
+  "item_key": "female_3_10",
+  "band_min": 3,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "sex": "female",
+   "slope": 22.5,
+   "intercept": 499,
+   "age_band": "female 3-10y",
+   "formula": "(22.5 x weight_kg) + 499"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 32
+ },
+ {
+  "condition": "burns",
+  "topic": "who_weight_only",
+  "item_key": "female_10_18",
+  "band_min": 10,
+  "band_max": 18,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "sex": "female",
+   "slope": 12.2,
+   "intercept": 746,
+   "age_band": "female 10-18y",
+   "formula": "(12.2 x weight_kg) + 746"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 33
+ },
+ {
+  "condition": "burns",
+  "topic": "curreri_junior",
+  "item_key": "lt0_5",
+  "band_min": null,
+  "band_max": 0.5,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "rda_kcal_per_kg": 108,
+   "kcal_per_percent_tbsa": 15,
+   "age_band": "<1y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 34
+ },
+ {
+  "condition": "burns",
+  "topic": "curreri_junior",
+  "item_key": "0_5_to_1",
+  "band_min": 0.5,
+  "band_max": 1,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "rda_kcal_per_kg": 98,
+   "kcal_per_percent_tbsa": 15,
+   "age_band": "<1y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 35
+ },
+ {
+  "condition": "burns",
+  "topic": "curreri_junior",
+  "item_key": "1_to_3",
+  "band_min": 1,
+  "band_max": 3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "rda_kcal_per_kg": 102,
+   "kcal_per_percent_tbsa": 25,
+   "age_band": "1-3y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 36
+ },
+ {
+  "condition": "burns",
+  "topic": "curreri_junior",
+  "item_key": "3_to_10",
+  "band_min": 3,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "rda_kcal_per_kg": 90,
+   "kcal_per_percent_tbsa": 40,
+   "age_band": "4-15y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 37
+ },
+ {
+  "condition": "burns",
+  "topic": "curreri_junior",
+  "item_key": "10_to_15",
+  "band_min": 10,
+  "band_max": 15,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "rda_kcal_per_kg": 55,
+   "kcal_per_percent_tbsa": 40,
+   "age_band": "4-15y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": "Source's RDA table tops out at 11-14y; used for the full 4-15y Curreri Junior band.",
+  "sort_order": 38
+ },
+ {
+  "condition": "burns",
+  "topic": "galveston",
+  "item_key": "bsa_formula",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "weight_coef": 4,
+   "constant": 7,
+   "weight_denominator_constant": 90,
+   "formula_text": "BSA(m2) = (4W+7)/(90+W)"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 39
+ },
+ {
+  "condition": "burns",
+  "topic": "galveston",
+  "item_key": "lt1",
+  "band_min": null,
+  "band_max": 1,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "bsa_kcal_per_m2": 2100,
+   "burned_bsa_kcal_per_m2": 1000,
+   "age_band": "0-1y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 40
+ },
+ {
+  "condition": "burns",
+  "topic": "galveston",
+  "item_key": "1_to_11",
+  "band_min": 1,
+  "band_max": 11,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "bsa_kcal_per_m2": 1800,
+   "burned_bsa_kcal_per_m2": 1300,
+   "age_band": "1-11y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 41
+ },
+ {
+  "condition": "burns",
+  "topic": "galveston",
+  "item_key": "gt11",
+  "band_min": 11,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "bsa_kcal_per_m2": 1500,
+   "burned_bsa_kcal_per_m2": 1500,
+   "age_band": "12y+"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 42
+ },
+ {
+  "condition": "burns",
+  "topic": "mayes",
+  "item_key": "lt3",
+  "band_min": null,
+  "band_max": 3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "constant": 108,
+   "weight": 68,
+   "tbsa": 3.9,
+   "age_band": "<3y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 43
+ },
+ {
+  "condition": "burns",
+  "topic": "mayes",
+  "item_key": "3_to_10",
+  "band_min": 3,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "constant": 818,
+   "weight": 37.4,
+   "tbsa": 9.3,
+   "age_band": "3-10y"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 44
+ },
+ {
+  "condition": "burns",
+  "topic": "pediatric_equations",
+  "item_key": "warning",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Per source: ALL of these equations have historically overpredicted BMR, leading to overfeeding and complications (hyperglycemia, hepatosteatosis, hypercapnia -> ventilator dependence). Use measured REE (indirect calorimetry) to guide nutritional support whenever available, not these predictions."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 45
+ },
+ {
+  "condition": "burns",
+  "topic": "pediatric_equations",
+  "item_key": "pediatric_note",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "height_cm is not used for this pediatric calculation (weight-only equation). For the older weight+height Schofield variant (Rousseau et al 2013, ages 3-18y only), or to compare this against Curreri Junior/Galveston/Mayes/WHO side by side, use burn_pediatric_predictive_equations_comparison."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 46
+ },
+ {
+  "condition": "burns",
+  "topic": "protein_adult_by_tbsa",
+  "item_key": "lt15",
+  "band_min": null,
+  "band_max": 15,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "low": 1,
+   "high": 1.5,
+   "npc_n_ratio": "150:1",
+   "band_label": "<15"
+  },
+  "unit": "g/kg/day",
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 47
+ },
+ {
+  "condition": "burns",
+  "topic": "protein_adult_by_tbsa",
+  "item_key": "15_30",
+  "band_min": 15,
+  "band_max": 30,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "low": 1.5,
+   "high": 1.5,
+   "npc_n_ratio": "120:1",
+   "band_label": "15-30"
+  },
+  "unit": "g/kg/day",
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 48
+ },
+ {
+  "condition": "burns",
+  "topic": "protein_adult_by_tbsa",
+  "item_key": "31_49",
+  "band_min": 30,
+  "band_max": 49,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "low": 1.5,
+   "high": 2,
+   "npc_n_ratio": "100:1",
+   "band_label": "31-49"
+  },
+  "unit": "g/kg/day",
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 49
+ },
+ {
+  "condition": "burns",
+  "topic": "protein_adult_by_tbsa",
+  "item_key": "50_plus",
+  "band_min": 49,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "low": 2,
+   "high": 2.3,
+   "npc_n_ratio": "100:1",
+   "band_label": "50+"
+  },
+  "unit": "g/kg/day",
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 50
+ },
+ {
+  "condition": "burns",
+  "topic": "protein_adult_general",
+  "item_key": "range",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "low": 1.5,
+   "high": 2
+  },
+  "unit": "g/kg/day",
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 51
+ },
+ {
+  "condition": "burns",
+  "topic": "protein_pediatric",
+  "item_key": "range",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "low": 1.5,
+   "high": 3,
+   "note": "Per ESPEN endorsed recommendations (Table 1), higher than other critically ill patient categories. Intakes up to 3 g/kg/day have been reported without demonstrated added advantage over the lower end of this range (O'Neil et al, 1989) — the top of the range isn't automatically the target."
+  },
+  "unit": "g/kg/day",
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 52
+ },
+ {
+  "condition": "burns",
+  "topic": "protein_adequacy",
+  "item_key": "indicators",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "items": [
+    "Wound healing of burn and donor sites",
+    "Adherence of skin grafts",
+    "Nitrogen balance"
+   ]
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 53
+ },
+ {
+  "condition": "burns",
+  "topic": "nitrogen_balance",
+  "item_key": "formula",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "protein_to_nitrogen_divisor": 6.25,
+   "uun_divisor": 0.8,
+   "constant_g": 4,
+   "formula_text": "Nitrogen Balance = (protein_intake_g / 6.25) - (UUN_g / 0.8) + 4"
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 54
+ },
+ {
+  "condition": "burns",
+  "topic": "nitrogen_loss_burned_tissue",
+  "item_key": "open_lt10",
+  "band_min": null,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "g_n_per_kg_per_day": 0.02,
+   "band_label": "<10% open wound"
+  },
+  "unit": null,
+  "source": "Gottschlich, 1993 (via Abillama deck)",
+  "notes": null,
+  "sort_order": 55
+ },
+ {
+  "condition": "burns",
+  "topic": "nitrogen_loss_burned_tissue",
+  "item_key": "open_10_30",
+  "band_min": 10,
+  "band_max": 30,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "g_n_per_kg_per_day": 0.05,
+   "band_label": "11-30% open wound"
+  },
+  "unit": null,
+  "source": "Gottschlich, 1993 (via Abillama deck)",
+  "notes": null,
+  "sort_order": 56
+ },
+ {
+  "condition": "burns",
+  "topic": "nitrogen_loss_burned_tissue",
+  "item_key": "open_gt30",
+  "band_min": 30,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "g_n_per_kg_per_day": 0.12,
+   "band_label": ">31% open wound"
+  },
+  "unit": null,
+  "source": "Gottschlich, 1993 (via Abillama deck)",
+  "notes": null,
+  "sort_order": 57
+ },
+ {
+  "condition": "burns",
+  "topic": "nitrogen_loss_burned_tissue",
+  "item_key": "note",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Nitrogen losses through burned tissue are difficult to quantify precisely; this is an estimate (Gottschlich, 1993). Losses should begin to decrease as wounds heal or engraft."
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 58
+ },
+ {
+  "condition": "burns",
+  "topic": "micronutrients",
+  "item_key": "guidance",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "multivitamin": "Once per day (Vitamin A, B, C, E, D + Thiamin — thiamin normalizes lactate & pyruvate metabolism)",
+   "vitamin_a": {
+    "standard_dose": "10,000 IU once per day",
+    "half_dose_criteria": "BMI <18, OR age <18, OR chronically malnourished",
+    "discontinue_when": "wounds <10% open",
+    "caution": "Watch for hypercalcemia secondary to Vitamin A overdose, especially with asymptomatic hypercalcemia + normal PTH + normal Vitamin D."
+   },
+   "vitamin_c": {
+    "standard_recommendation": "0.5-1 g/day (needs remain elevated in the acute phase); doses 1.5-3x RDA reduce oxidative stress and improve wound healing",
+    "note_separate_high_dose_iv_protocol": "A distinct high-dose IV protocol (66 mg/kg/hr continuous infusion, up to 10g within first 2 days) is reported in some studies to reduce fluid requirements and in-hospital mortality, but carries AKI/renal failure risk — this is a specific studied protocol, not the standard ESPEN daily recommendation."
+   },
+   "vitamin_d": {
+    "note": "Deficiency present in >90% of burn patients (often profound); 400 IU/day standard intake is insufficient and does not improve bone density. Low-cost, low-risk — may reduce length of stay. Long-term supplementation may be needed for bone homeostasis."
+   },
+   "vitamin_e": {
+    "note": "No single ESPEN numeric dose given in this source; doses 1.5-3x RDA (combined with Vitamin C) associated with reduced oxidative stress and improved wound healing. Direct wound application also reported to improve outcomes."
+   },
+   "trace_elements": {
+    "duration_table": {
+     "20-40% TBSA": "7-8 days",
+     "40-60% TBSA": "2 weeks",
+     ">60% TBSA": "30 days"
+    },
+    "max_daily_iv_intake_vs_rda": {
+     "copper": {
+      "max_iv_mg": 4.77,
+      "rda_mcg": 900
+     },
+     "selenium": {
+      "max_iv_mcg": 273,
+      "rda_mcg": 55
+     },
+     "zinc": {
+      "max_iv_mg": 45.5,
+      "rda_mg": 11
+     }
+    },
+    "note": "Copper, selenium, and zinc are lost in large amounts via exudative losses. Competition between copper and zinc for intestinal absorption means enteral substitution at these doses is inefficient — IV route may be needed."
+   }
+  },
+  "unit": null,
+  "source": "Abillama F. Medical Nutrition Therapy in Burns: Optimizing Healing and Recovery. LAUMCRH Beirut Lebanon (teaching deck citing ESPEN 2013, Williams 2011, Wise 2019, Pantet 2019)",
+  "notes": null,
+  "sort_order": 59
+ },
+ {
+  "condition": "burns",
+  "topic": "micronutrients",
+  "item_key": "vitamin_a_half_dose_criteria",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "bmi_below": 18,
+   "age_below_years": 18,
+   "chronically_malnourished": true
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 60
+ },
+ {
+  "condition": "burns",
+  "topic": "micronutrients",
+  "item_key": "trace_duration_lt20",
+  "band_min": null,
+  "band_max": 20,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "duration": "Not specifically covered by the cited duration table (starts at 20% TBSA)"
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 61
+ },
+ {
+  "condition": "burns",
+  "topic": "micronutrients",
+  "item_key": "trace_duration_20_40",
+  "band_min": 20,
+  "band_max": 40,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "duration": "7-8 days"
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 62
+ },
+ {
+  "condition": "burns",
+  "topic": "micronutrients",
+  "item_key": "trace_duration_40_60",
+  "band_min": 40,
+  "band_max": 60,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "duration": "2 weeks"
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 63
+ },
+ {
+  "condition": "burns",
+  "topic": "micronutrients",
+  "item_key": "trace_duration_gt60",
+  "band_min": 60,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "duration": "30 days"
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 64
+ },
+ {
+  "condition": "burns",
+  "topic": "glycemic",
+  "item_key": "targets",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "percent_energy_low": 55,
+   "percent_energy_high": 60,
+   "max_rate_mg_per_kg_per_min": 5,
+   "minutes_per_day": 1440,
+   "standard_adult_g_per_day": 7,
+   "carbohydrate_note": "Prescribed carbohydrate for both nutritional and drug-dilution purposes counts toward this ceiling — include non-nutritional dextrose sources (e.g. IV dextrose 5% used to treat hypernatremia) in the total.",
+   "glucose_mmol_per_l_low": 5,
+   "glucose_mmol_per_l_high": 8,
+   "glucose_mg_per_dl_low": 90,
+   "glucose_mg_per_dl_high": 144,
+   "glucose_method": "Continuous intravenous insulin infusion",
+   "glucose_note": "Moderate glycemic control, not intensive insulin therapy — intensive control carries elevated hypoglycemia risk in burn patients due to frequent feeding interruptions for procedures under anesthesia. If moderate control isn't achievable, the general ICU fallback range of 6-8 mmol/l (100-150 mg/dl) applies."
+  },
+  "unit": null,
+  "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",
+  "notes": null,
+  "sort_order": 65
+ },
+ {
+  "condition": "burns",
+  "topic": "holliday_segar",
+  "item_key": "tier_1",
+  "band_min": null,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "base_ml": 0,
+   "ml_per_kg": 100,
+   "over_kg": 0,
+   "breakdown": "100 mL/kg x {kg}kg"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 66
+ },
+ {
+  "condition": "burns",
+  "topic": "holliday_segar",
+  "item_key": "tier_2",
+  "band_min": 10,
+  "band_max": 20,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "base_ml": 1000,
+   "ml_per_kg": 50,
+   "over_kg": 10,
+   "breakdown": "1000 mL + (50 mL/kg x {over}kg over 10kg)"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 67
+ },
+ {
+  "condition": "burns",
+  "topic": "holliday_segar",
+  "item_key": "tier_3",
+  "band_min": 20,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "base_ml": 1500,
+   "ml_per_kg": 20,
+   "over_kg": 20,
+   "breakdown": "1500 mL + (20 mL/kg x {over}kg over 20kg)"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 68
+ },
+ {
+  "condition": "burns",
+  "topic": "holliday_segar",
+  "item_key": "note",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "This is baseline maintenance fluid, distinct from acute burn resuscitation volume. Free water requirements beyond the enteral formula's content are typically met with intermittent fluid boluses on top of this."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 69
+ },
+ {
+  "condition": "burns",
+  "topic": "indirect_calorimetry",
+  "item_key": "weir",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "multiplier": 1.44,
+   "vo2_coef": 3.9,
+   "vco2_coef": 1.1,
+   "formula_text": "REE (kcal/day) = 1.44 x (3.9 x VO2[mL/min] + 1.1 x VCO2[mL/min])"
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 70
+ },
+ {
+  "condition": "burns",
+  "topic": "indirect_calorimetry",
+  "item_key": "activity_factor",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "factor": 1.4,
+   "note": "REE x 1.4 meets the needs of 95% of burn patients per source (Wolf et al, 1997)."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 71
+ },
+ {
+  "condition": "burns",
+  "topic": "indirect_calorimetry",
+  "item_key": "daytime_variability",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "min_percent": 10,
+   "max_percent": 20
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 72
+ },
+ {
+  "condition": "burns",
+  "topic": "indirect_calorimetry",
+  "item_key": "tbsa_context_lt10",
+  "band_min": null,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "TBSA <10%: REE is typically comparable to non-burned controls."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 73
+ },
+ {
+  "condition": "burns",
+  "topic": "indirect_calorimetry",
+  "item_key": "tbsa_context_10_40",
+  "band_min": 10,
+  "band_max": 40,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "text": "REE does not correlate cleanly with burn size at this range and is influenced by multiple variables; measured REE is preferred over estimation."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 74
+ },
+ {
+  "condition": "burns",
+  "topic": "indirect_calorimetry",
+  "item_key": "tbsa_context_gt40",
+  "band_min": 40,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "text": "TBSA >40%: REE is typically ~150% of predicted during the first 2 weeks post-burn, decreasing to ~135% once wounds are closed. REE remains significantly elevated for up to 24 months post-burn."
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 75
+ },
+ {
+  "condition": "burns",
+  "topic": "pharmacology",
+  "item_key": "growth_hormone",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "output_key": "growth_hormone_rhGH",
+   "fields": {
+    "dose": "0.2 mg/kg/day, subcutaneous",
+    "note": "Dose is cut in half once the patient is 95% healed. Low pediatric doses have been shown safe (unlike high-dose rhGH in nonburn adult ICUs, which increased mortality).",
+    "side_effects": [
+     "hypotension",
+     "hyperglycemia (secondary to insulin resistance)"
+    ]
+   },
+   "scaling": {
+    "field": "dose_for_patient_mg_per_day",
+    "per_kg": 0.2,
+    "after": "dose"
+   }
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 76
+ },
+ {
+  "condition": "burns",
+  "topic": "pharmacology",
+  "item_key": "igf1_igfbp3",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "output_key": "igf1_igfbp3",
+   "fields": {
+    "dose_range": "0.5-4 mg/kg/day, continuous IV infusion",
+    "main_side_effect": "hypoglycemia"
+   },
+   "scaling": {
+    "field": "dose_range_for_patient_mg_per_day",
+    "per_kg_low": 0.5,
+    "per_kg_high": 4,
+    "after": "dose_range"
+   }
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 77
+ },
+ {
+  "condition": "burns",
+  "topic": "pharmacology",
+  "item_key": "insulin",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "output_key": "insulin",
+   "fields": {
+    "dose_range": "9-10 U/hour up to a maximum of 28 U/hour, continuous infusion",
+    "note": "Requires concomitant 50% Dextrose (D50) infusion to maintain euglycemia. Greatest risk is hypoglycemia. Shown to promote net skeletal muscle protein synthesis and faster donor site healing."
+   },
+   "scaling": null
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 78
+ },
+ {
+  "condition": "burns",
+  "topic": "pharmacology",
+  "item_key": "propranolol",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "output_key": "propranolol",
+   "fields": {
+    "dose": "1 mg/kg/dose, by mouth, every 6 hours; titrated to reduce basal heart rate by 20%",
+    "note": "May be started as early as 24 hours post-burn. Nonselective beta-blocker; decreases hyperdynamic circulation, obligatory thermogenesis, and REE."
+   },
+   "scaling": {
+    "field": "dose_for_patient_mg_per_dose",
+    "per_kg": 1,
+    "after": "dose"
+   }
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 79
+ },
+ {
+  "condition": "burns",
+  "topic": "pharmacology",
+  "item_key": "oxandrolone",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "output_key": "oxandrolone",
+   "fields": {
+    "dose": "0.1 mg/kg/dose, by mouth, twice daily, given for up to 1 year post-burn",
+    "note": "Synthetic testosterone analog; only ~5% androgenic effect of testosterone, so virilization is minimal. Main side effect is transaminitis, sometimes associated with hepatic failure and intra-abdominal hemorrhage.",
+    "REGULATORY_WARNING": "The FDA withdrew approval for oxandrolone (Oxandrin and generic oxandrolone tablets) on June 23, 2023, over safety concerns (Fed Regist 2023;88(123):41970-41971). This postdates the ESPEN 2013 source elsewhere in this tool set, which recommends oxandrolone without this caveat. Verify current regulatory/prescribing status before use."
+   },
+   "scaling": {
+    "field": "dose_for_patient_mg_per_dose",
+    "per_kg": 0.1,
+    "after": "dose"
+   }
+  },
+  "unit": null,
+  "source": "Mrazek AA, Simpson P, Lee JO. Nutrition in Pediatric Burns. Semin Plast Surg 2024;38:125-132",
+  "notes": null,
+  "sort_order": 80
+ }
+]

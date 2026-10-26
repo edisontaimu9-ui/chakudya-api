@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.65.0
+  version: 1.66.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -79,6 +79,8 @@ tags:
 - name: Dietary assessment
 - name: Paediatric nutrition
 - name: Critical care nutrition
+- name: Burn nutrition
+  description: Burn nutrition calculators (Parkland fluid, Toronto and pediatric energy equations, protein, nitrogen balance, micronutrients, glycaemic targets, Holliday-Segar, Weir, hypermetabolism drugs). Reference values are stored in clinical_reference_values, not coded.
 - name: Enteral nutrition
 - name: Micronutrient assessment
 - name: Research engine
@@ -8001,6 +8003,315 @@ paths:
           $ref: '#/components/responses/MutationSuccess'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /burns/fluid-resuscitation:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Burn resuscitation fluid, Parkland formula (API key)
+      description: '24-hour crystalloid volume (4 mL x kg x %TBSA), half in the first 8 hours from injury and half over the next 16, with rates and, if hours_since_burn is sent, the volume left in the current window. Indicated above 10% TBSA.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - weight_kg
+              - tbsa_burned_percent
+              properties:
+                weight_kg: {type: number}
+                tbsa_burned_percent: {type: number}
+                hours_since_burn: {type: number}
+            example: {weight_kg: 70, tbsa_burned_percent: 40}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/energy:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Burn energy requirement, Toronto (adult) or weight-only Schofield (child) (API key)
+      description: 'Adults (18 y and over) need tbsa_burned_percent, kcal_intake_past_24h, body_temp_c and days_post_burn for the Toronto equation; children use the weight-only Schofield equation. Indirect calorimetry is the gold standard.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - weight_kg
+              - height_cm
+              - age_years
+              - sex
+              properties:
+                weight_kg: {type: number}
+                height_cm: {type: number}
+                age_years: {type: number}
+                sex: {type: string, enum: [male, female]}
+                tbsa_burned_percent: {type: number}
+                kcal_intake_past_24h: {type: number}
+                body_temp_c: {type: number}
+                days_post_burn: {type: number}
+            example: {weight_kg: 70, height_cm: 170, age_years: 35, sex: male, tbsa_burned_percent: 20, kcal_intake_past_24h: 1500, body_temp_c: 37.5, days_post_burn: 3}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/protein:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Burn protein requirement (API key)
+      description: 'g/kg/day range and non-protein calorie to nitrogen ratio by burn size (adult), or the 1.5-3 g/kg/day paediatric range with is_pediatric.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - tbsa_burned_percent
+              properties:
+                tbsa_burned_percent: {type: number}
+                weight_kg: {type: number}
+                is_pediatric: {type: boolean}
+            example: {tbsa_burned_percent: 35, weight_kg: 70}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/nitrogen-balance:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Burn nitrogen balance (API key)
+      description: 'Nitrogen balance from protein intake and 24 h urine urea nitrogen, plus the Gottschlich estimate of nitrogen lost through burned tissue when open_wound_percent is sent.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - protein_intake_g
+              - uun_g
+              properties:
+                protein_intake_g: {type: number}
+                uun_g: {type: number}
+                open_wound_percent: {type: number}
+                weight_kg: {type: number}
+            example: {protein_intake_g: 100, uun_g: 10, open_wound_percent: 40, weight_kg: 70}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/micronutrients:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Burn micronutrient dosing guidance (API key)
+      description: 'Vitamin and trace-element guidance by burn size, the vitamin A half-dose flag (BMI under 18, age under 18 or chronic malnutrition) and IV trace element duration.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - tbsa_burned_percent
+              properties:
+                tbsa_burned_percent: {type: number}
+                bmi: {type: number}
+                age_years: {type: number}
+                chronically_malnourished: {type: boolean}
+                open_wound_percent: {type: number}
+            example: {tbsa_burned_percent: 30}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/glycemic-targets:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Burn carbohydrate ceiling and glucose targets (API key)
+      description: 'Carbohydrate limit (55-60% of energy, 5 mg/kg/min) and blood glucose targets (5-8 mmol/l) for burn patients.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                weight_kg: {type: number}
+                total_energy_kcal_per_day: {type: number}
+            example: {weight_kg: 70, total_energy_kcal_per_day: 2000}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/maintenance-fluid:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Paediatric maintenance fluid, Holliday-Segar (API key)
+      description: 'Daily maintenance fluid (not resuscitation fluid): 100 mL/kg to 10 kg, then 50 mL/kg to 20 kg, then 20 mL/kg.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - weight_kg
+              properties:
+                weight_kg: {type: number}
+            example: {weight_kg: 15}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/indirect-calorimetry:
+    post:
+      tags:
+      - Burn nutrition
+      summary: REE from indirect calorimetry, modified Weir (API key)
+      description: 'REE from measured VO2 and VCO2, with the optional 1.4 activity factor and a 10-20% daytime adjustment.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - vo2_ml_per_min
+              - vco2_ml_per_min
+              properties:
+                vo2_ml_per_min: {type: number}
+                vco2_ml_per_min: {type: number}
+                apply_activity_factor: {type: boolean}
+                daytime_variability_percent: {type: number}
+                tbsa_burned_percent: {type: number}
+            example: {vo2_ml_per_min: 250, vco2_ml_per_min: 200}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/pediatric-equations:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Paediatric burn predictive equations side by side (API key)
+      description: 'Curreri Junior, Galveston, Mayes, weight-only Schofield and WHO for the child, side by side; the first three need tbsa_burned_percent. All have historically over-predicted BMR.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - sex
+              - age_years
+              - weight_kg
+              properties:
+                sex: {type: string, enum: [male, female]}
+                age_years: {type: number}
+                weight_kg: {type: number}
+                tbsa_burned_percent: {type: number}
+            example: {sex: female, age_years: 2, weight_kg: 10, tbsa_burned_percent: 20}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/pharmacology:
+    post:
+      tags:
+      - Burn nutrition
+      summary: Burn hypermetabolism drug dosing reference (API key)
+      description: 'Growth hormone, IGF-1/IGFBP-3, insulin, propranolol and oxandrolone, with weight-scaled doses when weight_kg is sent. Includes the FDA oxandrolone withdrawal (23 June 2023).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                weight_kg: {type: number}
+            example: {weight_kg: 20}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /burns/reference:
+    get:
+      tags:
+      - Burn nutrition
+      summary: Stored burn reference values (API key)
+      description: 'Lists the sections of clinical_reference_values (condition burns); use section to get the rows of one. The values can be edited in Supabase and reach the calculators within five minutes.'
+      parameters:
+      - name: section
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
   /dietary-assessment:
     post:
       tags:

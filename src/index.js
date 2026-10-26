@@ -3,7 +3,11 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.65.0
+ * Version: 1.66.0
+ * v1.66.0 changes: burn nutrition calculators (src/burnNutrition.js), moved from the MCP server's burn tools. First calculators whose reference data is stored, not coded: every coefficient, band, dose and
+ *   reference text is read from clinical_reference_values (condition 'burns', sql/039, seed scripts/burn_reference_seed.json), cached per Worker for 5 minutes; no built-in fallback (503 if the table is empty or unreadable).
+ *   POST /burns/fluid-resuscitation (Parkland), /energy (Toronto adult, weight-only Schofield child), /protein, /nitrogen-balance, /micronutrients, /glycemic-targets, /maintenance-fluid (Holliday-Segar),
+ *   /indirect-calorimetry (Weir), /pediatric-equations (Curreri Junior, Galveston, Mayes, Schofield, WHO side by side), /pharmacology; GET /burns/reference[?section=]. Any API key.
  * v1.65.0 changes: research dataset export engine (src/datasetExport.js, src/datasetExportScripts.js, no SQL, any API key, nothing stored). POST /export/dataset (research records or pooled studies ->
  *   de-identified, analysis-ready files: standardised CSV, data dictionary (CSV and JSON), Frictionless datapackage.json, loader scripts for R, Python and Stata, and a provenance file with SHA-256 hashes;
  *   keyed pseudonyms, relative dates, age top-coding, k-anonymity report or suppression), POST /export/verify (check files against a provenance file), GET /export/reference. Reads ncp_diagnosis_terms only when diagnoses are sent.
@@ -743,6 +747,7 @@ import { analyseParticipantRequest as analyseLongitudinal, analyseCohortRequest 
 import { harmonise as harmoniseResearch, convertValues as convertResearchValues, researchVariables, researchReference, needsNcpTerms } from "./researchEngine.js";
 import { computeMicronutrientAssessment, micronutrientRequirements, micronutrientReference } from "./micronutrientAssessment.js";
 import { computeEnteralPlan, enteralReferenceCatalog, estimateWaterMlPerL, mapFormulaRow, pickFormulaByName } from "./enteralNutrition.js";
+import { computeParkland, computeBurnEnergy, computeBurnProtein, computeBurnNitrogenBalance, computeBurnMicronutrients, computeBurnGlycemicTargets, computeMaintenanceFluid, computeIndirectCalorimetry, computePediatricEquations, computeBurnPharmacology, burnReferenceCatalog, loadBurnReference } from "./burnNutrition.js";
 import { computeProteinByStress, computeNpeNitrogenRatio, computeNitrogenBalance, computeCarbohydrateRequirement, fatRequirement, computePropofolFat, choFatRatioReference, computeElectrolyteReplacement, computePotassiumDeficit, computeIcuFluid, criticalCareReferenceCatalog } from "./criticalCare.js";
 import { computeRenalStage, computeRenalRequirements, computeRenalLabs, computeDialysisAdequacy, computeRenalPlan, emergencyDiet, renalReferenceCatalog } from "./renalNutrition.js";
 import { linkRenalFoods } from "./renalFoodLink.js";
@@ -805,7 +810,13 @@ import { capSearchTerms } from "./searchTerms.js";
 // Single source of truth for the version reported by GET / (handleRoot).
 // Bump this alongside the changelog comment at the top of this file — the two
 // had drifted out of sync before (header said v1.4.0, GET / said v1.2.0).
-const CNR_VERSION = "1.65.0";
+const BURN_CALCULATORS = {
+  "fluid-resuscitation": computeParkland, energy: computeBurnEnergy, protein: computeBurnProtein, "nitrogen-balance": computeBurnNitrogenBalance,
+  micronutrients: computeBurnMicronutrients, "glycemic-targets": computeBurnGlycemicTargets, "maintenance-fluid": computeMaintenanceFluid,
+  "indirect-calorimetry": computeIndirectCalorimetry, "pediatric-equations": computePediatricEquations, pharmacology: computeBurnPharmacology,
+};
+const BURN_POST = Object.keys(BURN_CALCULATORS);
+const CNR_VERSION = "1.66.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1492,6 +1503,10 @@ function routePolicy(resource, method, param, action) {
   }
   // Enteral nutrition calculator (src/enteralNutrition.js): arithmetic on the request body. calculate may read enteral_formulas (read only) when formula_id or formula_name is sent. Any valid key.
   if (resource === "enteral-nutrition" && ((param === "calculate" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Burn nutrition calculators (src/burnNutrition.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). No writes, so POST is a calculation. Any valid key.
+  if (resource === "burns" && ((BURN_POST.includes(param) && method === "POST") || (param === "reference" && method === "GET"))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
   // Critical care nutrition support calculators (src/criticalCare.js): arithmetic on the request body and static tables. No database access. POST calculates, GET returns tables. Any valid key.
@@ -8268,6 +8283,19 @@ function handleRoot(env) {
         "POST /enteral-nutrition/calculate   (API key) → {formula_id | formula_name | formula:{kcal_per_ml, protein_g_per_l, water_ml_per_l}, kcal_needs, protein_needs_g?, fluid_needs_ml?, weight_kg?, mode?, hours_per_day?, refeeding_risk?, ...} → volume, rate, kcal, protein, formula water, free water flush, adequacy and 65% delivery scenario",
         "GET  /enteral-nutrition/reference[?section=]   (API key) → steps, limits, modes and request fields",
       ],
+      burns: [
+        "POST /burns/fluid-resuscitation   (API key) → {weight_kg, tbsa_burned_percent, hours_since_burn?} → Parkland 24h volume, first 8h and next 16h volumes and rates, remaining volume in the current window",
+        "POST /burns/energy   (API key) → {weight_kg, height_cm, age_years, sex, tbsa_burned_percent?, kcal_intake_past_24h?, body_temp_c?, days_post_burn?} → adult Toronto REE (last four required for adults) or child weight-only Schofield",
+        "POST /burns/protein   (API key) → {tbsa_burned_percent, weight_kg?, is_pediatric?} → g/kg/day range, g/day and NPC:N ratio by burn size",
+        "POST /burns/nitrogen-balance   (API key) → {protein_intake_g, uun_g, open_wound_percent?, weight_kg?} → nitrogen balance and the estimated nitrogen loss through burned tissue",
+        "POST /burns/micronutrients   (API key) → {tbsa_burned_percent, bmi?, age_years?, chronically_malnourished?} → vitamin and trace-element guidance, vitamin A half-dose flag, IV trace element duration",
+        "POST /burns/glycemic-targets   (API key) → {weight_kg?, total_energy_kcal_per_day?} → carbohydrate ceiling and blood glucose targets",
+        "POST /burns/maintenance-fluid   (API key) → {weight_kg} → Holliday-Segar daily maintenance fluid (not resuscitation fluid)",
+        "POST /burns/indirect-calorimetry   (API key) → {vo2_ml_per_min, vco2_ml_per_min, apply_activity_factor?, daytime_variability_percent?, tbsa_burned_percent?} → REE by the modified Weir equation",
+        "POST /burns/pediatric-equations   (API key) → {sex, age_years, weight_kg, tbsa_burned_percent?} → Curreri Junior, Galveston, Mayes, Schofield and WHO side by side",
+        "POST /burns/pharmacology   (API key) → {weight_kg?} → growth hormone, IGF-1/IGFBP-3, insulin, propranolol and oxandrolone dosing, with the oxandrolone regulatory warning",
+        "GET  /burns/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'burns')",
+      ],
       "critical-care": [
         "POST /critical-care/protein-by-stress   (API key) → {stress_level? 0-3, weight_kg?} → g/kg/day (and g/day) by metabolic stress; omit stress_level for the whole table",
         "POST /critical-care/npe-nitrogen-ratio   (API key) → {npe_kcal, protein_g} → NPE:N2 ratio and stress interpretation",
@@ -10353,6 +10381,29 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         const body = await parseBody(request);
         if (body === null) return err("Invalid JSON body");
         return await handleEnteralCalculate(body, db);
+      }
+      return notFound();
+    }
+
+    case "burns": {
+      // Reference rows come from clinical_reference_values (condition 'burns'); the formulas are in src/burnNutrition.js.
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        const loaded = await loadBurnReference(db);
+        if (!loaded.ok) return err(loaded.error, loaded.status);
+        const result = burnReferenceCatalog(loaded.ref, url.searchParams.get("section") ?? undefined);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Burn nutrition reference values (stored in clinical_reference_values)" });
+      }
+      if (param && BURN_CALCULATORS[param]) {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        const loaded = await loadBurnReference(db);
+        if (!loaded.ok) return err(loaded.error, loaded.status);
+        const result = BURN_CALCULATORS[param](body, loaded.ref);
+        if (!result.ok) return err(result.error, result.status ?? 400);
+        return success(result.data, { message: `Burn nutrition: ${param}` });
       }
       return notFound();
     }
