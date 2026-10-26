@@ -7823,12 +7823,45 @@ async function checkSupabase(env) {
   return res.ok ? { status: "ok" } : { status: "error", detail: res.error || `HTTP ${res.httpStatus}` };
 }
 
+// Cohere trial keys have a small monthly call quota that the live API (embed, rerank) also spends.
+// The scheduled probe runs every 5 minutes and /health is polled by the docs page, so a live ping
+// on every call can exhaust that quota and turn the check red. The ping result is cached in KV
+// for COHERE_HEALTH_TTL_S, so at most a few pings an hour reach Cohere. Without KV it pings live.
+const COHERE_HEALTH_KEY = "health:cohere";
+const COHERE_HEALTH_TTL_S = 900;
+
 async function checkCohere(env) {
   if (!env.COHERE_API_KEY) return { status: "not_configured" };
+  const kv = env.RATE_LIMIT_KV;
+  if (kv) {
+    try {
+      const cached = await kv.get(COHERE_HEALTH_KEY, "json");
+      if (cached && cached.status) return cached;
+    } catch (_) {
+      // KV read failed: fall through to a live ping.
+    }
+  }
   const res = await pingWithTimeout("https://api.cohere.com/v1/models?page_size=1", {
     headers: { Authorization: `Bearer ${env.COHERE_API_KEY}` },
   });
-  return res.ok ? { status: "ok" } : { status: "error", detail: res.error || `HTTP ${res.httpStatus}` };
+  let result;
+  if (res.ok) {
+    result = { status: "ok" };
+  } else if (res.httpStatus === 429) {
+    result = { status: "error", detail: "HTTP 429 (rate limit or trial quota reached)" };
+  } else if (res.httpStatus === 401 || res.httpStatus === 403) {
+    result = { status: "error", detail: `HTTP ${res.httpStatus} (API key rejected)` };
+  } else {
+    result = { status: "error", detail: res.error || `HTTP ${res.httpStatus}` };
+  }
+  if (kv) {
+    try {
+      await kv.put(COHERE_HEALTH_KEY, JSON.stringify(result), { expirationTtl: COHERE_HEALTH_TTL_S });
+    } catch (_) {
+      // Caching is best effort.
+    }
+  }
+  return result;
 }
 
 async function checkGroq(env) {
