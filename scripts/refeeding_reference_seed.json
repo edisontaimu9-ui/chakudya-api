@@ -1,0 +1,999 @@
+[
+ {
+  "condition": "refeeding",
+  "topic": "meta",
+  "item_key": "disclaimer",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Classification only, per ASPEN Consensus Recommendations for Refeeding Syndrome (da Silva et al, Nutr Clin Pract. 2020;35(2):178-195). These criteria are based on expert consensus, not randomized trial evidence — the source paper states they 'will need to be tested in randomized trials.' Not a substitute for individualized clinical assessment."
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 1
+ },
+ {
+  "condition": "refeeding",
+  "topic": "citation",
+  "item_key": "aspen",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 2
+ },
+ {
+  "condition": "refeeding",
+  "topic": "rules",
+  "item_key": "adult",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "significant_min": 1,
+   "moderate_min": 2,
+   "text": "Significant risk needs only 1 criterion at 'significant'; moderate risk needs 2 criteria at 'moderate' or higher. ASPEN provides no 'mild risk' category for adults by design.",
+   "population": "adults 18y+"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 3",
+  "sort_order": 3
+ },
+ {
+  "condition": "refeeding",
+  "topic": "rules",
+  "item_key": "pediatric",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "significant_min": 1,
+   "moderate_min": 2,
+   "mild_min": 3,
+   "text": "Significant risk needs 1 criterion at 'significant'; moderate needs 2 at 'moderate' or higher; mild needs 3 at 'mild' or higher.",
+   "population": ">28 days to <18 years",
+   "note": "Not intended for use in patients ≤28 days of life or ≤44 weeks corrected gestational age."
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5",
+  "sort_order": 4
+ },
+ {
+  "condition": "refeeding",
+  "topic": "adult_bmi",
+  "item_key": "significant",
+  "band_min": null,
+  "band_max": 16,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 3: BMI <16",
+  "sort_order": 5
+ },
+ {
+  "condition": "refeeding",
+  "topic": "adult_bmi",
+  "item_key": "moderate",
+  "band_min": 16,
+  "band_max": 18.5,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 3: BMI 16-18.5",
+  "sort_order": 6
+ },
+ {
+  "condition": "refeeding",
+  "topic": "adult_weight_loss",
+  "item_key": "1_month",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "min_percent": 5,
+   "comparison": "gte",
+   "level": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 3: 5% in 1 month = moderate",
+  "sort_order": 7
+ },
+ {
+  "condition": "refeeding",
+  "topic": "adult_weight_loss",
+  "item_key": "3_months",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "min_percent": 7.5,
+   "comparison": "gte",
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 3: 7.5% in 3 months = significant",
+  "sort_order": 8
+ },
+ {
+  "condition": "refeeding",
+  "topic": "adult_weight_loss",
+  "item_key": "6_months",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "min_percent": 10,
+   "comparison": "gt",
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 3: >10% in 6 months = significant",
+  "sort_order": 9
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_z_score_change",
+  "item_key": "significant",
+  "band_min": null,
+  "band_max": -3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: change from baseline in weight-for-length (1-24 mo) or BMI-for-age (2-20 y) z-score: mild -1 to -1.9, moderate -2 to -2.9, significant -3 or beyond",
+  "sort_order": 10
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_z_score_change",
+  "item_key": "moderate",
+  "band_min": -3,
+  "band_max": -2,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: change from baseline in weight-for-length (1-24 mo) or BMI-for-age (2-20 y) z-score: mild -1 to -1.9, moderate -2 to -2.9, significant -3 or beyond",
+  "sort_order": 11
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_z_score_change",
+  "item_key": "mild",
+  "band_min": -2,
+  "band_max": -1,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "mild"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: change from baseline in weight-for-length (1-24 mo) or BMI-for-age (2-20 y) z-score: mild -1 to -1.9, moderate -2 to -2.9, significant -3 or beyond",
+  "sort_order": 12
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_weight_gain_pct",
+  "item_key": "significant",
+  "band_min": null,
+  "band_max": 25,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: weight gain as % of expected: mild <75%, moderate <50%, significant <25%",
+  "sort_order": 13
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_weight_gain_pct",
+  "item_key": "moderate",
+  "band_min": 25,
+  "band_max": 50,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: weight gain as % of expected: mild <75%, moderate <50%, significant <25%",
+  "sort_order": 14
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_weight_gain_pct",
+  "item_key": "mild",
+  "band_min": 50,
+  "band_max": 75,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "mild"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: weight gain as % of expected: mild <75%, moderate <50%, significant <25%",
+  "sort_order": 15
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_muac_fat",
+  "item_key": "significant",
+  "band_min": null,
+  "band_max": -3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: MUAC z-score for subcutaneous fat loss: mild -1 to -1.9, moderate -2 to -2.9, severe -3 or beyond",
+  "sort_order": 16
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_muac_fat",
+  "item_key": "moderate",
+  "band_min": -3,
+  "band_max": -2,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: MUAC z-score for subcutaneous fat loss: mild -1 to -1.9, moderate -2 to -2.9, severe -3 or beyond",
+  "sort_order": 17
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_muac_fat",
+  "item_key": "mild",
+  "band_min": -2,
+  "band_max": -1,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "mild"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: MUAC z-score for subcutaneous fat loss: mild -1 to -1.9, moderate -2 to -2.9, severe -3 or beyond",
+  "sort_order": 18
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_muac_muscle",
+  "item_key": "significant",
+  "band_min": null,
+  "band_max": -3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: MUAC z-score for muscle mass loss: moderate -2 to -2.9, severe -3 or beyond (no mild band)",
+  "sort_order": 19
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_muac_muscle",
+  "item_key": "moderate",
+  "band_min": -3,
+  "band_max": -2,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "level": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: MUAC z-score for muscle mass loss: moderate -2 to -2.9, severe -3 or beyond (no mild band)",
+  "sort_order": 20
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_low_intake_days",
+  "item_key": "significant",
+  "band_min": 7,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "level": "significant"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: >7 days <75% of estimated need",
+  "sort_order": 21
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_low_intake_days",
+  "item_key": "moderate",
+  "band_min": 5,
+  "band_max": 7,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "level": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: 5-7 days",
+  "sort_order": 22
+ },
+ {
+  "condition": "refeeding",
+  "topic": "ped_low_intake_days",
+  "item_key": "mild",
+  "band_min": 3,
+  "band_max": 5,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "level": "mild"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 5: 3-5 days",
+  "sort_order": 23
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "adult_bmi",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "BMI {x}: moderate 16-18.5, significant <16"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 24
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "adult_weight_loss",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "{x}% over {timeframe}: moderate = 5% in 1 month, significant = 7.5% in 3 months or >10% in 6 months"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 25
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "adult_caloric_intake",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Clinician-assessed per Table 3 caloric intake pattern"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 26
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "adult_electrolytes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Clinician-assessed per Table 3 electrolyte abnormality pattern"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 27
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "adult_fat_loss",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Clinician physical-exam assessment"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 28
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "adult_muscle_loss",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Clinician physical-exam assessment"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 29
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "adult_comorbidity",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Clinician-assessed severity of a higher-risk comorbidity (see Table 4)"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 30
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_z_score_change",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Change {x}: mild -1 to -1.9, moderate -2 to -2.9, significant -3 or beyond"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 31
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_weight_gain",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "{x}% of expected: mild <75%, moderate <50%, significant <25%"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 32
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_low_intake",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "{x} days <75% estimated need: mild 3-5 days, moderate 5-7 days, significant >7 days"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 33
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_electrolytes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Clinician-assessed per Table 5 electrolyte abnormality pattern"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 34
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_comorbidity",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Clinician-assessed severity of a higher-risk comorbidity (see Table 4)"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 35
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_fat_loss_direct",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Direct clinical assessment"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 36
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_fat_loss_muac",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "MUAC z-score {x}: mild -1 to -1.9, moderate -2 to -2.9, severe -3 or beyond"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 37
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_muscle_loss_direct",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Direct clinical assessment (no mild band for muscle mass loss per ASPEN)"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 38
+ },
+ {
+  "condition": "refeeding",
+  "topic": "criteria_basis",
+  "item_key": "ped_muscle_loss_muac",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "MUAC z-score {x}: moderate -2 to -2.9, severe -3 or beyond (no mild band)"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": null,
+  "sort_order": 39
+ },
+ {
+  "condition": "refeeding",
+  "topic": "severity_electrolyte_decrease",
+  "item_key": "severe",
+  "band_min": 30,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": false,
+  "value": {
+   "classification": "severe"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Decrease >30%",
+  "sort_order": 40
+ },
+ {
+  "condition": "refeeding",
+  "topic": "severity_electrolyte_decrease",
+  "item_key": "moderate",
+  "band_min": 20,
+  "band_max": 30,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "classification": "moderate"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Decrease 20-30%",
+  "sort_order": 41
+ },
+ {
+  "condition": "refeeding",
+  "topic": "severity_electrolyte_decrease",
+  "item_key": "mild",
+  "band_min": 10,
+  "band_max": 20,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "classification": "mild"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Decrease 10-20%",
+  "sort_order": 42
+ },
+ {
+  "condition": "refeeding",
+  "topic": "severity_electrolyte_decrease",
+  "item_key": "normal_or_increased",
+  "band_min": null,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "classification": "normal_or_increased"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Decrease <10% or an increase",
+  "sort_order": 43
+ },
+ {
+  "condition": "refeeding",
+  "topic": "severity_rules",
+  "item_key": "definition",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "window_days": 5,
+   "note_timing_unspecified": "within_5_days_of_refeeding was not specified — the ASPEN definition requires this timing to classify as RS; confirm timing before using this as a diagnosis.",
+   "note_timing_false": "within_5_days_of_refeeding is false — per the ASPEN definition this does not meet the RS timing criterion regardless of electrolyte/organ/thiamin findings."
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "RS definition: decrease in phosphorus, potassium and/or magnesium within 5 days of reinitiating or substantially increasing calories",
+  "sort_order": 44
+ },
+ {
+  "condition": "refeeding",
+  "topic": "initiation_adult",
+  "item_key": "calories",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "kcal_per_kg_low": 10,
+   "kcal_per_kg_high": 20,
+   "dextrose_g_low": 100,
+   "dextrose_g_high": 150,
+   "dextrose_note": "The 100-150 g dextrose figure is Table 6's alternative, weight-independent guideline for the same first-24h window — use whichever fits your protocol, not both. Includes enteral as well as parenteral glucose, and dextrose from IV fluids/medications.",
+   "advancement": "Advance by 33% of goal every 1-2 days. If a patient has received significant dextrose for several days (e.g. maintenance IV fluids/medications) and has been asymptomatic with stable electrolytes, calories from nutrition may be reintroduced at a higher amount than the above.",
+   "fluid_sodium_protein_restriction": "No recommendation in any of these for adults.",
+   "population": "adults 18y+"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 6",
+  "sort_order": 45
+ },
+ {
+  "condition": "refeeding",
+  "topic": "initiation_pediatric",
+  "item_key": "nutrition",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "max_percent_of_goal_low": 40,
+   "max_percent_of_goal_high": 50,
+   "gir_start_low": 4,
+   "gir_start_high": 6,
+   "gir_advance_low": 1,
+   "gir_advance_high": 2,
+   "gir_max_low": 14,
+   "gir_max_high": 18,
+   "derived_note": "Derived from GIR x weight x 1440 min/day, not stated directly in ASPEN Table 7 — a straight unit conversion of the GIR figures for convenience, not a separate ASPEN recommendation.",
+   "note": "Includes enteral as well as parenteral glucose. If already receiving IV dextrose for several days/medications in dextrose and asymptomatic with stable electrolytes, calories from nutrition may be reintroduced at a higher amount than above.",
+   "fluid_sodium_protein_restriction": "No recommendation in any of these for pediatric patients.",
+   "population": ">28 days to <18 years (not intended for neonates ≤28 days of life or ≤44 weeks corrected gestational age)"
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 7",
+  "sort_order": 46
+ },
+ {
+  "condition": "refeeding",
+  "topic": "initiation_pediatric",
+  "item_key": "thiamin_dose",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "mg_per_kg": 2,
+   "min_mg": 100,
+   "max_mg": 200
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 7: thiamin 2 mg/kg to a max of 100-200 mg/day",
+  "sort_order": 47
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "electrolytes_before",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Check serum potassium, magnesium, and phosphorus before initiation of nutrition."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 48
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "electrolytes_monitor_at_risk",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Monitor every 12 hours for the first 3 days in high-risk patients (may be more frequent based on clinical picture)."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 49
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "electrolytes_monitor_standard",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Monitor electrolytes per institutional standards of care."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 50
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "electrolytes_after",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Replete low electrolytes based on established standards of care.",
+    "No recommendation can be made for whether prophylactic electrolyte dosing should be given if prefeeding levels are normal.",
+    "If electrolytes become difficult to correct or drop precipitously during initiation, decrease calories/grams of dextrose by 50% and advance by approximately 33% of goal every 1-2 days based on clinical presentation; consider ceasing nutrition support if levels are severely/life-threateningly low or dropping precipitously."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 51
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "thiamin_adult",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Supplement thiamin 100 mg before feeding or before initiating dextrose-containing IV fluids in patients at risk.",
+    "Supplement thiamin 100 mg/day for 5-7 days or longer in patients with severe starvation, chronic alcoholism, or other high risk for deficiency and/or signs of thiamin deficiency.",
+    "Routine thiamin levels are unlikely to be of value.",
+    "MVI added to PN daily unless contraindicated, for as long as PN continues. For oral/enteral nourishment, add a complete oral/enteral multivitamin once daily for 10 days or greater based on clinical status and mode of therapy."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 6",
+  "sort_order": 52
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "thiamin_pediatric",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Thiamin 2 mg/kg to a max of 100-200 mg/day before feeding commences or before initiating dextrose-containing IV fluids in high-risk patients (≈{dose_mg} mg for this patient's weight, capped to the 100-200 mg/day range).",
+    "Continue thiamin supplementation for 5-7 days or longer in patients with severe starvation, chronic alcoholism, or other high risk for deficiency and/or signs of thiamin deficiency.",
+    "Routine thiamin levels are unlikely to be of value.",
+    "MVI added to PN daily unless contraindicated, for as long as PN continues. For oral/enteral nourishment, add a complete oral/enteral multivitamin once daily for 10 days or greater based on clinical status and mode of therapy.",
+    "Once the patient is within adult weight ranges, refer to adult multivitamin recommendations."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 7",
+  "sort_order": 53
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "monitoring_vitals_at_risk",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Vital signs every 4 hours for the first 24 hours after initiation of calories."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 54
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "monitoring_vitals_standard",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Vital signs per institutional standards of care."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 55
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "monitoring_common",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Cardiorespiratory monitoring for unstable patients or those with severe deficiencies, per established standards of care.",
+    "Daily weights with monitored intake and output.",
+    "Evaluate short- and long-term nutrition care goals daily during the first several days until stabilized (e.g. no electrolyte supplementation required for 2 days), then per institutional standards."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 56
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "monitoring_pediatric_extra",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Estimation of energy requirements as needed for oral feeding patients."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Table 7",
+  "sort_order": 57
+ },
+ {
+  "condition": "refeeding",
+  "topic": "guidance_text",
+  "item_key": "delay_initiation",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "lines": [
+    "Prefeeding phosphorus, potassium, or magnesium is severely low: initiation of or increasing calories should be delayed until corrected."
+   ]
+  },
+  "unit": null,
+  "source": "da Silva JSV, Seres DS, Sabino K, et al. ASPEN Consensus Recommendations for Refeeding Syndrome. Nutr Clin Pract 2020;35(2):178-195. doi:10.1002/ncp.10474",
+  "notes": "Tables 6/7",
+  "sort_order": 58
+ }
+]

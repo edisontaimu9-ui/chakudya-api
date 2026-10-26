@@ -2081,6 +2081,26 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/burns/fluid-resuscita
   -d '{"weight_kg": 70, "tbsa_burned_percent": 40}'
 ```
 
+### Refeeding syndrome (`/refeeding`) — `v1.67.0+`
+
+ASPEN consensus refeeding calculators (da Silva et al, Nutr Clin Pract 2020;35(2):178-195), moved here from the MCP server. Same design as burns: the logic is in `src/refeedingNutrition.js`; every cut-off, band, dose and text is read from `clinical_reference_values` (`condition = 'refeeding'`, seeded by `sql/040_add_refeeding_reference_values.sql`, which needs `sql/039` first). Cached five minutes; an empty or unreadable table answers `503` and names the file to run. Any valid API key. No writes.
+
+| Route | What it does |
+|---|---|
+| `POST /refeeding/risk-adult` | Table 3: `bmi`, `weight_loss_percent` with `weight_loss_timeframe` (`1_month`, `3_months`, `6_months`), and clinician-assessed `caloric_intake_level`, `prefeeding_electrolyte_abnormality_level`, `subcutaneous_fat_loss`, `muscle_mass_loss`, `comorbidity_severity` (`none`, `moderate`, `significant`): criteria levels and overall risk |
+| `POST /refeeding/risk-pediatric` | Table 5: `z_score_change_from_baseline`, `weight_gain_percent_of_expected`, `low_intake_days`, `muac_z_score`, plus assessed levels (`none`, `mild`, `moderate`, `significant`): criteria levels and overall risk. Not for neonates 28 days or younger |
+| `POST /refeeding/severity` | Per electrolyte (`phosphorus`, `potassium`, `magnesium`) `_baseline` and `_current`, or `_percent_decrease`; `organ_dysfunction_from_electrolyte_decrease`, `thiamin_deficiency`, `within_5_days_of_refeeding`: mild, moderate or severe |
+| `POST /refeeding/initiation` | Tables 6 and 7: `population` (`adult`, `pediatric`), `weight_kg`, optional `at_risk_for_rs`, `prefeeding_electrolytes_severely_low`: starting calories or GIR, advancement, electrolyte, thiamin and monitoring guidance |
+| `GET /refeeding/reference` | Sections of the stored values; `?section=<name>` returns that section's rows |
+
+Every answer carries `disclaimer` and `citation`. The criteria are expert consensus, not trial evidence. Edit a row in `clinical_reference_values` in Supabase to correct a value; re-running the SQL never overwrites an edited row.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/refeeding/initiation \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"population": "adult", "weight_kg": 60}'
+```
+
 ### Diabetes nutrition (`/diabetes`) — `v1.51.0+`
 
 Calculators and reference tables from Krause 16th ed. chapter 30, the ADA Standards of Care in Diabetes 2026 and the UCT exchange lists. Any valid API key. Where Krause (written around ADA 2021) and ADA 2026 differ, ADA 2026 is used and the difference is listed in `GET /diabetes/reference?section=known_issues`. Arithmetic added by this API and not printed in the sources is labelled in each result.

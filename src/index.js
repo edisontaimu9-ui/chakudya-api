@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.66.0
+ * Version: 1.67.0
+ * v1.67.0 changes: ASPEN refeeding calculators (src/refeedingNutrition.js), moved from the MCP server's aspen refeeding tools, reference data stored (clinical_reference_values, condition 'refeeding', sql/040, seed scripts/refeeding_reference_seed.json).
+ *   POST /refeeding/risk-adult (Table 3), /risk-pediatric (Table 5), /severity (RS definition), /initiation (Tables 6-7); GET /refeeding/reference[?section=]. Any API key. Intake of exactly 7 days is now moderate in the paediatric risk table (the MCP tool wrongly gave significant).
  * v1.66.0 changes: burn nutrition calculators (src/burnNutrition.js), moved from the MCP server's burn tools. First calculators whose reference data is stored, not coded: every coefficient, band, dose and
  *   reference text is read from clinical_reference_values (condition 'burns', sql/039, seed scripts/burn_reference_seed.json), cached per Worker for 5 minutes; no built-in fallback (503 if the table is empty or unreadable).
  *   POST /burns/fluid-resuscitation (Parkland), /energy (Toronto adult, weight-only Schofield child), /protein, /nitrogen-balance, /micronutrients, /glycemic-targets, /maintenance-fluid (Holliday-Segar),
@@ -747,6 +749,7 @@ import { analyseParticipantRequest as analyseLongitudinal, analyseCohortRequest 
 import { harmonise as harmoniseResearch, convertValues as convertResearchValues, researchVariables, researchReference, needsNcpTerms } from "./researchEngine.js";
 import { computeMicronutrientAssessment, micronutrientRequirements, micronutrientReference } from "./micronutrientAssessment.js";
 import { computeEnteralPlan, enteralReferenceCatalog, estimateWaterMlPerL, mapFormulaRow, pickFormulaByName } from "./enteralNutrition.js";
+import { computeRefeedingRiskAdult, computeRefeedingRiskPediatric, computeRefeedingSeverity, computeRefeedingInitiation, refeedingReferenceCatalog, loadRefeedingReference } from "./refeedingNutrition.js";
 import { computeParkland, computeBurnEnergy, computeBurnProtein, computeBurnNitrogenBalance, computeBurnMicronutrients, computeBurnGlycemicTargets, computeMaintenanceFluid, computeIndirectCalorimetry, computePediatricEquations, computeBurnPharmacology, burnReferenceCatalog, loadBurnReference } from "./burnNutrition.js";
 import { computeProteinByStress, computeNpeNitrogenRatio, computeNitrogenBalance, computeCarbohydrateRequirement, fatRequirement, computePropofolFat, choFatRatioReference, computeElectrolyteReplacement, computePotassiumDeficit, computeIcuFluid, criticalCareReferenceCatalog } from "./criticalCare.js";
 import { computeRenalStage, computeRenalRequirements, computeRenalLabs, computeDialysisAdequacy, computeRenalPlan, emergencyDiet, renalReferenceCatalog } from "./renalNutrition.js";
@@ -816,7 +819,9 @@ const BURN_CALCULATORS = {
   "indirect-calorimetry": computeIndirectCalorimetry, "pediatric-equations": computePediatricEquations, pharmacology: computeBurnPharmacology,
 };
 const BURN_POST = Object.keys(BURN_CALCULATORS);
-const CNR_VERSION = "1.66.0";
+const REFEEDING_CALCULATORS = { "risk-adult": computeRefeedingRiskAdult, "risk-pediatric": computeRefeedingRiskPediatric, severity: computeRefeedingSeverity, initiation: computeRefeedingInitiation };
+const REFEEDING_POST = Object.keys(REFEEDING_CALCULATORS);
+const CNR_VERSION = "1.67.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1503,6 +1508,10 @@ function routePolicy(resource, method, param, action) {
   }
   // Enteral nutrition calculator (src/enteralNutrition.js): arithmetic on the request body. calculate may read enteral_formulas (read only) when formula_id or formula_name is sent. Any valid key.
   if (resource === "enteral-nutrition" && ((param === "calculate" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // ASPEN refeeding calculators (src/refeedingNutrition.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). Any valid key.
+  if (resource === "refeeding" && ((REFEEDING_POST.includes(param) && method === "POST") || (param === "reference" && method === "GET"))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
   // Burn nutrition calculators (src/burnNutrition.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). No writes, so POST is a calculation. Any valid key.
@@ -8296,6 +8305,13 @@ function handleRoot(env) {
         "POST /burns/pharmacology   (API key) → {weight_kg?} → growth hormone, IGF-1/IGFBP-3, insulin, propranolol and oxandrolone dosing, with the oxandrolone regulatory warning",
         "GET  /burns/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'burns')",
       ],
+      refeeding: [
+        "POST /refeeding/risk-adult   (API key) → {bmi?, weight_loss_percent?+weight_loss_timeframe?, caloric_intake_level?, prefeeding_electrolyte_abnormality_level?, subcutaneous_fat_loss?, muscle_mass_loss?, comorbidity_severity?} → ASPEN Table 3 criteria levels and overall risk (moderate or significant)",
+        "POST /refeeding/risk-pediatric   (API key) → {z_score_change_from_baseline?, weight_gain_percent_of_expected?, low_intake_days?, muac_z_score?, electrolyte/comorbidity/fat/muscle levels?} → ASPEN Table 5 criteria levels and overall risk (mild, moderate or significant)",
+        "POST /refeeding/severity   (API key) → {phosphorus|potassium|magnesium _baseline+_current or _percent_decrease, organ_dysfunction_from_electrolyte_decrease?, thiamin_deficiency?, within_5_days_of_refeeding?} → RS severity (mild, moderate, severe)",
+        "POST /refeeding/initiation   (API key) → {population: adult|pediatric, weight_kg, at_risk_for_rs?, prefeeding_electrolytes_severely_low?} → ASPEN Table 6/7 starting calories or GIR, advancement, electrolyte, thiamin and monitoring guidance",
+        "GET  /refeeding/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'refeeding')",
+      ],
       "critical-care": [
         "POST /critical-care/protein-by-stress   (API key) → {stress_level? 0-3, weight_kg?} → g/kg/day (and g/day) by metabolic stress; omit stress_level for the whole table",
         "POST /critical-care/npe-nitrogen-ratio   (API key) → {npe_kcal, protein_g} → NPE:N2 ratio and stress interpretation",
@@ -10404,6 +10420,29 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         const result = BURN_CALCULATORS[param](body, loaded.ref);
         if (!result.ok) return err(result.error, result.status ?? 400);
         return success(result.data, { message: `Burn nutrition: ${param}` });
+      }
+      return notFound();
+    }
+
+    case "refeeding": {
+      // Reference rows come from clinical_reference_values (condition 'refeeding'); the logic is in src/refeedingNutrition.js.
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        const loaded = await loadRefeedingReference(db);
+        if (!loaded.ok) return err(loaded.error, loaded.status);
+        const result = refeedingReferenceCatalog(loaded.ref, url.searchParams.get("section") ?? undefined);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "ASPEN refeeding reference values (stored in clinical_reference_values)" });
+      }
+      if (param && REFEEDING_CALCULATORS[param]) {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        const loaded = await loadRefeedingReference(db);
+        if (!loaded.ok) return err(loaded.error, loaded.status);
+        const result = REFEEDING_CALCULATORS[param](body, loaded.ref);
+        if (!result.ok) return err(result.error, result.status ?? 400);
+        return success(result.data, { message: `ASPEN refeeding: ${param}` });
       }
       return notFound();
     }

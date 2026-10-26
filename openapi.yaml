@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.66.0
+  version: 1.67.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -81,6 +81,8 @@ tags:
 - name: Critical care nutrition
 - name: Burn nutrition
   description: Burn nutrition calculators (Parkland fluid, Toronto and pediatric energy equations, protein, nitrogen balance, micronutrients, glycaemic targets, Holliday-Segar, Weir, hypermetabolism drugs). Reference values are stored in clinical_reference_values, not coded.
+- name: Refeeding syndrome
+  description: ASPEN consensus refeeding syndrome risk (adult and paediatric), severity and initiation guidance. Reference values are stored in clinical_reference_values (condition refeeding), not coded.
 - name: Enteral nutrition
 - name: Micronutrient assessment
 - name: Research engine
@@ -8312,6 +8314,152 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '503':
           description: The stored reference values are missing or unreadable (run sql/039_add_clinical_reference_values.sql).
+  /refeeding/risk-adult:
+    post:
+      tags:
+      - Refeeding syndrome
+      summary: Refeeding risk, adults (ASPEN Table 3) (API key)
+      description: 'Moderate risk needs two criteria at moderate or higher; significant risk needs one at significant. BMI and weight loss are classified from numbers; the other criteria are the clinician-assessed level.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bmi: {type: number}
+                weight_loss_percent: {type: number}
+                weight_loss_timeframe: {type: string, enum: [1_month, 3_months, 6_months]}
+                caloric_intake_level: {type: string, enum: [none, moderate, significant]}
+                prefeeding_electrolyte_abnormality_level: {type: string, enum: [none, moderate, significant]}
+                subcutaneous_fat_loss: {type: string, enum: [none, moderate, significant]}
+                muscle_mass_loss: {type: string, enum: [none, moderate, significant]}
+                comorbidity_severity: {type: string, enum: [none, moderate, significant]}
+            example: {bmi: 15, caloric_intake_level: moderate}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/040_add_refeeding_reference_values.sql).
+  /refeeding/risk-pediatric:
+    post:
+      tags:
+      - Refeeding syndrome
+      summary: Refeeding risk, paediatric (ASPEN Table 5) (API key)
+      description: 'Mild risk needs three criteria at mild or higher, moderate two at moderate or higher, significant one at significant. Not for neonates 28 days of life or younger.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                z_score_change_from_baseline: {type: number}
+                weight_gain_percent_of_expected: {type: number}
+                low_intake_days: {type: number}
+                muac_z_score: {type: number}
+                prefeeding_electrolyte_abnormality_level: {type: string, enum: [none, mild, moderate, significant]}
+                comorbidity_severity: {type: string, enum: [none, mild, moderate, significant]}
+                subcutaneous_fat_loss: {type: string, enum: [none, mild, moderate, significant]}
+                muscle_mass_loss: {type: string, enum: [none, moderate, significant]}
+            example: {low_intake_days: 6, muac_z_score: -2.4}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/040_add_refeeding_reference_values.sql).
+  /refeeding/severity:
+    post:
+      tags:
+      - Refeeding syndrome
+      summary: Refeeding syndrome severity (ASPEN definition) (API key)
+      description: 'Phosphorus, potassium and magnesium fall of 10-20% (mild), 20-30% (moderate) or over 30% (severe); organ dysfunction or thiamin deficiency is severe. Send baseline and current, or a percent decrease, for each electrolyte measured.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phosphorus_baseline: {type: number}
+                phosphorus_current: {type: number}
+                phosphorus_percent_decrease: {type: number}
+                potassium_baseline: {type: number}
+                potassium_current: {type: number}
+                potassium_percent_decrease: {type: number}
+                magnesium_baseline: {type: number}
+                magnesium_current: {type: number}
+                magnesium_percent_decrease: {type: number}
+                organ_dysfunction_from_electrolyte_decrease: {type: boolean}
+                thiamin_deficiency: {type: boolean}
+                within_5_days_of_refeeding: {type: boolean}
+            example: {potassium_baseline: 4, potassium_current: 3, within_5_days_of_refeeding: true}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/040_add_refeeding_reference_values.sql).
+  /refeeding/initiation:
+    post:
+      tags:
+      - Refeeding syndrome
+      summary: Refeeding initiation and advancement (ASPEN Tables 6 and 7) (API key)
+      description: 'Weight-based starting calories (adult) or starting percent of goal and glucose infusion rate (paediatric), advancement, electrolyte, thiamin and monitoring guidance.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - population
+              - weight_kg
+              properties:
+                population: {type: string, enum: [adult, pediatric]}
+                weight_kg: {type: number}
+                at_risk_for_rs: {type: boolean}
+                prefeeding_electrolytes_severely_low: {type: boolean}
+            example: {population: adult, weight_kg: 60}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/040_add_refeeding_reference_values.sql).
+  /refeeding/reference:
+    get:
+      tags:
+      - Refeeding syndrome
+      summary: Stored refeeding reference values (API key)
+      description: 'Lists the sections of clinical_reference_values (condition refeeding); use section to get the rows of one. The values can be edited in Supabase and reach the calculators within five minutes.'
+      parameters:
+      - name: section
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/040_add_refeeding_reference_values.sql).
   /dietary-assessment:
     post:
       tags:
