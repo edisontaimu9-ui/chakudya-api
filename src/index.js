@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.68.0
+ * Version: 1.69.0
+ * v1.69.0 changes: carbohydrate counting and mealtime insulin dose calculators (src/carbCounting.js), moved from the MCP server's six carb counting tools, reference data stored (clinical_reference_values, condition 'carb_counting', sql/042, seed scripts/carb_counting_reference_seed.json).
+ *   POST /carb-counting/carbohydrate-content (label carbs per portion, or portion weight for a carb target), /insulin-dose (ICR carb dose plus optional correction); GET /carb-counting/foods[?list=], /handy-measures, /insulin-types[?category=], /dose-adjustment[?section=], /reference[?section=]. Any API key. Separate from /diabetes. A glucose below target no longer gives a negative correction (floored at 0).
  * v1.68.0 changes: energy and stress factor calculators (src/stressFactors.js), moved from the MCP server's Harris-Benedict, stress factor and fever tools, reference data stored (clinical_reference_values, condition 'stress_factors', sql/041, seed scripts/stress_factor_reference_seed.json).
  *   POST /stress-factors/harris-benedict (BEE with optional stress, 24h adjustment and body temperature factors), /fever (Hardy and DuBois); GET /stress-factors/conditions[?condition_key=] (Barak et al 2002 table), /adjustments, /reference[?section=]. Any API key. Existing /energy engine is unchanged.
  * v1.67.0 changes: ASPEN refeeding calculators (src/refeedingNutrition.js), moved from the MCP server's aspen refeeding tools, reference data stored (clinical_reference_values, condition 'refeeding', sql/040, seed scripts/refeeding_reference_seed.json).
@@ -752,6 +754,7 @@ import { harmonise as harmoniseResearch, convertValues as convertResearchValues,
 import { computeMicronutrientAssessment, micronutrientRequirements, micronutrientReference } from "./micronutrientAssessment.js";
 import { computeEnteralPlan, enteralReferenceCatalog, estimateWaterMlPerL, mapFormulaRow, pickFormulaByName } from "./enteralNutrition.js";
 import { computeHarrisBenedict, computeFever, stressFactorConditions, adjustmentReference, stressReferenceCatalog, loadStressFactorReference } from "./stressFactors.js";
+import { computeCarbContent, computeMealtimeInsulinDose, carbFoodsReference, handyCarbMeasuresReference, insulinTypesReference, doseAdjustmentReference, carbCountingReferenceCatalog, loadCarbCountingReference } from "./carbCounting.js";
 import { computeRefeedingRiskAdult, computeRefeedingRiskPediatric, computeRefeedingSeverity, computeRefeedingInitiation, refeedingReferenceCatalog, loadRefeedingReference } from "./refeedingNutrition.js";
 import { computeParkland, computeBurnEnergy, computeBurnProtein, computeBurnNitrogenBalance, computeBurnMicronutrients, computeBurnGlycemicTargets, computeMaintenanceFluid, computeIndirectCalorimetry, computePediatricEquations, computeBurnPharmacology, burnReferenceCatalog, loadBurnReference } from "./burnNutrition.js";
 import { computeProteinByStress, computeNpeNitrogenRatio, computeNitrogenBalance, computeCarbohydrateRequirement, fatRequirement, computePropofolFat, choFatRatioReference, computeElectrolyteReplacement, computePotassiumDeficit, computeIcuFluid, criticalCareReferenceCatalog } from "./criticalCare.js";
@@ -826,7 +829,9 @@ const REFEEDING_CALCULATORS = { "risk-adult": computeRefeedingRiskAdult, "risk-p
 const REFEEDING_POST = Object.keys(REFEEDING_CALCULATORS);
 const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFever };
 const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
-const CNR_VERSION = "1.68.0";
+const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
+const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
+const CNR_VERSION = "1.69.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1513,6 +1518,10 @@ function routePolicy(resource, method, param, action) {
   }
   // Enteral nutrition calculator (src/enteralNutrition.js): arithmetic on the request body. calculate may read enteral_formulas (read only) when formula_id or formula_name is sent. Any valid key.
   if (resource === "enteral-nutrition" && ((param === "calculate" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Carbohydrate counting and insulin dose calculators (src/carbCounting.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). Any valid key.
+  if (resource === "carb-counting" && ((method === "POST" && Object.hasOwn(CARB_POST, param ?? "")) || (method === "GET" && (Object.hasOwn(CARB_GET, param ?? "") || param === "reference")))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
   // Energy and stress factor calculators (src/stressFactors.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). Any valid key.
@@ -8328,6 +8337,15 @@ function handleRoot(env) {
         "GET  /stress-factors/adjustments   (API key) → 24-hour energy adjustment factors (ventilation, body temperature, sedation, activity)",
         "GET  /stress-factors/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'stress_factors')",
       ],
+      "carb-counting": [
+        "POST /carb-counting/carbohydrate-content   (API key) → {carb_per_100g, portion_weight_g | target_carb_g} → carbohydrate in a weighed portion from the food label, or the portion weight that gives a carbohydrate target",
+        "POST /carb-counting/insulin-dose   (API key) → {total_carb_g, icr_units_per_10g, current_bg_mmol_l?, target_bg_low_mmol_l?, target_bg_high_mmol_l?, isf_mmol_l_per_unit?} → quick-acting carb dose, optional correction dose (floored at 0) and total, rounded to the stored step. Starting estimate for the diabetes team",
+        "GET  /carb-counting/foods[?list=affects_blood_glucose|does_not_affect_blood_glucose]   (API key) → food groups that do and do not need quick-acting insulin, with tips",
+        "GET  /carb-counting/handy-measures   (API key) → everyday carbohydrate portions and the weighing rules of thumb for bread, pasta/rice/chips and jacket potatoes",
+        "GET  /carb-counting/insulin-types[?category=background|quick_acting]   (API key) → background insulin names and quick-acting onset, peak and duration",
+        "GET  /carb-counting/dose-adjustment[?section=stepwise_approach|dose_adjustment_checklist]   (API key) → the 7-step approach and the checklist for out-of-range readings",
+        "GET  /carb-counting/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'carb_counting')",
+      ],
       "critical-care": [
         "POST /critical-care/protein-by-stress   (API key) → {stress_level? 0-3, weight_kg?} → g/kg/day (and g/day) by metabolic stress; omit stress_level for the whole table",
         "POST /critical-care/npe-nitrogen-ratio   (API key) → {npe_kcal, protein_g} → NPE:N2 ratio and stress interpretation",
@@ -10484,6 +10502,29 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       else result = post(body, loaded.ref);
       if (!result.ok) return err(result.error, result.status ?? 400);
       return success(result.data, { message: isReference ? "Stress factor reference values (stored in clinical_reference_values)" : `Stress factors: ${param}` });
+    }
+
+    case "carb-counting": {
+      // Reference rows come from clinical_reference_values (condition 'carb_counting'); the logic is in src/carbCounting.js.
+      const isReference = param === "reference";
+      const post = param && Object.hasOwn(CARB_POST, param) ? CARB_POST[param] : null;
+      const get = param && Object.hasOwn(CARB_GET, param) ? CARB_GET[param] : null;
+      if (!isReference && !post && !get) return notFound();
+      if (post && request.method !== "POST") return err("Method not allowed", 405);
+      if ((isReference || get) && request.method !== "GET") return err("Method not allowed", 405);
+      let body = null;
+      if (post) {
+        body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+      }
+      const loaded = await loadCarbCountingReference(db);
+      if (!loaded.ok) return err(loaded.error, loaded.status);
+      let result;
+      if (isReference) result = carbCountingReferenceCatalog(loaded.ref, url.searchParams.get("section") ?? undefined);
+      else if (get) result = get({ list: url.searchParams.get("list") ?? undefined, category: url.searchParams.get("category") ?? undefined, section: url.searchParams.get("section") ?? undefined }, loaded.ref);
+      else result = post(body, loaded.ref);
+      if (!result.ok) return err(result.error, result.status ?? 400);
+      return success(result.data, { message: isReference ? "Carb counting reference values (stored in clinical_reference_values)" : `Carb counting: ${param}` });
     }
 
     case "critical-care": {

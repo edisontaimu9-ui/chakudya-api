@@ -1,0 +1,1314 @@
+[
+ {
+  "condition": "carb_counting",
+  "topic": "meta",
+  "item_key": "disclaimer",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Patient-education reference and arithmetic only, adapted from a UK diabetes network carbohydrate-counting and dose-adjustment guide. Insulin-to-carbohydrate ratios, correction/insulin-sensitivity factors, and blood-glucose targets are individualized and must be agreed with the person's own diabetes team before use — this tool does not set or validate a dose for a specific patient."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, disclaimer",
+  "notes": null,
+  "sort_order": 1
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "citation",
+  "item_key": "carb_counting",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, citation",
+  "notes": null,
+  "sort_order": 2
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "isf_default",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "value": 2.5,
+   "unit": "mmol/L per unit",
+   "basis": "midpoint of the typical 2-3 mmol/L per unit range"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, correction dose (insulin sensitivity factor)",
+  "notes": null,
+  "sort_order": 3
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "rounding_step",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "units": 0.5
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, dose rounding",
+  "notes": null,
+  "sort_order": 4
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "formula_carb_dose",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "(total_carb_g / 10) x icr_units_per_10g"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, carbohydrate dose",
+  "notes": null,
+  "sort_order": 5
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "formula_correction_dose",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "(current_bg_mmol_l - target_bg_midpoint) / isf_mmol_l_per_unit"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, correction dose",
+  "notes": null,
+  "sort_order": 6
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "formula_carb_content",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "(carb_per_100g / 100) x portion_weight_g"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, reading food labels",
+  "notes": null,
+  "sort_order": 7
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "formula_portion_weight",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "(target_carb_g / carb_per_100g) x 100"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, reading food labels",
+  "notes": null,
+  "sort_order": 8
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "note_correction_floored",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "current_bg_mmol_l is below the target midpoint, so no correction is added: the correction is floored at 0 units and the total is the carb dose alone. Discuss low readings with the diabetes team."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, correction dose",
+  "notes": null,
+  "sort_order": 9
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "dose",
+  "item_key": "note_correction_timing",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Corrections should only be given at mealtimes or before bed (if 4+ hours since the last quick-acting dose), to avoid stacking doses."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, correction dose",
+  "notes": null,
+  "sort_order": 10
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "bread_flour_flour_based_products_and_cereals",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Bread, flour, flour based products and cereals"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 11
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "rice_and_pasta",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Rice and pasta"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 12
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "crisps_rice_cakes_and_crackers",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Crisps, rice cakes and crackers"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 13
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "couscous_barley_and_other_grains",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Couscous, barley and other grains"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 14
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "potato_sweet_potato_yam_and_plantain",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Potato, sweet potato, yam and plantain"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 15
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "fruit_fresh_dried_frozen_tinned_or_fruit_juice",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Fruit (fresh, dried, frozen, tinned or fruit juice)"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 16
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "dairy_foods_milk_yoghurt_ice_cream",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Dairy foods (milk, yoghurt, ice cream)"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 17
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "biscuits_cakes_and_pastries",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Biscuits, cakes and pastries"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 18
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "chocolate_and_sweets",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Chocolate and sweets"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 19
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "sugar_syrup_honey_treacle_jam_marmalade",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Sugar, syrup, honey, treacle, jam, marmalade"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 20
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "coated_foods_in_batter_or_breadcrumbs",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Coated foods in batter or breadcrumbs"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 21
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "processed_meat_products",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Processed meat products"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 22
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_affecting_glucose",
+  "item_key": "sugary_drinks",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Sugary drinks"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 23
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "cooking_oil",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Cooking oil"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 24
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "margarine",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Margarine"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 25
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "butter",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Butter"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 26
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "cream",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Cream"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 27
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "ghee",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Ghee"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 28
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "meat",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Meat"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 29
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "fish",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Fish"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 30
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "soya",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Soya"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 31
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "tofu",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Tofu"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 32
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "quorn",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Quorn"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 33
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "eggs",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Eggs"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 34
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "cheese",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Cheese"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 35
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "nuts",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Nuts"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 36
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "foods_not_affecting_glucose",
+  "item_key": "salad_vegetables_beans_and_pulses",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Salad, vegetables, beans and pulses"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that do not affect blood glucose",
+  "notes": null,
+  "sort_order": 37
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "food_tip",
+  "item_key": "non_starchy_vegetables",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Vegetables other than potato, sweet potato, plantain and yam, plus beans and lentils, affect blood glucose slowly and do not cause a significant rise — giving quick-acting insulin for these can cause hypoglycaemia, so they are not usually counted initially."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 38
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "food_tip",
+  "item_key": "sugary_drinks",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Sugary drinks raise blood glucose very quickly, are hard to match with quick-acting insulin, and are best avoided day-to-day — but are a recommended treatment for hypoglycaemia."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, foods that affect blood glucose",
+  "notes": null,
+  "sort_order": 39
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_egg_sized_boiled_potato",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 egg-sized boiled potato",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 40
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_scoop_mashed_potato",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 scoop mashed potato",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 41
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "4_medium_cut_chips",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "4 medium cut chips",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 42
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_serving_spoon_cooked_pasta",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 serving spoon cooked pasta",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 43
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_serving_spoon_cooked_rice",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 serving spoon cooked rice",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 44
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_3_pint_of_cow_s_milk",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1/3 pint of cow's milk",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 45
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "3_squares_chocolate",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "3 squares chocolate",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 46
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_scoop_ice_cream",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 scoop ice cream",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 47
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_funsize_apple_pear",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 funsize apple/pear",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 48
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_thin_slice_bread",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 thin slice bread",
+   "carb_g": 10
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 49
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_medium_slice_bread",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 medium slice bread",
+   "carb_g": 15
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 50
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "handy_measure",
+  "item_key": "1_thick_slice_bread",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "measure": "1 thick slice bread",
+   "carb_g": 20
+  },
+  "unit": "g carbohydrate",
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, handy measures",
+  "notes": null,
+  "sort_order": 51
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "weighing_rule",
+  "item_key": "bread_products",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "food_group": "Bread products",
+   "rule": "Approximately half the total weight is carbohydrate.",
+   "divide_cooked_weight_by": 2,
+   "example": "A 50g slice of bread has roughly 25g carbohydrate."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, weighing rules of thumb",
+  "notes": null,
+  "sort_order": 52
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "weighing_rule",
+  "item_key": "pasta_rice_noodles_chips",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "food_group": "Pasta, rice, egg noodles and chips (cooked weight)",
+   "rule": "Approximately one third of the cooked weight is carbohydrate.",
+   "divide_cooked_weight_by": 3,
+   "example": "180g of cooked pasta has roughly 60g carbohydrate (180 / 3)."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, weighing rules of thumb",
+  "notes": null,
+  "sort_order": 53
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "weighing_rule",
+  "item_key": "jacket_potatoes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "food_group": "Jacket potatoes (cooked weight)",
+   "rule": "Approximately one fifth of the cooked weight is carbohydrate.",
+   "divide_cooked_weight_by": 5,
+   "example": "A 200g cooked jacket potato has roughly 40g carbohydrate (200 / 5)."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, weighing rules of thumb",
+  "notes": null,
+  "sort_order": 54
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "background_insulin",
+  "item_key": "toujeo",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Toujeo"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 55
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "background_insulin",
+  "item_key": "tresiba",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Tresiba"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 56
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "background_insulin",
+  "item_key": "levemir",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Levemir"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 57
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "background_insulin",
+  "item_key": "lantus",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Lantus"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 58
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "background_insulin",
+  "item_key": "insulatard",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Insulatard"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 59
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "background_insulin",
+  "item_key": "insuman_basal",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Insuman Basal"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 60
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "background_insulin",
+  "item_key": "humulin_i",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Humulin I"
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 61
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "quick_acting_insulin",
+  "item_key": "novorapid",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Novorapid",
+   "onset_minutes": "15-20",
+   "peak_minutes": 90,
+   "duration_hours": 4
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 62
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "quick_acting_insulin",
+  "item_key": "humalog",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Humalog",
+   "onset_minutes": "15-20",
+   "peak_minutes": 90,
+   "duration_hours": 4
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 63
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "quick_acting_insulin",
+  "item_key": "apidra",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Apidra",
+   "onset_minutes": "15-20",
+   "peak_minutes": 90,
+   "duration_hours": 4
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 64
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "quick_acting_insulin",
+  "item_key": "fiasp",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "name": "Fiasp",
+   "onset_minutes": "5-10",
+   "peak_minutes": 90,
+   "duration_hours": 4
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 65
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "insulin_timing",
+  "item_key": "quick_acting",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "text": "Quick-acting insulin should generally be injected around 15 minutes before eating (Fiasp can be closer to eating time) — discuss timing with the diabetes team."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, insulin types",
+  "notes": null,
+  "sort_order": 66
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "stepwise_step",
+  "item_key": "step_1",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 1,
+   "text": "Ensure your background insulin (BI) dose is correct."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, stepwise approach",
+  "notes": null,
+  "sort_order": 67
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "stepwise_step",
+  "item_key": "step_2",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 2,
+   "text": "Identify which foods or drinks contain carbohydrate."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, stepwise approach",
+  "notes": null,
+  "sort_order": 68
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "stepwise_step",
+  "item_key": "step_3",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 3,
+   "text": "Estimate the carbohydrate content of the meal or snack."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, stepwise approach",
+  "notes": null,
+  "sort_order": 69
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "stepwise_step",
+  "item_key": "step_4",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 4,
+   "text": "Calculate the total quick-acting (QA) insulin dose required to match the carbohydrate in the meal or snack."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, stepwise approach",
+  "notes": null,
+  "sort_order": 70
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "stepwise_step",
+  "item_key": "step_5",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 5,
+   "text": "Inject QA insulin."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, stepwise approach",
+  "notes": null,
+  "sort_order": 71
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "stepwise_step",
+  "item_key": "step_6",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 6,
+   "text": "Record carbohydrate eaten, insulin given, and pre-meal blood glucose in a dose adjustment diary."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, stepwise approach",
+  "notes": null,
+  "sort_order": 72
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "stepwise_step",
+  "item_key": "step_7",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 7,
+   "text": "Use the dose adjustment checklist to problem-solve out-of-range readings."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, stepwise approach",
+  "notes": null,
+  "sort_order": 73
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "adjustment_checklist",
+  "item_key": "check_1",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 1,
+   "text": "Identify which blood glucose reading (time of day) is out of target."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, dose adjustment checklist",
+  "notes": null,
+  "sort_order": 74
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "adjustment_checklist",
+  "item_key": "check_2",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 2,
+   "text": "Exclude other causes for the out-of-range reading before adjusting insulin (illness, activity, alcohol, missed dose, site rotation, etc)."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, dose adjustment checklist",
+  "notes": null,
+  "sort_order": 75
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "adjustment_checklist",
+  "item_key": "check_3",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 3,
+   "text": "Wait for a pattern over roughly 48 hours before adjusting — the exception is a night-time hypo, which should prompt an immediate reduction to background insulin."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, dose adjustment checklist",
+  "notes": null,
+  "sort_order": 76
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "adjustment_checklist",
+  "item_key": "check_4",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 4,
+   "text": "Decide which insulin needs adjusting: background insulin (affects the whole day/overnight baseline) or quick-acting insulin ratio at a specific meal."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, dose adjustment checklist",
+  "notes": null,
+  "sort_order": 77
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "adjustment_checklist",
+  "item_key": "check_5",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 5,
+   "text": "Adjust background insulin by 1-2 units (10-20%), or the insulin-to-carbohydrate ratio by half a unit per 10g, at a time."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, dose adjustment checklist",
+  "notes": null,
+  "sort_order": 78
+ },
+ {
+  "condition": "carb_counting",
+  "topic": "adjustment_checklist",
+  "item_key": "check_6",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "step": 6,
+   "text": "Continue monitoring and recording blood glucose to confirm the adjustment worked before making a further change."
+  },
+  "unit": null,
+  "source": "UK diabetes network patient-education carbohydrate-counting and dose-adjustment guide, dose adjustment checklist",
+  "notes": null,
+  "sort_order": 79
+ }
+]

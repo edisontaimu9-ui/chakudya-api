@@ -2121,6 +2121,28 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/stress-factors/harris
   -d '{"sex": "male", "weight_kg": 70, "height_cm": 175, "age_years": 40, "stress_factor": 1.2}'
 ```
 
+### Carbohydrate counting and insulin dose (`/carb-counting`) — `v1.69.0+`
+
+Carbohydrate counting, the mealtime quick-acting insulin dose and the related reference lists, moved here from the MCP server (six tools). Same design as burns, refeeding and stress factors: the logic is in `src/carbCounting.js`; every list, handy measure, insulin profile, default (ISF 2.5 mmol/L per unit, half-unit rounding) and text is read from `clinical_reference_values` (condition `carb_counting`, seeded by `sql/042_add_carb_counting_reference_values.sql`) and cached in the Worker for five minutes. There is no built-in fallback: if the rows cannot be read the answer is a 503 that names the SQL file to run. Source: a UK diabetes network patient-education guide, in units per 10 g and mmol/L. This is separate from `/diabetes` (Krause ch. 30 and ADA 2026, mg/dL and grams per unit); the two do not share data.
+
+| Route | What it does |
+|---|---|
+| `POST /carb-counting/carbohydrate-content` | `carb_per_100g` with exactly one of `portion_weight_g` (returns carbohydrate in the portion) or `target_carb_g` (returns the portion weight) |
+| `POST /carb-counting/insulin-dose` | `total_carb_g`, `icr_units_per_10g`, optional `current_bg_mmol_l` + `target_bg_low_mmol_l` + `target_bg_high_mmol_l` (+ `isf_mmol_l_per_unit`): carb dose, correction dose, total, rounded to half a unit |
+| `GET /carb-counting/foods` | Food groups that do and do not affect blood glucose, with tips; `?list=affects_blood_glucose\|does_not_affect_blood_glucose` |
+| `GET /carb-counting/handy-measures` | Everyday carbohydrate portions and the weighing rules of thumb |
+| `GET /carb-counting/insulin-types` | Background insulin names and quick-acting onset, peak, duration; `?category=background\|quick_acting` |
+| `GET /carb-counting/dose-adjustment` | The 7-step approach and the checklist; `?section=stepwise_approach\|dose_adjustment_checklist` |
+| `GET /carb-counting/reference` | Sections of the stored values; `?section=<name>` returns that section's rows |
+
+A blood glucose below the target midpoint gives a correction of 0 (the MCP tool used to subtract insulin). Corrections belong at mealtimes or before bed, at least 4 hours after the last quick-acting dose. Every answer carries `disclaimer` and `citation`: ratios, correction factors and targets are set by the person's own diabetes team. Edit a row in `clinical_reference_values` in Supabase to correct a value; re-running the SQL never overwrites an edited row.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/carb-counting/insulin-dose \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"total_carb_g": 50, "icr_units_per_10g": 1, "current_bg_mmol_l": 12, "target_bg_low_mmol_l": 6, "target_bg_high_mmol_l": 8}'
+```
+
 ### Diabetes nutrition (`/diabetes`) — `v1.51.0+`
 
 Calculators and reference tables from Krause 16th ed. chapter 30, the ADA Standards of Care in Diabetes 2026 and the UCT exchange lists. Any valid API key. Where Krause (written around ADA 2021) and ADA 2026 differ, ADA 2026 is used and the difference is listed in `GET /diabetes/reference?section=known_issues`. Arithmetic added by this API and not printed in the sources is labelled in each result.

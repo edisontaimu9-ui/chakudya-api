@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.68.0
+  version: 1.69.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -85,6 +85,8 @@ tags:
   description: ASPEN consensus refeeding syndrome risk (adult and paediatric), severity and initiation guidance. Reference values are stored in clinical_reference_values (condition refeeding), not coded.
 - name: Energy and stress factors
   description: Harris-Benedict BEE with Barak et al (2002) clinical stress factors, 24-hour energy adjustment factors and the fever (Hardy and DuBois) adjustment. Reference values are stored in clinical_reference_values (condition stress_factors), not coded.
+- name: Carbohydrate counting
+  description: Carbohydrate counting and mealtime insulin dose calculators and reference lists from a UK diabetes network patient-education guide (units per 10 g, mmol/L). Reference values are stored in clinical_reference_values (condition carb_counting), not coded. Separate from /diabetes.
 - name: Enteral nutrition
 - name: Micronutrient assessment
 - name: Research engine
@@ -8569,6 +8571,163 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '503':
           description: The stored reference values are missing or unreadable (run sql/041_add_stress_factor_reference_values.sql).
+  /carb-counting/carbohydrate-content:
+    post:
+      tags:
+      - Carbohydrate counting
+      summary: Carbohydrate in a weighed portion, or the portion weight for a carbohydrate target (API key)
+      description: 'Send carb_per_100g (the Carbohydrate line of the food label, not the of-which-sugars line) with exactly one of portion_weight_g (returns carb_in_portion_g) or target_carb_g (returns the portion weight needed).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [carb_per_100g]
+              properties:
+                carb_per_100g: {type: number}
+                portion_weight_g: {type: number}
+                target_carb_g: {type: number}
+            example: {carb_per_100g: 60, portion_weight_g: 150}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/042_add_carb_counting_reference_values.sql).
+  /carb-counting/insulin-dose:
+    post:
+      tags:
+      - Carbohydrate counting
+      summary: Mealtime quick-acting insulin dose, carbohydrate plus optional correction (API key)
+      description: 'Carb dose = (total_carb_g / 10) x icr_units_per_10g. To add a correction send current_bg_mmol_l with target_bg_low_mmol_l and target_bg_high_mmol_l: correction = (current - target midpoint) / isf_mmol_l_per_unit, with the ISF defaulting to the stored value (2.5 mmol/L per unit). A glucose below the target midpoint gives a correction of 0, never a negative one. Doses are rounded to the stored step (half a unit). Starting estimate only: the ratio, correction factor and targets belong to the person''s diabetes team.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [total_carb_g, icr_units_per_10g]
+              properties:
+                total_carb_g: {type: number}
+                icr_units_per_10g: {type: number}
+                current_bg_mmol_l: {type: number}
+                target_bg_low_mmol_l: {type: number}
+                target_bg_high_mmol_l: {type: number}
+                isf_mmol_l_per_unit: {type: number}
+            example: {total_carb_g: 50, icr_units_per_10g: 1, current_bg_mmol_l: 12, target_bg_low_mmol_l: 6, target_bg_high_mmol_l: 8, isf_mmol_l_per_unit: 2.5}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/042_add_carb_counting_reference_values.sql).
+  /carb-counting/foods:
+    get:
+      tags:
+      - Carbohydrate counting
+      summary: Food groups that do and do not affect blood glucose (API key)
+      description: 'Food groups that need quick-acting insulin matching and those that do not, with tips on non-starchy vegetables and sugary drinks. Send list to get only one of the two lists.'
+      parameters:
+      - name: list
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [affects_blood_glucose, does_not_affect_blood_glucose]
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/042_add_carb_counting_reference_values.sql).
+  /carb-counting/handy-measures:
+    get:
+      tags:
+      - Carbohydrate counting
+      summary: Handy carbohydrate measures and weighing rules (API key)
+      description: 'Everyday portions with their carbohydrate in grams (for example 1 thin slice of bread = 10 g) and the weighing rules of thumb: about half of bread weight, one third of cooked pasta, rice, noodles and chips, one fifth of a cooked jacket potato.'
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/042_add_carb_counting_reference_values.sql).
+  /carb-counting/insulin-types:
+    get:
+      tags:
+      - Carbohydrate counting
+      summary: Background and quick-acting insulin types (API key)
+      description: 'Background insulin names and quick-acting insulin onset, peak and duration, with the timing note. Send category to get only one.'
+      parameters:
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [background, quick_acting]
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/042_add_carb_counting_reference_values.sql).
+  /carb-counting/dose-adjustment:
+    get:
+      tags:
+      - Carbohydrate counting
+      summary: Stepwise carbohydrate counting and dose adjustment (API key)
+      description: 'The 7-step approach and the checklist for problem-solving out-of-range readings. Send section to get only one.'
+      parameters:
+      - name: section
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [stepwise_approach, dose_adjustment_checklist]
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/042_add_carb_counting_reference_values.sql).
+  /carb-counting/reference:
+    get:
+      tags:
+      - Carbohydrate counting
+      summary: Stored carb counting reference values (API key)
+      description: 'Lists the sections of clinical_reference_values (condition carb_counting); use section to get the rows of one. The values can be edited in Supabase and reach the calculators within five minutes.'
+      parameters:
+      - name: section
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable (run sql/042_add_carb_counting_reference_values.sql).
   /dietary-assessment:
     post:
       tags:
