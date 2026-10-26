@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.64.0
+  version: 1.65.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -86,6 +86,7 @@ tags:
 - name: Nutrition epidemiology
 - name: Data quality
 - name: Malnutrition research
+- name: Dataset export
 - name: Ingredients
 - name: DRI
 - name: RAG
@@ -7565,6 +7566,102 @@ paths:
       summary: Case definitions, thresholds and limits (API key)
       parameters:
       - {name: section, in: query, schema: {type: string, enum: [indicators, acute_malnutrition, thresholds, anthropometric_failure, input, limits]}}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /export/dataset:
+    post:
+      tags:
+      - Dataset export
+      summary: De-identified, analysis-ready dataset files with dictionary, provenance and loaders (API key)
+      description: 'Send up to 500 records (or several studies). Standardised with the /research/harmonise rules, then de-identified: keyed pseudonyms, relative dates, age generalisation and top-coding, k-anonymity measured (and optionally enforced by suppression). Returns files[] (CSV, dictionary CSV and JSON, Frictionless datapackage.json, R, Python and Stata loaders, provenance with SHA-256 hashes), disclosure_risk, columns_dropped and warnings. Nothing is stored. Not a certificate of anonymity.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                records: {type: array, maxItems: 500, items: {type: object}}
+                studies: {type: array, maxItems: 10, items: {type: object, required: [study_id, records], properties: {study_id: {type: string}, records: {type: array, items: {type: object}}, columns: {type: object}, units: {type: object}}}, description: 'instead of records: pooled studies'}
+                columns: {type: object, description: 'source column -> {variable, unit?, value_map?}, as in /research/harmonise'}
+                units: {type: object, additionalProperties: {type: string}}
+                target_units: {type: object, additionalProperties: {type: string}}
+                unit_system: {type: string, enum: [conventional, si]}
+                missing_codes: {type: array, maxItems: 20, items: {}}
+                date_format: {type: string, enum: [dmy, mdy, ymd]}
+                population: {type: string, enum: [adult, paediatric, mixed]}
+                implausible: {type: string, enum: [flag, 'null']}
+                dataset:
+                  type: object
+                  properties:
+                    id: {type: string}
+                    title: {type: string}
+                    description: {type: string}
+                    creators: {type: array, items: {type: string}}
+                    licence: {type: string}
+                    version: {type: string}
+                    contact: {type: string}
+                    keywords: {type: array, items: {type: string}}
+                    funding: {type: string}
+                    ethics_approval: {type: string}
+                    access_conditions: {type: string}
+                deidentify:
+                  type: object
+                  properties:
+                    ids: {type: string, enum: [pseudonymise, drop], default: pseudonymise}
+                    id_column: {type: string}
+                    salt: {type: string, minLength: 16, maxLength: 200, description: 'secret; never returned or stored'}
+                    dates: {type: string, enum: [relative, year, drop], default: relative}
+                    age: {type: string, enum: [months, years, band, exact, drop], default: months}
+                    k: {type: integer, minimum: 2, maximum: 50, default: 5}
+                    on_violation: {type: string, enum: [report, suppress], default: report}
+                    quasi_identifiers: {type: array, maxItems: 8, items: {type: string}}
+                    pseudonymise_columns: {type: array, maxItems: 5, items: {type: string}}
+                include: {type: array, items: {type: string, enum: [data, dictionary, dictionary_json, datapackage, provenance, r, python, stata]}}
+                include_columns: {type: array, maxItems: 20, items: {type: string}, description: 'input columns to copy through after identifier and free-text checks'}
+                include_qc: {type: boolean, default: true}
+            example: {dataset: {id: zomba-2024, title: Zomba child nutrition survey, licence: CC-BY-4.0}, population: paediatric, include_columns: [district], deidentify: {salt: a-long-secret-you-keep, age: band, quasi_identifiers: [district], k: 5}, records: [{id: MW-1, sex: F, age_months: 20, weight_kg: 9.4, hb: '<7 g/dL', visit_date: '2024-06-20', district: Zomba}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /export/verify:
+    post:
+      tags:
+      - Dataset export
+      summary: Check files against the SHA-256 hashes in a provenance file (API key)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files: {type: array, minItems: 1, maxItems: 12, items: {type: object, required: [name, content], properties: {name: {type: string}, content: {type: string}}}}
+                provenance: {description: 'the provenance file (object or JSON text); optional if it is among files'}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /export/reference:
+    get:
+      tags:
+      - Dataset export
+      summary: Request fields, de-identification rules, file layouts, naming, provenance and limits (API key)
+      parameters:
+      - {name: section, in: query, schema: {type: string, enum: [request, deidentification, files, naming, provenance, limits]}}
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'

@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.64.0
+ * Version: 1.65.0
+ * v1.65.0 changes: research dataset export engine (src/datasetExport.js, src/datasetExportScripts.js, no SQL, any API key, nothing stored). POST /export/dataset (research records or pooled studies ->
+ *   de-identified, analysis-ready files: standardised CSV, data dictionary (CSV and JSON), Frictionless datapackage.json, loader scripts for R, Python and Stata, and a provenance file with SHA-256 hashes;
+ *   keyed pseudonyms, relative dates, age top-coding, k-anonymity report or suppression), POST /export/verify (check files against a provenance file), GET /export/reference. Reads ncp_diagnosis_terms only when diagnoses are sent.
  * v1.64.0 changes: malnutrition research engine (src/malnutrition.js, no SQL, any API key, nothing stored). POST /malnutrition/analyse (survey or study records -> stunting, underweight, wasting, overweight and 5-19 year thinness
  *   with moderate and severe parts and intervals, UNICEF/WHO/World Bank prevalence levels, GAM and SAM by WHZ, MUAC, oedema and combined with the WHZ/MUAC overlap, concurrent wasting and stunting, CIAF, mean z-scores, by age group,
  *   sex and any column with tests for difference, expected cases, z-scores recomputed from measurements or taken from supplied columns), GET /malnutrition/reference. Reads the WHO reference tables (read only) in a few batched queries.
@@ -733,6 +736,7 @@ import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from 
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
 import { computeGestationalAge, computePregnancyWeightGain, computePregnancyPlan, computePregnancyAssessment, pregnancyReferenceCatalog } from "./pregnancy.js";
 import { analyseRequest as analyseMalnutrition, malnutritionReference } from "./malnutrition.js";
+import { exportDataset, verifyExport, exportReference } from "./datasetExport.js";
 import { auditRequest as auditDataQuality, dataQualityReference } from "./dataQuality.js";
 import { analyseRequest as analyseEpidemiology, countsRequest as epidemiologyCounts, epidemiologyReference } from "./epidemiology.js";
 import { analyseParticipantRequest as analyseLongitudinal, analyseCohortRequest as analyseLongitudinalCohort, longitudinalReference } from "./longitudinal.js";
@@ -801,7 +805,7 @@ import { capSearchTerms } from "./searchTerms.js";
 // Single source of truth for the version reported by GET / (handleRoot).
 // Bump this alongside the changelog comment at the top of this file — the two
 // had drifted out of sync before (header said v1.4.0, GET / said v1.2.0).
-const CNR_VERSION = "1.64.0";
+const CNR_VERSION = "1.65.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1461,6 +1465,10 @@ function routePolicy(resource, method, param, action) {
   // Clinical nutrition research engine (src/researchEngine.js): standardisation of the request body. Only harmonise reads ncp_diagnosis_terms (read only), and only when diagnoses are sent. Any valid key.
   if (resource === "research" && ((param === "harmonise" && method === "POST") || (param === "convert" && method === "POST") || ((param === "variables" || param === "reference") && method === "GET"))) {
     return { auth: "key", rate: { limit: param === "harmonise" ? 30 : 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Research dataset export engine (src/datasetExport.js): files built from the request body, nothing stored. Reads ncp_diagnosis_terms only when diagnoses are sent. Any valid key.
+  if (resource === "export" && (((param === "dataset" || param === "verify") && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: param === "dataset" ? 20 : 100, windowSeconds: 60, scope: "ip" } };
   }
   // Malnutrition research engine (src/malnutrition.js): analysis of the request body. analyse reads the WHO growth reference tables (read only, a few batched queries per request). Any valid key.
   if (resource === "malnutrition" && ((param === "analyse" && method === "POST") || (param === "reference" && method === "GET"))) {
@@ -8210,6 +8218,11 @@ function handleRoot(env) {
         "POST /longitudinal/cohort   (API key) → {participants:[{id, group?, sex?, birth_date?, visits}], options?{schedule_days, include_visits, include_table}} → up to 300 participants: paired change with 95% intervals, status transition tables, incidence and recovery, retention against a visit schedule, two-group comparison, optional flat visit table",
         "GET  /longitudinal/reference[?section=input|variables|conditions|patterns|thresholds|limits]   (API key) → request fields, variables, condition definitions, pattern rules, thresholds and limits",
       ],
+      export: [
+        "POST /export/dataset   (API key) → {records:[...] | studies:[{study_id, records}], dataset?{id, title, licence, creators, ...}, deidentify?{ids, id_column, salt, dates, age, k, on_violation, quasi_identifiers, pseudonymise_columns}, include?, include_columns?, include_qc?, ...standardisation options} → files[]: <id>_data.csv, dictionary (CSV and JSON), datapackage.json, loaders for R / Python / Stata, provenance JSON with SHA-256 hashes; plus disclosure_risk (k-anonymity), columns_dropped and warnings",
+        "POST /export/verify   (API key) → {files:[{name, content}], provenance?} → whether each file matches the hash in the provenance file",
+        "GET  /export/reference[?section=request|deidentification|files|naming|provenance|limits]   (API key) → request fields, de-identification rules, file layouts, naming rule, provenance contents and limits",
+      ],
       micronutrients: [
         "POST /micronutrients/assess   (API key) → {age, sex | life_stage, intake {iron_mg, calcium_mg, ...} | days:[{intake}], plant_based_diet?} → likely inadequate / borderline / possibly low / above UL, with EAR, RDA, AI and UL beside each intake",
         "GET  /micronutrients/requirements?age=&sex=[&life_stage_type=&group=vitamin|mineral]   (API key) → EAR, RDA, AI, UL for the life stage",
@@ -10208,6 +10221,39 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         const result = param === "analyse" ? analyseEpidemiology(body) : epidemiologyCounts(body);
         if (!result.ok) return err(result.error);
         return success(result.data, { message: param === "analyse" ? "Nutrition epidemiology analysis" : "Nutrition epidemiology from counts" });
+      }
+      return notFound();
+    }
+
+    case "export": {
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        const result = exportReference(url.searchParams.get("section") ?? undefined);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Research dataset export reference" });
+      }
+      if (param === "verify") {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        const result = await verifyExport(body);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Export verification" });
+      }
+      if (param === "dataset") {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        const ectx = { now: new Date().toISOString(), apiVersion: CNR_VERSION };
+        // NCP term names for diagnosis mapping, as in /research/harmonise: one read, only when the request has diagnoses.
+        if (needsNcpTerms(body)) {
+          const { ok, body: rows } = await db.select("ncp_diagnosis_terms", { limit: 200, order: "code.asc" });
+          if (ok && Array.isArray(rows)) ectx.ncpTerms = Object.fromEntries(rows.map((r) => [r.code, r]));
+          else ectx.ncpTermsError = rows?.message || "query failed";
+        }
+        const result = await exportDataset(body, ectx);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Research dataset export" });
       }
       return notFound();
     }

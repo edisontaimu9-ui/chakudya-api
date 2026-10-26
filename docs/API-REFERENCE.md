@@ -1847,6 +1847,63 @@ curl -X POST https://chakudya-api.edisontaimu9.workers.dev/malnutrition/analyse 
 
 Research aid for population-level summaries, not a diagnosis or a clinical classification of any child.
 
+### Research dataset export engine (`/export`) — `v1.65.0+`
+
+Turns a research dataset into de-identified, analysis-ready files with standard variable names and units, a data dictionary, provenance and loaders for R, Python and Stata. Any valid API key, nothing stored, no SQL to run. Standardisation is the `/research/harmonise` engine, so exports from different studies stack. It reads `ncp_diagnosis_terms` (read only) only when diagnoses are sent.
+
+| Route | What it does |
+|---|---|
+| `POST /export/dataset` | Up to 500 `records` (or `studies`, pooled): returns the files below, the re-identification risk, and why any column was left out |
+| `POST /export/verify` | Checks files against the SHA-256 hashes in a provenance file |
+| `GET /export/reference` | Rules and limits; `section=request\|deidentification\|files\|naming\|provenance\|limits` |
+
+**Files returned** (`files[]`, each with `name`, `role`, `media_type`, `bytes`, `sha256`, `content`; `include` chooses roles, the data file is always there):
+
+| Role | File | Contents |
+|---|---|---|
+| `data` | `<id>_data.csv` | UTF-8, comma-separated, LF line ends, header row. Missing = empty field. Yes/no = `1`/`0`. Coded variables are text codes |
+| `dictionary`, `dictionary_json` | `<id>_dictionary.csv`, `.json` | Per column: name, label, type, role, unit, levels, source variable, LOINC code where the registry has one, plausible range, valid and missing counts, summary |
+| `datapackage` | `datapackage.json` | Frictionless Data tabular Data Package (schema, missing values, file hash). Plausible ranges are not constraints: out-of-range values are kept and flagged |
+| `r`, `python`, `stata` | `<id>_load.R`, `.py`, `.do` | Read the file with the right types; factors / categoricals / value-labelled numerics; labels and units. R is base R; Python needs pandas 1.0+; Stata needs 14+ |
+| `provenance` | `<id>_provenance.json` | What was done, with counts, and name, size and SHA-256 of every other file |
+
+**Names.** One name per variable in every file: lower-case letters, digits and underscores, at most 32 characters (Stata's limit), unique, never a Stata reserved word (`energy-intake-kcal` becomes `energy_intake_kcal`). A value reported as `<7` keeps the number and gets a `<name>_cens` column (`<`, `<=`, `>`, `>=`). Dates become `<name>_day` or `<name>_year`; age becomes `age_months`, `age_years` or `age_band`. Out-of-range values are kept and listed by code in `qc_flags` (`include_qc`).
+
+**De-identification** (`deidentify`):
+
+| Option | Values | What it does |
+|---|---|---|
+| `ids` | `pseudonymise` (default), `drop` | The `id`, `record_id`, `subject_id`, `participant_id`, `patient_id` or `pid` column (or `id_column`) becomes `participant_id` = `P` + 16 hex characters of HMAC-SHA-256(salt, study + id). Repeated visits share it; the same id in two pooled studies is two participants |
+| `salt` | 16 to 200 characters | Your secret. The same salt gives the same pseudonyms in later exports so you can link them. Without one a random salt is used and discarded. Never returned, stored or written to the provenance |
+| `pseudonymise_columns` | up to 5 columns | Cluster or household ids exported as keyed hashes (`H` + 16 hex) so clusters stay intact |
+| `dates` | `relative` (default), `year`, `drop` | Days from each participant's earliest date (day 0), or the year only. Exact dates are never exported; date of birth never |
+| `age` | `months` (default, `years` if `population` is `adult`), `years`, `band`, `exact`, `drop` | Completed months or years (from a date of birth, completed calendar months). 90 years and over is top-coded in every mode |
+| `k`, `on_violation` | 2 to 50, default 5; `report` (default) or `suppress` | k-anonymity on sex, age and `quasi_identifiers` (exported column names, such as a district you copied through). `report` changes nothing and warns. `suppress` blanks the most distinctive quasi-identifier, only in rows whose group is smaller than k |
+
+Columns that are not registered variables are **left out** unless named in `include_columns` (up to 20), and each is checked: names that look like direct identifiers (name, phone, email, address, GPS, national ID), free-text names (`notes`, `comments`), values longer than 40 characters or 4 words, emails, phone patterns, dates, whole numbers of 9+ digits, and values that differ in every record are refused and reported in `columns_dropped`. Free-text diagnoses are exported as concept names only. Text starting with `=`, `+`, `@` or `-` gets a leading `'` so spreadsheets do not run it. Raw identifiers never appear in the response.
+
+**Read `disclosure_risk`.** It gives the smallest group size, the records below k, and category levels with fewer than k records. With few records and fine quasi-identifiers (exact age plus district) nearly every row is unique: use `age: "band"` or `"years"`, coarser geography, or `on_violation: "suppress"`. This is a measure and a reduction of risk on the quasi-identifiers you declare, **not a certificate of anonymity**. Whether a dataset may be released is for the data custodian and the ethics approval that covers it.
+
+**Provenance and verification.** `dataset` (id, title, description, creators, licence, version, contact, keywords, funding, ethics_approval, access_conditions) is carried into the provenance and Data Package; nothing is invented. The provenance records the engine and API version, the time, the input record count, column mapping and a SHA-256 of the input JSON (keys sorted), every transformation with counts, columns dropped and why, and the limits of the method. `POST /export/verify` with `{files:[{name, content}]}` (the provenance file may be among them or sent as `provenance`) returns `verified` and a per-file `match`, `mismatch`, `missing` or `not_listed`. Hashes are of the exact bytes: a rewritten line ending counts as a change.
+
+```bash
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/export/dataset \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"dataset":{"id":"zomba-2024","title":"Zomba child nutrition survey","licence":"CC-BY-4.0"},
+       "population":"paediatric","include_columns":["district"],
+       "deidentify":{"salt":"<a long secret you keep>","age":"band","quasi_identifiers":["district"],"k":5},
+       "records":[{"id":"MW-1","Full Name":"(never exported)","sex":"F","age_months":20,"weight_kg":9.4,"hb":"<7 g/dL","visit_date":"2024-06-20","district":"Zomba"},
+                  {"id":"MW-1","sex":"F","age_months":23,"weight_kg":10.1,"hb":"9 g/dL","visit_date":"2024-09-20","district":"Zomba"}]}'
+
+# Check files you received against their provenance
+curl -X POST https://chakudya-api.edisontaimu9.workers.dev/export/verify \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"files":[{"name":"zomba_2024_data.csv","content":"..."},{"name":"zomba_2024_provenance.json","content":"..."}]}'
+```
+
+Prepares datasets for sharing and measures what is left. It does not decide whether they may be shared.
+
+
 ### Nutrition data quality engine (`/data-quality`) — `v1.63.0+`
 
 Audits a survey or study dataset before analysis and returns it standardised, with every problem named and traced to the record, the variable and the field team. Any valid API key, nothing stored, no SQL to run. It reads the WHO growth reference tables (read only) in a few batched queries, the same tables and classifiers behind `GET /growth/assess`, so a z-score here is the z-score that endpoint returns.

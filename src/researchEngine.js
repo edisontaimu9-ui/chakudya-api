@@ -801,6 +801,17 @@ export function convertValues(body) {
   return { ok: true, data: { count: results.length, results, source: SOURCE } };
 }
 
+/** Registry metadata for one variable, by name or alias (used by the dataset export engine). Returns null when unknown. */
+export function variableMeta(name) {
+  const def = lookupVariable(name ?? "");
+  if (!def) return null;
+  return {
+    name: def.name, domain: def.domain, kind: def.kind, label: def.label, loinc: def.loinc ?? null, ncp_domain: def.ncp_domain ?? null,
+    unit: def.kind === "quantity" ? show(def.canonical) : null, min: def.min ?? null, max: def.max ?? null,
+    options: def.options ? def.options.map((o) => ({ code: o.code, display: o.display })) : null,
+  };
+}
+
 // ─── GET /research/variables and /research/reference ────────────────────────
 
 const variableRow = (def) => ({
