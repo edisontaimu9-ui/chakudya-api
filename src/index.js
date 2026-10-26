@@ -7825,13 +7825,16 @@ async function checkSupabase(env) {
 
 // Cohere trial keys have a small monthly call quota that the live API (embed, rerank) also spends.
 // The scheduled probe runs every 5 minutes and /health is polled by the docs page, so a live ping
-// on every call can exhaust that quota and turn the check red. The ping result is cached in KV
-// for COHERE_HEALTH_TTL_S, so at most a few pings an hour reach Cohere. Without KV it pings live.
+// on every call can exhaust that quota and turn the check red (HTTP 429). By default this check is
+// configuration-only (no network call), like USDA FDC and FatSecret. Real Cohere failures are still
+// counted in upstream_failures. Set HEALTH_COHERE_LIVE=true to also ping Cohere live; that ping is
+// cached in KV for COHERE_HEALTH_TTL_S so only a few pings an hour reach Cohere.
 const COHERE_HEALTH_KEY = "health:cohere";
 const COHERE_HEALTH_TTL_S = 900;
 
 async function checkCohere(env) {
   if (!env.COHERE_API_KEY) return { status: "not_configured" };
+  if (env.HEALTH_COHERE_LIVE !== "true") return { status: "configured" };
   const kv = env.RATE_LIMIT_KV;
   if (kv) {
     try {
