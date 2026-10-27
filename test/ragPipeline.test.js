@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chunkMarkdown, extOf } from "../src/ragPipeline.js";
+import { chunkMarkdown, extOf, isJobInFlight, handleRagPipeline } from "../src/ragPipeline.js";
 
 test("extOf", () => {
   assert.equal(extOf("a/b/Guide.PDF"), "pdf");
@@ -123,4 +123,45 @@ test("trimJobError caps long errors only", () => {
   const short = { id: 2, error: "boom" };
   assert.equal(trimJobError(short), short);
   assert.equal(trimJobError({ id: 3, error: null }).error, null);
+});
+
+const NOW = new Date("2026-10-27T10:00:00Z");
+const ID = "d5456d45-1111-4222-8333-444455556666";
+
+test("isJobInFlight: only recent queued/processing jobs count as running", () => {
+  assert.equal(isJobInFlight({ status: "processing", updated_at: "2026-10-27T09:55:00Z" }, NOW), true);
+  assert.equal(isJobInFlight({ status: "queued", updated_at: "2026-10-27T09:59:00Z" }, NOW), true);
+  assert.equal(isJobInFlight({ status: "processing", updated_at: "2026-10-21T10:00:00Z" }, NOW), false); // stuck for 6 days
+  assert.equal(isJobInFlight({ status: "done", updated_at: "2026-10-27T09:59:59Z" }, NOW), false);
+  assert.equal(isJobInFlight({ status: "failed", updated_at: "2026-10-27T09:59:59Z" }, NOW), false);
+});
+
+function harness(row) {
+  const calls = [];
+  const db = {
+    selectOne: async () => (row ? { ok: true, status: 200, body: row } : { ok: false, status: 404, body: null }),
+    remove: async (table, id) => { calls.push([table, id]); return { ok: true, status: 204 }; },
+  };
+  const helpers = { success: (data, meta) => ({ ok: true, data, meta }), err: (message, status = 400) => ({ ok: false, message, status }) };
+  return { db, helpers, calls };
+}
+const del = (h, id) => handleRagPipeline(new Request("https://x/rag/jobs/" + id, { method: "DELETE" }), new URL("https://x/rag/jobs/" + id), h.db, {}, "jobs", id, h.helpers);
+
+test("DELETE /rag/jobs/:id dismisses a stuck job", async () => {
+  const h = harness({ id: ID, status: "processing", updated_at: "2026-10-21T10:00:00Z" });
+  const r = await del(h, ID);
+  assert.equal(r.ok, true);
+  assert.deepEqual(h.calls, [["rag_ingest_jobs", ID]]);
+});
+
+test("DELETE /rag/jobs/:id refuses a job that may still be running", async () => {
+  const h = harness({ id: ID, status: "processing", updated_at: new Date().toISOString() });
+  const r = await del(h, ID);
+  assert.equal(r.status, 409);
+  assert.equal(h.calls.length, 0);
+});
+
+test("DELETE /rag/jobs/:id validates the id and handles a missing job", async () => {
+  assert.equal((await del(harness(null), "not-a-uuid")).status, 400);
+  assert.equal((await del(harness(null), ID)).status, 404);
 });

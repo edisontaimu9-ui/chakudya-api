@@ -399,6 +399,18 @@ export async function handleIngestQueue(batch, env, db) {
 }
 
 const JOB_STATUSES = ["queued", "processing", "done", "failed"];
+const JOB_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A queued or processing job idle for this long is treated as stuck and may be dismissed. */
+export const STALE_JOB_MINUTES = 10;
+
+/** True while a job is queued/processing and was updated recently, i.e. it may still be running. */
+export function isJobInFlight(job, now = new Date()) {
+  if (!job || (job.status !== "queued" && job.status !== "processing")) return false;
+  const t = new Date(job.updated_at || job.created_at || 0).getTime();
+  if (!Number.isFinite(t) || t <= 0) return false;
+  return now.getTime() - t < STALE_JOB_MINUTES * 60000;
+}
 
 /** Parses the optional list filters for GET /rag/jobs. Returns { filters, limit, offset } or { error }. */
 export function jobListQuery(params) {
@@ -501,6 +513,18 @@ export async function handleRagPipeline(request, url, db, env, param, jobId, { s
   if (param === "webhook") {
     if (request.method !== "POST") return err("Method not allowed", 405);
     return handleRagWebhook(request, env, db, { success, err });
+  }
+
+  // DELETE /rag/jobs/:id: dismiss a job record from the admin list (the ingested chunks are not touched).
+  if (param === "jobs" && request.method === "DELETE") {
+    if (!jobId || !JOB_ID_RE.test(jobId)) return err("A valid job id is required, e.g. DELETE /rag/jobs/<id>", 400);
+    const { ok, status, body } = await db.selectOne("rag_ingest_jobs", jobId);
+    const row = Array.isArray(body) ? body[0] : body;
+    if (!ok || !row?.id) return err("Job not found", status === 200 || status === 406 ? 404 : status);
+    if (isJobInFlight(row)) return err("This job is still running. Try again once it has finished or has been idle for " + STALE_JOB_MINUTES + " minutes.", 409);
+    const del = await db.remove("rag_ingest_jobs", row.id);
+    if (!del.ok) return err("Could not dismiss the job", del.status || 502);
+    return success({ id: row.id, dismissed: true, status: row.status }, { message: "Job dismissed. Ingested chunks were not changed." });
   }
 
   // GET /rag/jobs  |  GET /rag/jobs/:id

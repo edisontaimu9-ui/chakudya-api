@@ -1303,6 +1303,7 @@ function routePolicy(resource, method, param, action) {
   const isRagAsk = resource === "rag" && param === "ask" && method === "POST";
   const isRagUpload = resource === "rag" && (param === "upload" || param === "enqueue") && method === "POST";
   const isRagJobs = resource === "rag" && param === "jobs" && method === "GET";
+  const isRagJobDismiss = resource === "rag" && param === "jobs" && method === "DELETE";
   const isRagWebhook = resource === "rag" && param === "webhook" && method === "POST";
   const isFoodsLookup = resource === "foods" && param === "lookup" && method === "GET";
   const isFoodsConvert = resource === "foods" && (param === "convert" || action === "convert") && method === "GET";
@@ -1626,6 +1627,10 @@ function routePolicy(resource, method, param, action) {
   }
   if (isRagJobs) {
     return { auth: "admin", rate: { limit: 60, windowSeconds: 60, scope: "admin" } };
+  }
+  // Dismiss a stuck or finished ingest job's record from the admin list (admin only).
+  if (isRagJobDismiss) {
+    return { auth: "admin", rate: { limit: 30, windowSeconds: 60, scope: "admin" } };
   }
 
   // Bulk-delete all chunks for one document (by 'source' string) — admin
