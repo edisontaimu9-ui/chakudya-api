@@ -93,6 +93,8 @@ SURVEILLANCE_MIN_CELL = "10"
 # Telegram notifications (src/notify.js). TELEGRAM_MAX_PER_HOUR (optional [var], default 30) caps non-critical alerts per hour.
 # Health flips (healthy <-> degraded) go to Telegram as well as ALERT_WEBHOOK_URL, using the same ALERT_CONFIRM_CHECKS rule.
 
+# Security alerts (src/securityNotify.js), optional [vars]: SECURITY_AUTH_FAIL_THRESHOLD (default 10), SECURITY_RATE_LIMIT_THRESHOLD (default 20), SECURITY_WINDOW_MIN (default 10).
+
 # ── KV Namespace — rate limiting + RAG/memory query cache ──────────
 # Bound as RATE_LIMIT_KV in code (checkRateLimit, getQueryCache/putQueryCache).
 # Both fail OPEN (silently) if this isn't bound — no error, just no rate

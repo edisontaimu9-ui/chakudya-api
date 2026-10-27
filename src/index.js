@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.72.0
+ * Version: 1.73.0
+ * v1.73.0 changes: Telegram security alerts (src/securityNotify.js): a client failing authentication repeatedly (default 10 in 10 min), a non-root key refused on an admin route, and a client or developer key
+ *   rate limited repeatedly (default 20 in 10 min). Clients appear as a short HMAC tag, never as an IP; no token, key, query or body is sent. Optional [vars]: SECURITY_AUTH_FAIL_THRESHOLD, SECURITY_RATE_LIMIT_THRESHOLD, SECURITY_WINDOW_MIN. No SQL, no new routes.
  * v1.72.0 changes: Telegram notifications for API errors and upstream failures (src/errorNotify.js). Any 5xx reply (except GET /health) and any failed Cohere, Groq, USDA or FatSecret call alerts once, then is
  *   counted in KV and summarised once per window (15 min for API errors, 30 min per upstream service). Only the method, a normalised route, status, request id and counts are sent. No SQL, no new routes.
  * v1.71.0 changes: Telegram notifications for API keys (src/keyNotify.js): key created and revoked (developer keys and admin/reviewer keys) and a developer's first key (new developer). The raw key,
@@ -750,6 +752,7 @@ import { handleAdminHealthHistory, runHealthProbe, HEALTH_CRON } from "./healthM
 import { notifyFoodEvent } from "./foodNotify.js";
 import { notifyKeyEvent } from "./keyNotify.js";
 import { notifyApiError } from "./errorNotify.js";
+import { notifyAuthFailure, notifyAdminDenied, notifyRateLimited } from "./securityNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
 import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from "./energyLookup.js";
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
@@ -840,7 +843,7 @@ const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFe
 const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.72.0";
+const CNR_VERSION = "1.73.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -10796,6 +10799,10 @@ async function purgeResourceCache(origin, resource, param, ctx) {
  */
 async function authAndRateGate(request, env, ctx, db, resource, method, param, action) {
   const policy = routePolicy(resource, method, param, action);
+  // Telegram security alerts (src/securityNotify.js) run after the decision, in the background, and never change it.
+  const tellSecurity = (fn, ...args) => {
+    try { if (ctx?.waitUntil) ctx.waitUntil(fn(env, request, ...args)); } catch (_) { /* notifications must never break a response */ }
+  };
 
   // FHIR governance: scopes, AuditEvent protection (src/fhirGovernance.js). Always on.
   if (resource === "fhir") {
@@ -10806,11 +10813,15 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
   let admin = null;
   if (policy.auth === "admin") {
     admin = await resolveCredential(request, env, db, ctx);
-    if (!admin.valid) return { response: unauthorized() };
+    if (!admin.valid) {
+      tellSecurity(notifyAuthFailure); // a bad or missing key on an admin route
+      return { response: unauthorized() };
+    }
 
     // Managing other API keys is root-only — a per-consumer key can't
     // mint or revoke keys, so a single leaked non-root key can't escalate.
     if (resource === "admin" && (param === "keys" || param === "overview" || param === "activity" || param === "monitoring" || param === "usage" || param === "health-history") && !admin.isRoot) {
+      tellSecurity(notifyAdminDenied, { role: admin.role, required: "root", label: admin.label });
       return { response: unauthorized("Only the root admin key can manage API keys") };
     }
 
@@ -10825,6 +10836,7 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
     const requiredRole = policy.requiredRole || "admin";
     const currentRank = ROLE_RANK[admin.role] || 0;
     if (!admin.isRoot && currentRank < ROLE_RANK[requiredRole]) {
+      tellSecurity(notifyAdminDenied, { role: admin.role, required: requiredRole, label: admin.label });
       return {
         response: unauthorized(`This action requires the '${requiredRole}' role (this key has '${admin.role}')`),
       };
@@ -10841,6 +10853,8 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
     const open = isOpenRoute(resource, method, param);
     if (!open || getBearerToken(request)) {
       const caller = await resolveCredential(request, env, db, ctx);
+      // A token was sent but matched no key: a failed authentication. (No token at all is not counted on ordinary routes.)
+      if (!caller.valid && getBearerToken(request)) tellSecurity(notifyAuthFailure);
       if (!open && !caller.valid) return { response: keyRequired(env) };
       if (caller.valid && caller.role === CONSUMER_ROLE && caller.keyId != null) consumer = caller;
     }
@@ -10861,7 +10875,10 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
       consumer ? consumerRateLimit(policy.rate.limit) : policy.rate.limit,
       policy.rate.windowSeconds
     );
-    if (!allowed) return { response: rateLimited(retryAfter) };
+    if (!allowed) {
+      tellSecurity(notifyRateLimited, { keyId: consumer ? consumer.keyId : null });
+      return { response: rateLimited(retryAfter) };
+    }
     if (consumer && ctx?.waitUntil) ctx.waitUntil(bumpUsage(env, consumer.keyId).catch(() => {}));
   }
 
