@@ -9277,11 +9277,15 @@ async function handlePackaged(request, url, db, id, isSubmit) {
     const normalized = scaleNutrientsToPer100(rest, per, serving_size, PACKAGED_FOOD_DB_NUTRIENT_FIELDS);
     const macroCheck = checkMacrosMatchCalories(normalized);
 
+    // status and the review trail come last so a submitter can never self-approve by sending them in the body.
     const data = {
-      status: "pending",
       submitted_at: new Date().toISOString(),
       serving_size: serving_size ?? null,
       ...normalized,
+      status: "pending",
+      reviewed_at: null,
+      reviewed_by: null,
+      rejection_reason: null,
     };
 
     // A previously-rejected row already owns this barcode — since a second
