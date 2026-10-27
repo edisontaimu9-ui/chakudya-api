@@ -7,7 +7,7 @@
 // The first probe ever seen only records the starting verdict. Without the KV binding nothing can be tracked, so no alerts.
 // The message holds statuses, service names and a short error detail. No keys, IPs, queries or bodies.
 
-import { notify, telegramConfigured } from "./notify.js";
+import { notify, telegramConfigured, parseTelegramUrl } from "./notify.js";
 
 export const ALERT_STATE_KEY = "health:alert-state";
 const STATE_TTL_S = 30 * 86400;
@@ -103,7 +103,8 @@ export async function checkVerdictFlip(env, row, fetchImpl = fetch) {
   const kv = env?.RATE_LIMIT_KV;
   const tg = telegramConfigured(env);
   const hook = env?.ALERT_WEBHOOK_URL;
-  const url = hook && /^https:\/\//i.test(hook) ? hook : null; // a non-https webhook is ignored
+  // A non-https webhook is ignored. A Telegram webhook is sent through notify() instead, so one flip is one message.
+  const url = hook && /^https:\/\//i.test(hook) && !parseTelegramUrl(hook) ? hook : null;
   if (!kv || (!url && !tg)) {
     return hook && !/^https:\/\//i.test(hook) && !tg && kv
       ? { skipped: true, reason: "ALERT_WEBHOOK_URL must start with https://" }

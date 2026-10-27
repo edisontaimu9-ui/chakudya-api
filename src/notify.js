@@ -1,15 +1,17 @@
 // Telegram notifications for Chakudya API events (v1.54.0).
 //
 // One module, one path: every notification goes through notify(). It
-//   - builds a short HTML message with the event, a few safe details and a UTC timestamp,
+//   - builds a short HTML message with the event, a few safe details and a CAT (UTC+2) timestamp,
 //   - drops anything sensitive (see "Safety" below),
 //   - skips duplicates with a KV key (RATE_LIMIT_KV) and a TTL,
 //   - caps the total per hour so an error storm cannot flood the chat,
 //   - never throws and never blocks a response (callers use ctx.waitUntil).
 //
-// Off unless both secrets are set:
-//   npx wrangler secret put TELEGRAM_BOT_TOKEN
-//   npx wrangler secret put TELEGRAM_CHAT_ID
+// The bot and chat come from, in order:
+//   1. TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (optional secrets), or
+//   2. the existing ALERT_WEBHOOK_URL when it is a Telegram URL (https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>),
+//      so the bot that already sends the health alerts is reused with no new secrets.
+// Off when neither is available.
 // Optional [vars]: TELEGRAM_MAX_PER_HOUR (default 30, 1-200).
 //
 // Safety: callers pass a flat object of details. Keys that look sensitive (token, secret, password, key,
@@ -48,8 +50,27 @@ const SEND_TIMEOUT_MS = 5000;
 const DEFAULT_TTL_S = 3600;
 const DEFAULT_MAX_PER_HOUR = 30;
 
+/** Reads the bot token and chat id out of a Telegram sendMessage URL, or returns null for any other URL. */
+export function parseTelegramUrl(raw) {
+  try {
+    const u = new URL(String(raw || ""));
+    if (u.protocol !== "https:" || u.hostname !== "api.telegram.org") return null;
+    const m = u.pathname.match(/^\/bot([^/]+)\/sendMessage\/?$/);
+    const chat = u.searchParams.get("chat_id");
+    return m && chat ? { token: decodeURIComponent(m[1]), chatId: chat } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** { token, chatId } or null. */
+export function resolveTelegram(env) {
+  if (env?.TELEGRAM_BOT_TOKEN && env?.TELEGRAM_CHAT_ID) return { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_CHAT_ID };
+  return parseTelegramUrl(env?.ALERT_WEBHOOK_URL);
+}
+
 export function telegramConfigured(env) {
-  return !!(env?.TELEGRAM_BOT_TOKEN && env?.TELEGRAM_CHAT_ID);
+  return !!resolveTelegram(env);
 }
 
 export function isSensitiveKey(key) {
@@ -90,6 +111,8 @@ export function safeFields(fields) {
       const prim = v.filter((x) => ["string", "number", "boolean"].includes(typeof x)).slice(0, 5);
       if (!prim.length) continue;
       val = prim.map((x) => scrub(x, 80)).join(", ");
+    } else if (typeof v === "string" && ISO_UTC.test(v)) {
+      val = formatTimestamp(v); // ISO times in details are shown in CAT too
     } else if (["string", "number", "boolean"].includes(typeof v)) {
       val = scrub(v);
     } else continue;
@@ -103,10 +126,14 @@ export function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+const CAT_OFFSET_MS = 2 * 3600 * 1000; // Central Africa Time, UTC+2, no daylight saving
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+
+/** "2026-10-27 16:05:09 CAT". Takes a Date, an ISO string or nothing (now). */
 export function formatTimestamp(at) {
-  const d = at ? new Date(at) : new Date();
-  const ok = Number.isFinite(d.getTime());
-  return (ok ? d : new Date()).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+  let d = at ? new Date(at) : new Date();
+  if (!Number.isFinite(d.getTime())) d = new Date();
+  return new Date(d.getTime() + CAT_OFFSET_MS).toISOString().replace("T", " ").slice(0, 19) + " CAT";
 }
 
 /** The Telegram HTML message for an event. */
@@ -121,14 +148,16 @@ export function formatMessage(type, fields, at) {
 }
 
 async function sendTelegram(env, text, fetchImpl) {
+  const tg = resolveTelegram(env);
+  if (!tg) return false;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), SEND_TIMEOUT_MS);
   try {
-    const res = await fetchImpl(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    const res = await fetchImpl(`https://api.telegram.org/bot${tg.token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: env.TELEGRAM_CHAT_ID,
+        chat_id: tg.chatId,
         text,
         parse_mode: "HTML",
         disable_web_page_preview: true,

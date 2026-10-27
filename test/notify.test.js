@@ -21,7 +21,7 @@ test("does nothing unless both Telegram secrets are set", async () => {
   assert.equal(t.calls.length, 0);
 });
 
-test("sends one message with title, details and a UTC timestamp", async () => {
+test("sends one message with title, details and a CAT timestamp", async () => {
   const t = tgFetch(); const env = ENV();
   const r = await notify(env, "food.submitted", { product: "Maize flour", source: "scan", id: 42 }, { at: "2026-10-27T14:05:09.000Z", fetchImpl: t.fn });
   assert.equal(r.sent, true);
@@ -31,7 +31,8 @@ test("sends one message with title, details and a UTC timestamp", async () => {
   assert.equal(b.parse_mode, "HTML");
   assert.match(b.text, /Food submitted for review/);
   assert.match(b.text, /<b>product:<\/b> Maize flour/);
-  assert.match(b.text, /2026-10-27 14:05:09 UTC/);
+  assert.match(b.text, /2026-10-27 16:05:09 CAT/);
+  assert.doesNotMatch(b.text, /UTC/);
 });
 
 test("the same dedupe key is sent once, a different key is sent again", async () => {
@@ -112,4 +113,31 @@ test("health flips go to Telegram once per confirmed flip, with the webhook off"
   assert.match(t.calls[0].body.text, /groq \(Timed out\)/);
   assert.match(t.calls[1].body.text, /System recovered/);
   assert.match(t.calls[1].body.text, /downtime_min:<\/b> 10/);
+});
+
+test("a Telegram ALERT_WEBHOOK_URL is reused: no new secrets, and one flip is one message", async () => {
+  const { parseTelegramUrl } = await import("../src/notify.js");
+  const hookUrl = "https://api.telegram.org/bot123456:ABCdef_ghiJKLmno-pqrSTUvwx_yz0123456/sendMessage?chat_id=-100777";
+  assert.deepEqual(parseTelegramUrl(hookUrl), { token: "123456:ABCdef_ghiJKLmno-pqrSTUvwx_yz0123456", chatId: "-100777" });
+  assert.equal(parseTelegramUrl("https://hooks.example.com/x"), null);
+  assert.equal(parseTelegramUrl("https://api.telegram.org/bot1:abc/sendMessage"), null); // no chat_id
+  assert.equal(parseTelegramUrl("http://api.telegram.org/bot1:abc/sendMessage?chat_id=1"), null);
+
+  const calls = [];
+  const fn = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return { ok: true }; };
+  const kv = fakeKv();
+  const env = { ALERT_WEBHOOK_URL: hookUrl, RATE_LIMIT_KV: kv, ALERT_CONFIRM_CHECKS: "1" };
+  await checkVerdictFlip(env, { at: "2026-10-27T10:00:00.000Z", status: "healthy", services: {} }, fn);
+  const r = await checkVerdictFlip(env, { at: "2026-10-27T10:05:00.000Z", status: "degraded", services: { cohere: { status: "error", detail: "HTTP 429" } } }, fn);
+  assert.equal(r.alerted, "degraded");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/sendMessage$/);
+  assert.equal(calls[0].body.chat_id, "-100777");
+  assert.match(calls[0].body.text, /cohere \(HTTP 429\)/);
+});
+
+test("ISO times in details are shown in CAT (UTC+2), including across midnight", () => {
+  const f = Object.fromEntries(safeFields({ since: "2026-10-27T10:05:00.000Z", later: "2026-10-27T23:30:00Z" }));
+  assert.equal(f.since, "2026-10-27 12:05:00 CAT");
+  assert.equal(f.later, "2026-10-28 01:30:00 CAT");
 });

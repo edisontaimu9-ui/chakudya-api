@@ -26,8 +26,7 @@ account_id = "2d878c3281833694bc40ceecd6cf889f"
 #   npx wrangler secret put GROQ_API_KEY
 #   npx wrangler secret put GROQ_VISION_MODEL   (optional override)
 #   npx wrangler secret put INGEST_WEBHOOK_SECRET (shared secret for POST /rag/webhook)
-#   npx wrangler secret put TELEGRAM_BOT_TOKEN    (Telegram notifications, src/notify.js; off unless both Telegram secrets are set)
-#   npx wrangler secret put TELEGRAM_CHAT_ID
+#   (optional) TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID: not needed while ALERT_WEBHOOK_URL is a Telegram sendMessage URL; src/notify.js reuses that bot and chat
 #
 # SUPABASE_URL / SUPABASE_KEY also power developer sign-in (Supabase Auth) and the
 # api_keys table behind /developer/keys. OAUTH_SIGNING_SECRET is no longer used:
