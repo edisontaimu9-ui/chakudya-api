@@ -5,9 +5,10 @@
 // If the database itself is down the insert fails, so the row is parked in KV (RATE_LIMIT_KV) and written together
 // with the next probe that gets through. That keeps a Supabase outage visible in the timeline instead of a blank gap.
 // Rows hold statuses, probe latency and a short error detail. No keys, IPs, queries or bodies.
-// When ALERT_WEBHOOK_URL is set, each probe also checks whether the verdict flipped and posts an alert (src/healthAlert.js).
+// When ALERT_WEBHOOK_URL or the Telegram secrets (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID) are set, each probe also checks whether the verdict flipped and posts an alert (src/healthAlert.js).
 
 import { checkVerdictFlip } from "./healthAlert.js";
+import { telegramConfigured } from "./notify.js";
 
 export const HEALTH_CRON = "*/5 * * * *";
 export const PROBE_INTERVAL_MIN = 5;
@@ -79,7 +80,7 @@ export async function recordHealthCheck(env, db, row) {
  */
 export async function runHealthProbe(env, db, collect, now = new Date(), fetchImpl = fetch) {
   const storeOn = env?.HEALTH_CHECK_STORE === "true";
-  const alertOn = !!env?.ALERT_WEBHOOK_URL;
+  const alertOn = !!env?.ALERT_WEBHOOK_URL || telegramConfigured(env);
   if (!storeOn && !alertOn) return { skipped: true };
   const started = Date.now();
   const result = await collect(env);

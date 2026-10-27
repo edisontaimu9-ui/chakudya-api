@@ -26,6 +26,8 @@ account_id = "2d878c3281833694bc40ceecd6cf889f"
 #   npx wrangler secret put GROQ_API_KEY
 #   npx wrangler secret put GROQ_VISION_MODEL   (optional override)
 #   npx wrangler secret put INGEST_WEBHOOK_SECRET (shared secret for POST /rag/webhook)
+#   npx wrangler secret put TELEGRAM_BOT_TOKEN    (Telegram notifications, src/notify.js; off unless both Telegram secrets are set)
+#   npx wrangler secret put TELEGRAM_CHAT_ID
 #
 # SUPABASE_URL / SUPABASE_KEY also power developer sign-in (Supabase Auth) and the
 # api_keys table behind /developer/keys. OAUTH_SIGNING_SECRET is no longer used:
@@ -88,6 +90,9 @@ UPSTREAM_FAILURES_STORE = "true"
 # SURVEILLANCE_MIN_CELL hides any district or month with fewer records than this (default 10, lowest allowed 5).
 SURVEILLANCE_STORE = "true"
 SURVEILLANCE_MIN_CELL = "10"
+
+# Telegram notifications (src/notify.js). TELEGRAM_MAX_PER_HOUR (optional [var], default 30) caps non-critical alerts per hour.
+# Health flips (healthy <-> degraded) go to Telegram as well as ALERT_WEBHOOK_URL, using the same ALERT_CONFIRM_CHECKS rule.
 
 # ── KV Namespace — rate limiting + RAG/memory query cache ──────────
 # Bound as RATE_LIMIT_KV in code (checkRateLimit, getQueryCache/putQueryCache).

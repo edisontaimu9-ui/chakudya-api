@@ -7,6 +7,8 @@
 // The first probe ever seen only records the starting verdict. Without the KV binding nothing can be tracked, so no alerts.
 // The message holds statuses, service names and a short error detail. No keys, IPs, queries or bodies.
 
+import { notify, telegramConfigured } from "./notify.js";
+
 export const ALERT_STATE_KEY = "health:alert-state";
 const STATE_TTL_S = 30 * 86400;
 const WEBHOOK_TIMEOUT_MS = 5000;
@@ -51,6 +53,16 @@ export function buildAlertPayload(kind, row, since) {
   };
 }
 
+/** The same alert on Telegram: statuses, service names and a short error detail only (notify.js scrubs the rest). */
+async function sendHealthTelegram(env, kind, row, flipStart, recoveredSince, fetchImpl) {
+  const failing = failingList(row);
+  const fields = kind === "degraded"
+    ? { failing, since: flipStart }
+    : { downtime_min: minutesBetween(recoveredSince, row.at), since: recoveredSince };
+  const r = await notify(env, kind === "degraded" ? "system.down" : "system.recovered", fields, { at: row.at, fetchImpl });
+  return r.sent;
+}
+
 async function readState(kv) {
   try {
     const raw = await kv.get(ALERT_STATE_KEY);
@@ -88,10 +100,15 @@ async function sendWebhook(url, payload, fetchImpl) {
  * Returns { alerted: "degraded" | "recovered" | null, ... } (mostly for tests). Never throws.
  */
 export async function checkVerdictFlip(env, row, fetchImpl = fetch) {
-  const url = env?.ALERT_WEBHOOK_URL;
   const kv = env?.RATE_LIMIT_KV;
-  if (!url || !kv) return { skipped: true };
-  if (!/^https:\/\//i.test(url)) return { skipped: true, reason: "ALERT_WEBHOOK_URL must start with https://" };
+  const tg = telegramConfigured(env);
+  const hook = env?.ALERT_WEBHOOK_URL;
+  const url = hook && /^https:\/\//i.test(hook) ? hook : null; // a non-https webhook is ignored
+  if (!kv || (!url && !tg)) {
+    return hook && !/^https:\/\//i.test(hook) && !tg && kv
+      ? { skipped: true, reason: "ALERT_WEBHOOK_URL must start with https://" }
+      : { skipped: true };
+  }
   const verdict = row?.status === "degraded" ? "degraded" : "healthy";
 
   try {
@@ -116,7 +133,11 @@ export async function checkVerdictFlip(env, row, fetchImpl = fetch) {
     const flipStart = state.pending && state.pending.status === verdict ? state.pending.first_at : row.at;
     const kind = verdict === "degraded" ? "degraded" : "recovered";
     const payload = buildAlertPayload(kind, row, kind === "recovered" ? state.since : flipStart);
-    const sent = await sendWebhook(url, payload, fetchImpl);
+    // Telegram and the webhook are both tried; the flip counts as alerted if either one delivered.
+    const results = [];
+    if (url) results.push(await sendWebhook(url, payload, fetchImpl));
+    if (tg) results.push(await sendHealthTelegram(env, kind, row, flipStart, state.since, fetchImpl));
+    const sent = results.some(Boolean);
     if (!sent) return { skipped: false, alerted: null, failed: true }; // keep the old state so the next probe retries
     await writeState(kv, { status: verdict, since: flipStart });
     return { skipped: false, alerted: kind };
