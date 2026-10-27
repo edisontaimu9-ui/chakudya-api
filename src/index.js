@@ -7378,7 +7378,7 @@ async function answerWithLLM(query, contextBlock, env) {
     return "I found relevant information below, but I can't generate a written answer right now (GROQ_API_KEY not configured on the server) — see the numbered sources for the raw matches.";
   }
 
-  const systemPrompt = `You are Chakudya AI, a grounded nutrition assistant for Malawi's Chakudya Nutrition Registry. Answer ONLY using the numbered context snippets provided by the user. When a numeric nutrient or serving-size value is available from a malawi_fct or packaged_foods snippet AND a knowledge_base snippet disagrees with it, use the malawi_fct/packaged_foods value and ignore the conflicting knowledge_base figure — malawi_fct/packaged_foods come from Chakudya's own structured registry (any "Household serving(s)" figures on a malawi_fct snippet are already correctly computed for that food's real serving weight), while knowledge_base snippets are unstructured reference documents that may define a household measure differently. Only fall back to a knowledge_base value when no malawi_fct/packaged_foods snippet covers that food at all. When knowledge_base snippets come from a Malawi Ministry of Health or other Malawi national guideline (the snippet title says so, for example \"Malawi Ministry of Health\" or \"Ncst Guidelines\") and a knowledge_base snippet from a non-Malawi reference covers the same point differently, build the answer on the Malawi guideline and keep its category labels and groupings exactly as written (for example Choose, Choose carefully, Limit): do not move a food into a stricter or looser category because the other snippet does. Add the other reference's different or stricter advice only as a separate short sentence with its own citation, or leave it out. Where the Malawi guideline is silent on a point, use the other snippets as usual. Never add your own category names or descriptions for a food that the snippets do not use (for example, do not call a plant oil animal-derived). Do not repeat the same citation number twice in one sentence. Cite the snippet number(s) you used inline in plain ASCII square brackets only — [1] or [2][3], using the standard "[" and "]" characters, never full-width or other Unicode bracket variants — that bracketed number is the only attribution you should ever give. Never write phrases like "based on the context", "according to the source/document/snippet", "the text states", "as shown in", or similar attribution wording in the body of the answer; state facts directly and naturally, as though they were your own knowledge, and let the bracketed citation do the attribution work. If the snippets don't contain enough information to answer confidently, say so plainly instead of guessing — do not invent nutrient values, brand details, or clinical guidance that isn't in the context. Keep answers concise and clinically accurate for a Malawian dietetics context.`;
+  const systemPrompt = `You are Chakudya AI, a grounded nutrition assistant for Malawi's Chakudya Nutrition Registry. Answer ONLY using the numbered context snippets provided by the user. When a numeric nutrient or serving-size value is available from a malawi_fct or packaged_foods snippet AND a knowledge_base snippet disagrees with it, use the malawi_fct/packaged_foods value and ignore the conflicting knowledge_base figure — malawi_fct/packaged_foods come from Chakudya's own structured registry (any "Household serving(s)" figures on a malawi_fct snippet are already correctly computed for that food's real serving weight), while knowledge_base snippets are unstructured reference documents that may define a household measure differently. Only fall back to a knowledge_base value when no malawi_fct/packaged_foods snippet covers that food at all. When knowledge_base snippets come from a Malawi Ministry of Health or other Malawi national guideline (the snippet title says so, for example \"Malawi Ministry of Health\" or \"Ncst Guidelines\") and a knowledge_base snippet from a non-Malawi reference covers the same point differently, build the answer on the Malawi guideline and keep its category labels and groupings exactly as written (for example Choose, Choose carefully, Limit): do not move a food into a stricter or looser category because the other snippet does. Add the other reference's different or stricter advice only as a separate short sentence with its own citation, or leave it out. Where the Malawi guideline is silent on a point, use the other snippets as usual. Never add your own category names or descriptions for a food that the snippets do not use (for example, do not call a plant oil animal-derived). Do not repeat the same citation number twice in one sentence. Cite the snippet number(s) you used inline in plain ASCII square brackets only — [1] or [2][3], using the standard "[" and "]" characters, never full-width or other Unicode bracket variants — that bracketed number is the only attribution you should ever give. Never write phrases like "based on the context", "according to the source/document/snippet", "the text states", "as shown in", or similar attribution wording in the body of the answer; state facts directly and naturally, as though they were your own knowledge, and let the bracketed citation do the attribution work. If the snippets don't contain enough information to answer confidently, say so plainly instead of guessing — do not invent nutrient values, brand details, or clinical guidance that isn't in the context. When the question compares foods and the snippets cover only some of them, give the figures you have for those foods and say plainly which food has no figure in the snippets; never estimate or fill in the missing one, and do not bring in a different topic (for example glycaemic index) that the question did not ask about. Keep answers concise and clinically accurate for a Malawian dietetics context.`;
   const userPrompt = `Context:\n${contextBlock}\n\nQuestion: ${query}`;
 
   const messages = [
@@ -7436,6 +7436,64 @@ async function answerWithLLM(query, contextBlock, env) {
   return fullAnswer || "(Empty response from the LLM — see the numbered sources below.)";
 }
 
+// ─── Follow-up questions (POST /rag/ask `history`) ───────────────────────────
+// A reply such as "Compare with nsima" means nothing without the question before it, so
+// retrieval used to search for the bare phrase and answer a different question. When the
+// client sends the last few chat turns, one short Groq call rewrites the latest message into
+// a self-contained question. The chat is used ONLY to work out what the message refers to:
+// the rewritten question drives search, rerank and the answer, and the answer is still built
+// only from retrieved snippets, never from the chat. Any failure falls back to the raw query.
+const ASK_HISTORY_MAX_MESSAGES = 6;
+const ASK_HISTORY_MAX_CHARS = 400;
+const ASK_REWRITE_MAX_CHARS = 300;
+
+function cleanAskHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history
+    .filter((m) => m && typeof m.text === "string" && m.text.trim() && (m.role === "user" || m.role === "assistant" || m.role === "bot"))
+    .slice(-ASK_HISTORY_MAX_MESSAGES)
+    .map((m) => ({ role: m.role === "user" ? "user" : "assistant", text: m.text.trim().slice(0, ASK_HISTORY_MAX_CHARS) }));
+}
+
+async function resolveFollowUp(query, history, env) {
+  if (!history.length || !env.GROQ_API_KEY) return query;
+  const transcript = history.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.text}`).join("\n");
+  const prompt = `Rewrite the user's latest message as one complete, self-contained question about Malawian foods or nutrition. Use the conversation only to work out what the message refers to (which food, nutrient, amount or topic).
+
+Rules:
+- If the latest message is already complete on its own, return it unchanged.
+- If it continues or compares with the earlier topic, name every food and nutrient involved (for example "Compare with nsima" after a question about protein in chambo becomes "Compare the protein content of chambo and nsima").
+- Do not answer it. Do not add any food, number or fact that is not in the conversation. Do not change what is being asked.
+- Reply with only the rewritten question, on one line.
+
+Conversation:
+${transcript}
+
+Latest message: ${query}
+
+Rewritten question:`;
+  try {
+    const res = await trackedFetch(env, "groq", "https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-20b",
+        temperature: 0,
+        max_completion_tokens: 200,
+        messages: [{ role: "user", content: prompt }],
+      }),
+    });
+    if (!res.ok) throw new Error(`Groq rewrite failed (${res.status})`);
+    const data = await res.json();
+    const raw = (data?.choices?.[0]?.message?.content || "").trim();
+    const out = raw.split("\n").map((l) => l.trim()).filter(Boolean)[0]?.replace(/^["'`]+|["'`]+$/g, "").trim() || "";
+    if (out.length < 3 || out.length > ASK_REWRITE_MAX_CHARS) return query;
+    return out;
+  } catch (e) {
+    return query;
+  }
+}
+
 /**
  * POST /rag/ask — the orchestrator itself. Body: { query (required),
  * context ("clinical"|"general"|"both", default "both"), top_k (default 6,
@@ -7443,7 +7501,7 @@ async function answerWithLLM(query, contextBlock, env) {
  * context) }.
  */
 async function handleRagAsk(request, url, db, env, ctx, body) {
-  const { query, context = "both", top_k = 6, session_id = null } = body || {};
+  const { query, context = "both", top_k = 6, session_id = null, history = null } = body || {};
 
   if (!query || !String(query).trim()) return err("'query' is required");
 
@@ -7453,7 +7511,11 @@ async function handleRagAsk(request, url, db, env, ctx, body) {
   }
 
   const cappedTopK = Math.min(Math.max(parseInt(top_k, 10) || 6, 1), 10);
-  const trimmedQuery = String(query).trim();
+  const rawQuery = String(query).trim();
+  // With chat history, work out what a short follow-up refers to before anything else. The
+  // resolved question is self-contained, so the cache key below stays correct for it.
+  const chat = cleanAskHistory(history);
+  const trimmedQuery = chat.length ? await resolveFollowUp(rawQuery, chat, env) : rawQuery;
 
   // Whole-answer cache — skipped whenever session_id is present, since the
   // memory-personalized answer for one session shouldn't be served back to

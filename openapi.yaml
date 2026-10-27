@@ -9130,6 +9130,25 @@ paths:
                 session_id:
                   type: string
                   description: Optional - enables memory-personalized answers.
+                history:
+                  type: array
+                  maxItems: 6
+                  description: Optional - the last few chat turns, oldest first. Used only to work out what a short follow-up
+                    such as "Compare with nsima" refers to; the answer is still built only from retrieved sources. The last 6
+                    entries are used and each text is cut to 400 characters.
+                  items:
+                    type: object
+                    required:
+                    - role
+                    - text
+                    properties:
+                      role:
+                        type: string
+                        enum:
+                        - user
+                        - assistant
+                      text:
+                        type: string
       responses:
         '200':
           description: Grounded answer with citations
