@@ -97,3 +97,10 @@ test("usage endpoint falls back to the old columns when sql/036 has not been run
   assert.ok(asked[0].includes("ms_gt_5000"));
   assert.equal(res.data.totals.p95_ms, null);
 });
+
+test("dayRange groups by the Malawi (CAT) calendar day, not the UTC day", () => {
+  // 22:30 UTC on the 14th is already 00:30 on the 15th in Malawi
+  assert.deepEqual(dayRange(2, new Date("2026-10-14T22:30:00Z")), ["2026-10-14", "2026-10-15"]);
+  // 21:59 UTC on the 14th is still 23:59 on the 14th in Malawi
+  assert.deepEqual(dayRange(2, new Date("2026-10-14T21:59:00Z")), ["2026-10-13", "2026-10-14"]);
+});

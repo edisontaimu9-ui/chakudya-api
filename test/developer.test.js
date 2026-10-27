@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
-  consumerRateLimit, validateLabel, keyPrefix, utcDay, recentDays, usageKvKey, bumpUsage, readUsage, readUsageDaily,
+  consumerRateLimit, validateLabel, keyPrefix, localDay, recentDays, usageKvKey, bumpUsage, readUsage, readUsageDaily,
   verifySupabaseUser, buildConsumerKeyRow, publicKeyView, CONSUMER_FHIR_SCOPES, MAX_KEYS_PER_USER,
 } from "../src/developer.js";
 import { scopesForRole, scopeAllows, parseScopes } from "../src/fhirGovernance.js";
@@ -27,7 +27,7 @@ describe("validateLabel", () => {
 describe("usage counters", () => {
   const now = new Date("2026-10-12T10:00:00Z");
   test("days", () => {
-    assert.equal(utcDay(now), "2026-10-12");
+    assert.equal(localDay(now), "2026-10-12");
     assert.deepEqual(recentDays(3, now), ["2026-10-12", "2026-10-11", "2026-10-10"]);
     assert.equal(usageKvKey(7, "2026-10-12"), "usage:7:2026-10-12");
   });

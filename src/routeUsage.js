@@ -1,11 +1,12 @@
 // Route usage + GET /admin/usage (root admin key only): which endpoints get called most.
-// Every counted request bumps one row in route_usage (per UTC day, method and normalised route) through the
+// Every counted request bumps one row in route_usage (per Malawi calendar day, CAT, method and normalised route) through the
 // bump_route_usage() Postgres function, fire-and-forget via ctx.waitUntil, so it never slows or fails a response.
 // Skipped: OPTIONS, "/", "/health" (uptime pings would drown real use) and "/admin/*" (the monitor polling itself).
 // Storage is off unless ROUTE_USAGE_STORE=true (run sql/032 first). Counts only - no keys, IPs, queries or bodies.
 // sql/036 adds latency buckets to the same row, which GET /admin/usage turns into an estimated p95 per route and overall.
 
 import { routePattern, isFailure } from "./requestLog.js";
+import { recentLocalDays } from "./tz.js";
 
 const MAX_DAYS = 30;
 const ROW_CAP = 5000;
@@ -63,15 +64,9 @@ export function recordUsage(env, ctx, db, { method, path, status, durationMs }) 
   if (ctx?.waitUntil) ctx.waitUntil(write);
 }
 
-function utcDay(d) {
-  return d.toISOString().slice(0, 10);
-}
-
-/** Oldest-first list of the last `days` UTC days ending today. */
+/** Oldest-first list of the last `days` Malawi (CAT) calendar days ending today. */
 export function dayRange(days, now = new Date()) {
-  const out = [];
-  for (let i = days - 1; i >= 0; i--) out.push(utcDay(new Date(now.getTime() - i * 86400000)));
-  return out;
+  return recentLocalDays(days, now).reverse();
 }
 
 function p95Fields(buckets) {

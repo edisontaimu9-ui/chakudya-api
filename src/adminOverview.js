@@ -1,6 +1,6 @@
 // GET /admin/overview (root admin key only) - one read-only snapshot for the admin monitor page.
 // Counts come from Supabase (count=exact, 1 row fetched); per-key usage comes from the KV
-// counters the API already keeps (approximate, last 7 UTC days, daily breakdown included). Nothing here writes.
+// counters the API already keeps (approximate, last 7 Malawi (CAT) days, daily breakdown included). Nothing here writes.
 
 import { readUsageDaily, recentDays } from "./developer.js";
 
@@ -45,7 +45,7 @@ export async function handleAdminOverview(request, db, env, { success, err }) {
   const jobCounts = await Promise.all(jobStatuses.map((s) => countOf(db, "rag_ingest_jobs", { status: `eq.${s}` })));
   const ingestJobs = Object.fromEntries(jobStatuses.map((s, i) => [s, jobCounts[i]]));
 
-  // API keys: root-visible list without hashes, plus daily usage per active key (last 7 UTC days,
+  // API keys: root-visible list without hashes, plus daily usage per active key (last 7 Malawi (CAT) days,
   // oldest first). `usage_daily` is the total across active keys; each `top` entry has `daily`
   // (7 numbers aligned with usage_daily[].day). Same 7 KV reads per key as before.
   let keys = { total: null, active: 0, by_role: {}, usage_today: 0, usage_last_7_days: 0, usage_daily: [], top: [] };

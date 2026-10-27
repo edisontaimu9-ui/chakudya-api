@@ -8,6 +8,8 @@
 // instead of per IP) and FHIR scopes (system/*.*, which never covers
 // AuditEvent), plus per-key usage counts.
 
+import { localDay as tzLocalDay, recentLocalDays } from "./tz.js";
+
 export const CONSUMER_ROLE = "consumer";
 export const MAX_KEYS_PER_USER = 3;
 export const CONSUMER_RATE_MULTIPLIER = 3;
@@ -34,25 +36,24 @@ export function keyPrefix(rawKey) {
   return String(rawKey).slice(0, 12);
 }
 
-export function utcDay(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+/** Usage counters are bucketed by Malawi (CAT) calendar day; the KV key carries that day. */
+export function localDay(date = new Date()) {
+  return tzLocalDay(date);
 }
 
 export function usageKvKey(keyId, day) {
   return `usage:${keyId}:${day}`;
 }
 
-/** The last `n` UTC days ending today, newest first. */
+/** The last `n` Malawi days ending today, newest first. */
 export function recentDays(n = 7, now = new Date()) {
-  const out = [];
-  for (let i = 0; i < n; i++) out.push(utcDay(new Date(now.getTime() - i * 86400000)));
-  return out;
+  return recentLocalDays(n, now);
 }
 
 /** Best-effort daily counter (KV is not atomic, so counts are approximate). */
 export async function bumpUsage(env, keyId, now = new Date()) {
   if (!env.RATE_LIMIT_KV || keyId == null) return;
-  const key = usageKvKey(keyId, utcDay(now));
+  const key = usageKvKey(keyId, localDay(now));
   const current = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10);
   await env.RATE_LIMIT_KV.put(key, String(current + 1), { expirationTtl: USAGE_RETENTION_DAYS * 86400 });
 }
@@ -65,7 +66,7 @@ export async function readUsage(env, keyId, now = new Date()) {
 }
 
 /**
- * Per-day counts for the last `n` UTC days, OLDEST first (so a chart reads left to right):
+ * Per-day counts for the last `n` Malawi days, OLDEST first (so a chart reads left to right):
  * [{ day: "2026-10-08", count: 12 }, ...]. Same KV keys and read cost as readUsage().
  */
 export async function readUsageDaily(env, keyId, n = 7, now = new Date()) {
