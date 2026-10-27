@@ -26,6 +26,7 @@ export const EVENTS = {
   "food.submitted":        { emoji: "🆕", title: "Food submitted for review" },
   "food.approved":         { emoji: "✅", title: "Food approved" },
   "food.rejected":         { emoji: "❌", title: "Food rejected" },
+  "user.signup":           { emoji: "👋", title: "New developer sign-up" },
   "user.new":              { emoji: "👤", title: "New developer (first API key)" },
   "key.created":           { emoji: "🔑", title: "API key created" },
   "key.revoked":           { emoji: "🗝️", title: "API key revoked" },

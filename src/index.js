@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.73.0
+ * Version: 1.74.0
+ * v1.74.0 changes: Telegram notification for every new developer sign-up (src/signupNotify.js). A Supabase database trigger on auth.users (sql/044) calls POST /hooks/signup with the shared secret
+ *   SIGNUP_WEBHOOK_SECRET in x-webhook-secret. Only the sign-up method and whether the address is confirmed are sent, never the email or user id. New route, new secret, new SQL.
  * v1.73.0 changes: Telegram security alerts (src/securityNotify.js): a client failing authentication repeatedly (default 10 in 10 min), a non-root key refused on an admin route, and a client or developer key
  *   rate limited repeatedly (default 20 in 10 min). Clients appear as a short HMAC tag, never as an IP; no token, key, query or body is sent. Optional [vars]: SECURITY_AUTH_FAIL_THRESHOLD, SECURITY_RATE_LIMIT_THRESHOLD, SECURITY_WINDOW_MIN. No SQL, no new routes.
  * v1.72.0 changes: Telegram notifications for API errors and upstream failures (src/errorNotify.js). Any 5xx reply (except GET /health) and any failed Cohere, Groq, USDA or FatSecret call alerts once, then is
@@ -751,6 +753,7 @@ import { trackedFetch, recordUpstreamFailure, isFatSecretError, flushUpstreamFai
 import { handleAdminHealthHistory, runHealthProbe, HEALTH_CRON } from "./healthMonitor.js";
 import { notifyFoodEvent } from "./foodNotify.js";
 import { notifyKeyEvent } from "./keyNotify.js";
+import { handleSignupWebhook } from "./signupNotify.js";
 import { notifyApiError } from "./errorNotify.js";
 import { notifyAuthFailure, notifyAdminDenied, notifyRateLimited } from "./securityNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
@@ -843,7 +846,7 @@ const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFe
 const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.73.0";
+const CNR_VERSION = "1.74.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -934,10 +937,12 @@ function isOpenRoute(resource, method, param) {
  * without that credential is rejected with 401.
  *  - /developer/keys: the caller's Supabase login access token (handleDeveloperKeys)
  *  - POST /rag/webhook: the shared secret in x-webhook-secret (handleRagWebhook)
+ *  - POST /hooks/signup: the shared secret in x-webhook-secret (handleSignupWebhook)
  */
 function usesOwnCredential(resource, method, param) {
   if (resource === "developer" && param === "keys") return true;
   if (resource === "rag" && param === "webhook" && method === "POST") return true;
+  if (resource === "hooks" && param === "signup" && method === "POST") return true;
   return false;
 }
 
@@ -1294,7 +1299,7 @@ const MEMORY_RECALL_CACHE_TTL_SECONDS = 120; // 2 min — a session's facts can 
  * - auth: "key"    any valid API key (consumer, reviewer or admin)
  *         "admin"  an admin credential (and requiredRole, default "admin")
  *         "login"  /developer/keys: a Supabase login token, checked by its handler
- *         "secret" POST /rag/webhook: a shared secret, checked by its handler
+ *         "secret" POST /rag/webhook and POST /hooks/signup: a shared secret, checked by its handler
  * - rate: { limit, windowSeconds, scope: "ip" | "admin" }
  * Whether a route needs no credential at all is NOT decided here but by the explicit
  * allowlist isOpenRoute(); every other route is refused without a key in
@@ -1631,6 +1636,10 @@ function routePolicy(resource, method, param, action) {
   // stores a file and queues Cohere embedding work, so cap it tightly.
   if (isRagUpload) {
     return { auth: "admin", rate: { limit: 20, windowSeconds: 60, scope: "admin" } };
+  }
+  // Supabase auth.users trigger -> Telegram sign-up notice. Authenticated inside the handler by x-webhook-secret.
+  if (resource === "hooks" && param === "signup" && method === "POST") {
+    return { auth: "secret", rate: { limit: 60, windowSeconds: 60, scope: "ip" } };
   }
   // Supabase storage trigger -> auto-ingest. Authenticated inside the handler
   // by the x-webhook-secret header (the admin key never lives in the database).
@@ -10346,6 +10355,11 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       const id = isSubmit ? null : param || null;
       const resp = await handlePackaged(request, url, db, id, isSubmit);
       return isSubmit && request.method === "POST" ? tellTelegram("submitted", resp, { via: "submit" }) : resp;
+    }
+
+    case "hooks": {
+      if (param === "signup") return await handleSignupWebhook(request, env, ctx, { success, err });
+      return notFound();
     }
 
     case "rag": {
