@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.71.0
+ * Version: 1.72.0
+ * v1.72.0 changes: Telegram notifications for API errors and upstream failures (src/errorNotify.js). Any 5xx reply (except GET /health) and any failed Cohere, Groq, USDA or FatSecret call alerts once, then is
+ *   counted in KV and summarised once per window (15 min for API errors, 30 min per upstream service). Only the method, a normalised route, status, request id and counts are sent. No SQL, no new routes.
  * v1.71.0 changes: Telegram notifications for API keys (src/keyNotify.js): key created and revoked (developer keys and admin/reviewer keys) and a developer's first key (new developer). The raw key,
  *   hash, prefix and email are never sent. No SQL, no new routes.
  * v1.70.0 changes: Telegram notifications (src/notify.js, src/foodNotify.js). Health flips and the packaged review flow (food submitted via /packaged/submit or /packaged/scan, approved, rejected)
@@ -747,6 +749,7 @@ import { trackedFetch, recordUpstreamFailure, isFatSecretError, flushUpstreamFai
 import { handleAdminHealthHistory, runHealthProbe, HEALTH_CRON } from "./healthMonitor.js";
 import { notifyFoodEvent } from "./foodNotify.js";
 import { notifyKeyEvent } from "./keyNotify.js";
+import { notifyApiError } from "./errorNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
 import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from "./energyLookup.js";
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
@@ -837,7 +840,7 @@ const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFe
 const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.71.0";
+const CNR_VERSION = "1.72.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -5875,7 +5878,7 @@ async function fetchFromFatSecretBarcode(barcode, env) {
   const data = await res.json().catch(() => null);
   // Error 211 = "No food item detected" for this barcode; missing scope
   // (14) or any other error also just falls through to the next source.
-  if (isFatSecretError(data)) recordUpstreamFailure(env, "fatsecret");
+  if (isFatSecretError(data)) recordUpstreamFailure(env, "fatsecret", "error reply");
   const food = data?.food;
   if (!food || data?.error) return null;
 
@@ -5934,7 +5937,7 @@ async function fetchFromFatSecret(query, env) {
   const searchRes = await trackedFetch(env, "fatsecret", signedUrl);
   if (!searchRes.ok) return null;
   const data = await searchRes.json().catch(() => null);
-  if (isFatSecretError(data)) recordUpstreamFailure(env, "fatsecret");
+  if (isFatSecretError(data)) recordUpstreamFailure(env, "fatsecret", "error reply");
   const rawFoods = data?.foods?.food;
   const candidates = Array.isArray(rawFoods) ? rawFoods : rawFoods ? [rawFoods] : [];
   if (!candidates.length) return null;
@@ -5998,7 +6001,7 @@ async function fetchFromFatSecret(query, env) {
     const detailRes = await trackedFetch(env, "fatsecret", detailUrl);
     if (detailRes.ok) {
       const detailData = await detailRes.json().catch(() => null);
-      if (isFatSecretError(detailData)) recordUpstreamFailure(env, "fatsecret");
+      if (isFatSecretError(detailData)) recordUpstreamFailure(env, "fatsecret", "error reply");
       const detailFood = detailData?.food;
       const picked = detailFood && !detailData?.error
         ? pickFatSecretServing(detailFood.servings?.serving)
@@ -11159,7 +11162,14 @@ export default {
 
     const tagged = new Response(response.body, response);
     tagged.headers.set("X-Request-Id", requestId);
-    ctx.waitUntil(flushUpstreamFailures()); // upstream_failures writes queued during this request
+    ctx.waitUntil(flushUpstreamFailures()); // upstream_failures writes (and Telegram upstream alerts) queued during this request
+
+    // Telegram alert for 5xx replies, grouped per route and status (off unless Telegram is configured). Never affects the response.
+    if (tagged.status >= 500) {
+      try {
+        ctx.waitUntil(notifyApiError(env, { method: request.method, path: url.pathname, status: tagged.status, requestId }));
+      } catch (_) { /* notifications must never break a response */ }
+    }
 
     // Failed and slow calls go to request_log for the admin monitor (off unless REQUEST_LOG_STORE=true).
     // Per-route call counts go to route_usage (off unless ROUTE_USAGE_STORE=true).

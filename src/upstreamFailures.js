@@ -4,14 +4,24 @@
 // Call sites have no ctx or db in scope, so each write is queued here and the entry points (fetch, scheduled, queue)
 // call ctx.waitUntil(flushUpstreamFailures()) so the writes finish after the response is sent. It never throws.
 // Storage is off unless UPSTREAM_FAILURES_STORE=true (run sql/035 first). Counts only - no keys, queries or bodies.
+// Each failure also feeds the grouped Telegram alert (src/errorNotify.js), which is silent unless Telegram is configured.
+
+import { notifyUpstreamFailure } from "./errorNotify.js";
 
 export const UPSTREAM_SERVICES = ["cohere", "groq", "usda", "fatsecret"];
 
 const pending = new Set();
 
-export function recordUpstreamFailure(env, service) {
-  if (env?.UPSTREAM_FAILURES_STORE !== "true" || !env.SUPABASE_URL || !env.SUPABASE_KEY) return;
+// `detail` is a short, safe reason ("HTTP 429", "network error or timeout") shown in the Telegram alert; it is never stored.
+export function recordUpstreamFailure(env, service, detail) {
   if (!UPSTREAM_SERVICES.includes(service)) return;
+  // Telegram alert (grouped per service, see src/errorNotify.js). Queued like the counter write so flushUpstreamFailures() waits for it.
+  const alert = Promise.resolve()
+    .then(() => notifyUpstreamFailure(env, { service, detail }))
+    .catch(() => {})
+    .finally(() => pending.delete(alert));
+  pending.add(alert);
+  if (env?.UPSTREAM_FAILURES_STORE !== "true" || !env.SUPABASE_URL || !env.SUPABASE_KEY) return;
   const key = String(env.SUPABASE_KEY).trim();
   const write = Promise.resolve()
     .then(() =>
@@ -32,10 +42,10 @@ export async function trackedFetch(env, service, url, init, fetchImpl = fetch) {
   try {
     res = await fetchImpl(url, init);
   } catch (e) {
-    recordUpstreamFailure(env, service);
+    recordUpstreamFailure(env, service, "network error or timeout");
     throw e;
   }
-  if (!res.ok) recordUpstreamFailure(env, service);
+  if (!res.ok) recordUpstreamFailure(env, service, `HTTP ${res.status}`);
   return res;
 }
 
