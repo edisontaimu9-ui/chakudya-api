@@ -7088,7 +7088,7 @@ async function scanTableByKeywords(db, table, keywords, limit = 150) {
  * stopword-only input), so a bare single-word query like "nsima" behaves
  * exactly as before — one call, no behavior change.
  */
-async function multiKeywordFoodSearch(searchFn, db, rawQuery, keywords, limit = 5) {
+async function multiKeywordFoodSearch(searchFn, db, rawQuery, keywords, limit = 5, { fair = false } = {}) {
   // Cap and dedupe: each term costs one Supabase call per source, and a long
   // query (e.g. one with an appended instruction) can exceed Cloudflare's
   // per-invocation subrequest limit. See src/searchTerms.js.
@@ -7096,6 +7096,23 @@ async function multiKeywordFoodSearch(searchFn, db, rawQuery, keywords, limit = 
   const resultsPerTerm = await Promise.all(terms.map((term) => searchFn(db, term, limit)));
   const seen = new Set();
   const merged = [];
+  if (fair) {
+    // Take one row per term in turn, so a food with many variants (five chambo rows) cannot fill
+    // every slot before the next food in a comparison (nsima) gets any.
+    const longest = Math.max(0, ...resultsPerTerm.map((r) => (Array.isArray(r) ? r.length : 0)));
+    for (let i = 0; i < longest; i++) {
+      for (const rows of resultsPerTerm) {
+        const row = Array.isArray(rows) ? rows[i] : null;
+        if (!row) continue;
+        const key = row.id ?? JSON.stringify(row);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(row);
+        if (merged.length >= limit) return merged;
+      }
+    }
+    return merged;
+  }
   for (const rows of resultsPerTerm) {
     for (const row of rows) {
       const key = row.id ?? JSON.stringify(row);
@@ -7106,6 +7123,53 @@ async function multiKeywordFoodSearch(searchFn, db, rawQuery, keywords, limit = 
     }
   }
   return merged;
+}
+
+// Words that describe the question rather than name a food. Left out of the food-name lookups so
+// "Compare the protein content of chambo and nsima" searches for chambo and nsima, not for
+// "compare" and "protein" (which also used up the capped list of search terms).
+const RAG_ASK_NON_FOOD_TERMS = new Set([
+  "compare", "comparison", "compared", "versus", "difference", "between", "which", "higher", "lower", "better", "more", "less",
+  "same", "similar", "rich", "high", "low", "amount", "amounts", "value", "values", "content", "contents", "serving", "servings",
+  "gram", "grams", "calorie", "calories", "kcal", "energy", "protein", "proteins", "fat", "fats", "carb", "carbs", "carbohydrate",
+  "carbohydrates", "fibre", "fiber", "sugar", "sugars", "sodium", "vitamin", "vitamins", "mineral", "minerals", "nutrient",
+  "nutrients", "nutrition", "nutritional", "contain", "contains", "provide", "provides", "eaten", "per",
+]);
+
+/** The food-name terms of a question; falls back to every keyword when nothing is left. */
+function foodSearchTerms(keywords) {
+  const foods = keywords.filter((w) => !RAG_ASK_NON_FOOD_TERMS.has(w));
+  return foods.length ? foods : keywords;
+}
+
+/**
+ * Comparison questions ("chambo vs nsima") need each food represented in the final snippets. After
+ * reranking, any food term that matches a registry row by name but has no snippet in the result gets
+ * its best row added, replacing the lowest-ranked snippet. Only acts when 2+ food terms match.
+ */
+function ensureFoodCoverage(ranked, candidates, foodTerms, topN) {
+  const isFoodRow = (c) => c.source === "malawi_fct" || c.source === "packaged_foods";
+  const named = (c, t) => String(c.title || "").toLowerCase().includes(t);
+  const keyOf = (c) => `${c.source}|${c.title}|${String(c.text || "").slice(0, 60)}`;
+  const terms = [...new Set(foodTerms)].filter((t) => candidates.some((c) => isFoodRow(c) && named(c, t)));
+  if (terms.length < 2) return ranked;
+  const out = ranked.slice();
+  const added = new Set();
+  for (const t of terms) {
+    if (out.some((c) => named(c, t))) continue;
+    const have = new Set(out.map(keyOf));
+    const pick = candidates.find((c) => isFoodRow(c) && named(c, t) && !have.has(keyOf(c)));
+    if (!pick) continue;
+    if (out.length >= topN) {
+      let i = out.length - 1;
+      while (i >= 0 && added.has(keyOf(out[i]))) i--;
+      if (i < 0) break;
+      out.splice(i, 1);
+    }
+    out.push(pick);
+    added.add(keyOf(pick));
+  }
+  return out;
 }
 
 /**
@@ -7535,8 +7599,10 @@ async function handleRagAsk(request, url, db, env, ctx, body) {
   // ── 2. Search Orchestrator — fan out across every source the intent plan calls for ──
   const tasks = {};
   if (plan.semantic) tasks.semantic = semanticSearchForAsk(trimmedQuery, context, cappedTopK, db, env, ctx);
-  if (plan.foods) tasks.foods = multiKeywordFoodSearch(searchFoodsExact, db, trimmedQuery, keywords);
-  if (plan.packaged) tasks.packaged = multiKeywordFoodSearch(searchPackagedExact, db, trimmedQuery, keywords);
+  const foodTerms = foodSearchTerms(keywords);
+  const foodLimit = Math.min(10, Math.max(5, foodTerms.length * 3)); // room for each food in a comparison
+  if (plan.foods) tasks.foods = multiKeywordFoodSearch(searchFoodsExact, db, trimmedQuery, foodTerms, foodLimit, { fair: true });
+  if (plan.packaged) tasks.packaged = multiKeywordFoodSearch(searchPackagedExact, db, trimmedQuery, foodTerms, foodLimit, { fair: true });
   if (plan.exchange) tasks.exchange = scanTableByKeywords(db, "exchange_lists", keywords);
   if (plan.renal) tasks.renal = scanTableByKeywords(db, "renal_foods", keywords);
   if (plan.formulas) tasks.formulas = scanTableByKeywords(db, "enteral_formulas", keywords);
@@ -7660,7 +7726,7 @@ async function handleRagAsk(request, url, db, env, ctx, body) {
   }
 
   // ── 5. Rerank ─────────────────────────────────────────────────────────────
-  const ranked = await rerankCandidates(trimmedQuery, candidates, env, cappedTopK);
+  const ranked = ensureFoodCoverage(await rerankCandidates(trimmedQuery, candidates, env, cappedTopK), candidates, foodTerms, cappedTopK);
 
   // ── 6. Build Context ──────────────────────────────────────────────────────
   const contextBlock = ranked
