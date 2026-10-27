@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.70.0
+ * Version: 1.71.0
+ * v1.71.0 changes: Telegram notifications for API keys (src/keyNotify.js): key created and revoked (developer keys and admin/reviewer keys) and a developer's first key (new developer). The raw key,
+ *   hash, prefix and email are never sent. No SQL, no new routes.
  * v1.70.0 changes: Telegram notifications (src/notify.js, src/foodNotify.js). Health flips and the packaged review flow (food submitted via /packaged/submit or /packaged/scan, approved, rejected)
  *   post to the bot behind ALERT_WEBHOOK_URL (or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID). Times are CAT, duplicates are skipped through RATE_LIMIT_KV, sensitive data is scrubbed. No SQL, no new routes.
  * v1.69.0 changes: carbohydrate counting and mealtime insulin dose calculators (src/carbCounting.js), moved from the MCP server's six carb counting tools, reference data stored (clinical_reference_values, condition 'carb_counting', sql/042, seed scripts/carb_counting_reference_seed.json).
@@ -744,6 +746,7 @@ import { parseAssessmentRequest, buildEnergyTarget, assessDiet, normalizeIntake,
 import { trackedFetch, recordUpstreamFailure, isFatSecretError, flushUpstreamFailures } from "./upstreamFailures.js";
 import { handleAdminHealthHistory, runHealthProbe, HEALTH_CRON } from "./healthMonitor.js";
 import { notifyFoodEvent } from "./foodNotify.js";
+import { notifyKeyEvent } from "./keyNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
 import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from "./energyLookup.js";
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
@@ -834,7 +837,7 @@ const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFe
 const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.70.0";
+const CNR_VERSION = "1.71.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -9628,7 +9631,7 @@ function readFhirScopesField(payload) {
   return { value: (Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/)).filter(Boolean).join(" ") };
 }
 
-async function handleAdminKeys(request, db, idOrAction) {
+async function handleAdminKeys(request, db, idOrAction, onEvent = () => {}) {
   const method = request.method;
 
   if (method === "GET") {
@@ -9663,6 +9666,7 @@ async function handleAdminKeys(request, db, idOrAction) {
     if (!ok) return err(body?.message || "Key creation failed", status);
 
     const { key_hash: _hash, ...safeRow } = body || {};
+    onEvent("created", { via: "admin", id: safeRow.id, label, role });
 
     return success(safeRow, {
       message: "API key created — save this now, it will not be shown again",
@@ -9681,6 +9685,7 @@ async function handleAdminKeys(request, db, idOrAction) {
     if (!ok) return err(body?.message || "Revoke failed", status);
     if (!body) return notFound("API key");
     const { key_hash: _hash, ...safeRow } = body;
+    onEvent("revoked", { via: "admin", id: safeRow.id ?? idOrAction });
     return success(safeRow, { message: `API key ${idOrAction} revoked` });
   }
 
@@ -9693,7 +9698,7 @@ async function handleAdminKeys(request, db, idOrAction) {
 // Supabase login access token, checked against Supabase Auth on every call.
 // A developer can only ever see, create or revoke their own keys.
 
-async function handleDeveloperKeys(request, db, env, idParam) {
+async function handleDeveloperKeys(request, db, env, idParam, onEvent = () => {}) {
   const token = getBearerToken(request);
   if (!token) return unauthorized("Sign in first and send your login access token as 'Authorization: Bearer <token>'");
   const who = await verifySupabaseUser(env, token);
@@ -9722,10 +9727,16 @@ async function handleDeveloperKeys(request, db, env, idParam) {
       return err(`You already have ${MAX_KEYS_PER_USER} active keys. Revoke one before creating another`, 409);
     }
 
+    // Has this developer ever had a key (revoked ones included)? If not, this is a new developer.
+    const ever = await db.select("api_keys", { filters: { owner_user_id: `eq.${user.id}` }, limit: 1 });
+    const firstKey = ever.ok && Array.isArray(ever.body) && ever.body.length === 0;
+
     const rawKey = generateApiKey();
     const row = buildConsumerKeyRow({ keyHash: await sha256Hex(rawKey), label: lbl.value, user, rawKey });
     const ins = await db.insert("api_keys", row);
     if (!ins.ok) return err(ins.body?.message || "Key creation failed", ins.status);
+    onEvent("created", { via: "developer", id: ins.body?.id, label: lbl.value });
+    if (firstKey) onEvent("new_user", { id: ins.body?.id, label: lbl.value, userRef: user.id });
 
     return success(publicKeyView({ ...ins.body, key_prefix: row.key_prefix }), {
       message: "API key created. Copy it now, it will not be shown again",
@@ -9740,6 +9751,7 @@ async function handleDeveloperKeys(request, db, env, idParam) {
     if (!Array.isArray(found.body) || !found.body.length) return notFound("API key");
     const upd = await db.update("api_keys", idParam, { revoked_at: new Date().toISOString() }, "PATCH");
     if (!upd.ok) return err(upd.body?.message || "Revoke failed", upd.status);
+    onEvent("revoked", { via: "developer", id: Number(idParam) });
     return success({ id: Number(idParam) }, { message: `API key ${idParam} revoked` });
   }
 
@@ -9754,6 +9766,10 @@ async function handleDeveloperKeys(request, db, env, idParam) {
  * applies to the route.
  */
 async function dispatch(request, url, db, env, resource, param, ctx, action, admin) {
+  // Telegram key notifications run in ctx.waitUntil after the database write succeeded; they never touch the response.
+  const keyEvent = (kind, info) => {
+    try { ctx.waitUntil(notifyKeyEvent(env, kind, info)); } catch (_) { /* notifications must never break a response */ }
+  };
   switch (resource) {
     case "fhir": {
       if (param === "metadata") {
@@ -9811,7 +9827,7 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
 
     case "admin": {
       if (param === "keys") {
-        return await handleAdminKeys(request, db, action || null);
+        return await handleAdminKeys(request, db, action || null, keyEvent);
       }
       if (param === "overview") {
         return await handleAdminOverview(request, db, env, { success, err });
@@ -9832,7 +9848,7 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
     }
 
     case "developer": {
-      if (param === "keys") return await handleDeveloperKeys(request, db, env, action || null);
+      if (param === "keys") return await handleDeveloperKeys(request, db, env, action || null, keyEvent);
       return notFound();
     }
 
