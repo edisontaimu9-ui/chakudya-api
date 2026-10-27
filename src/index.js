@@ -9232,6 +9232,9 @@ async function handlePackaged(request, url, db, id, isSubmit) {
     const filters = {};
     if (barcode) filters["barcode"] = `eq.${barcode}`;
     if (search) filters["product_name"] = `ilike.*${escapeLikePattern(search)}*`;
+    // Optional review-status filter (e.g. ?status=approved). Anything else is ignored.
+    const statusParam = (url.searchParams.get("status") || "").toLowerCase();
+    if (["approved", "pending", "rejected"].includes(statusParam)) filters["status"] = `eq.${statusParam}`;
 
     return await paginatedList(db, "packaged_foods", url, { filters });
   }
