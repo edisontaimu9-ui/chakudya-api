@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.69.0
+ * Version: 1.70.0
+ * v1.70.0 changes: Telegram notifications (src/notify.js, src/foodNotify.js). Health flips and the packaged review flow (food submitted via /packaged/submit or /packaged/scan, approved, rejected)
+ *   post to the bot behind ALERT_WEBHOOK_URL (or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID). Times are CAT, duplicates are skipped through RATE_LIMIT_KV, sensitive data is scrubbed. No SQL, no new routes.
  * v1.69.0 changes: carbohydrate counting and mealtime insulin dose calculators (src/carbCounting.js), moved from the MCP server's six carb counting tools, reference data stored (clinical_reference_values, condition 'carb_counting', sql/042, seed scripts/carb_counting_reference_seed.json).
  *   POST /carb-counting/carbohydrate-content (label carbs per portion, or portion weight for a carb target), /insulin-dose (ICR carb dose plus optional correction); GET /carb-counting/foods[?list=], /handy-measures, /insulin-types[?category=], /dose-adjustment[?section=], /reference[?section=]. Any API key. Separate from /diabetes. A glucose below target no longer gives a negative correction (floored at 0).
  * v1.68.0 changes: energy and stress factor calculators (src/stressFactors.js), moved from the MCP server's Harris-Benedict, stress factor and fever tools, reference data stored (clinical_reference_values, condition 'stress_factors', sql/041, seed scripts/stress_factor_reference_seed.json).
@@ -741,6 +743,7 @@ import { handleSurveillance } from "./surveillance.js";
 import { parseAssessmentRequest, buildEnergyTarget, assessDiet, normalizeIntake, sumResolved, coverageOf, dietaryAssessmentReference, foodsColumnFor, EXTRA_FOOD_FIELDS } from "./dietaryAssessment.js";
 import { trackedFetch, recordUpstreamFailure, isFatSecretError, flushUpstreamFailures } from "./upstreamFailures.js";
 import { handleAdminHealthHistory, runHealthProbe, HEALTH_CRON } from "./healthMonitor.js";
+import { notifyFoodEvent } from "./foodNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
 import { enrichBmiPercentile, enrichActivityLog, lookupActivityLogEnergy } from "./energyLookup.js";
 import { computePaediatricEnergy, computePaediatricProtein, computePaediatricFluid, computePretermRequirements, computeGrowthVelocity, computeCatchUp, computeEnteralFeeds, computePaediatricPlan, idealWeightLookupFor, paediatricReferenceCatalog } from "./paediatric.js";
@@ -831,7 +834,7 @@ const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFe
 const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.69.0";
+const CNR_VERSION = "1.70.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -10299,21 +10302,28 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
     }
 
     case "packaged": {
+      // Telegram notifications run after the response is built, in ctx.waitUntil, and read a clone of it.
+      const tellTelegram = (kind, resp, info) => {
+        try { ctx.waitUntil(notifyFoodEvent(env, kind, resp, info)); } catch (_) { /* notifications must never break a response */ }
+        return resp;
+      };
       if (param === "scan") {
-        return await handlePackagedScan(request, env, db);
+        const resp = await handlePackagedScan(request, env, db);
+        return request.method === "POST" ? tellTelegram("submitted", resp, { via: "scan" }) : resp;
       }
       if (param === "pending") {
         return await handlePackagedPending(request, url, db);
       }
       if (action === "approve") {
-        return await handlePackagedApprove(request, db, param, admin);
+        return tellTelegram("approved", await handlePackagedApprove(request, db, param, admin), { id: param });
       }
       if (action === "reject") {
-        return await handlePackagedReject(request, db, param, admin);
+        return tellTelegram("rejected", await handlePackagedReject(request, db, param, admin), { id: param });
       }
       const isSubmit = param === "submit";
       const id = isSubmit ? null : param || null;
-      return await handlePackaged(request, url, db, id, isSubmit);
+      const resp = await handlePackaged(request, url, db, id, isSubmit);
+      return isSubmit && request.method === "POST" ? tellTelegram("submitted", resp, { via: "submit" }) : resp;
     }
 
     case "rag": {
