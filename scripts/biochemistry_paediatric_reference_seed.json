@@ -1,0 +1,2744 @@
+[
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "meta",
+  "item_key": "disclaimer",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Disclaimer",
+   "text": "Paediatric reference ranges from the AAFP Pediatric Self-Assessment Program (PedSAP) table 'Reference values for common laboratory tests', which compiles commonly accepted ranges from the Harriet Lane Handbook 21st ed. (2018), the Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. (2014) and other references. Values are in CONVENTIONAL units (mg/dL, mEq/L), unlike the SI units in the adult set. Patient-specific goals may differ by age, sex, clinical condition and laboratory method; use the range on the patient's own lab report where one exists. Age bounds in days are approximate (month = 30 d, year = 365 d); the age_label is the governing text. Some cells in the source haematology table are merged across rows, so only values printed on a row are stored for that row. Reference/educational use only."
+  },
+  "unit": null,
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 1
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "sodium_all",
+  "band_min": 130,
+  "band_max": 147,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Sodium",
+   "age_label": "All ages"
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 2
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "potassium_newborn",
+  "band_min": 3.7,
+  "band_max": 7.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Potassium",
+   "age_label": "Newborn",
+   "age_min_days": 0,
+   "age_max_days": 28
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 3
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "potassium_1_3mo",
+  "band_min": 4.0,
+  "band_max": 6.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Potassium",
+   "age_label": "1 to <3 months",
+   "age_min_days": 30,
+   "age_max_days": 90
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 4
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "potassium_3mo_1y",
+  "band_min": 3.4,
+  "band_max": 5.6,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Potassium",
+   "age_label": "3 months to 1 year",
+   "age_min_days": 90,
+   "age_max_days": 365
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 5
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "potassium_1_16y",
+  "band_min": 3.5,
+  "band_max": 5.1,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Potassium",
+   "age_label": "1 to 16 years",
+   "age_min_days": 365,
+   "age_max_days": 5840
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 6
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "chloride_all",
+  "band_min": 95,
+  "band_max": 108,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Chloride",
+   "age_label": "All ages"
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 7
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "co2_venous_all",
+  "band_min": 20,
+  "band_max": 30,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Carbon dioxide (venous)",
+   "age_label": "All ages"
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 8
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "bun_all",
+  "band_min": 2,
+  "band_max": 20,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Blood urea nitrogen (BUN)",
+   "age_label": "All ages"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 9
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_cord",
+  "band_min": 0.6,
+  "band_max": 1.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine, serum",
+   "age_label": "Cord blood",
+   "population": "cord blood"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 10
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_newborn",
+  "band_min": 0.3,
+  "band_max": 1.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine, serum",
+   "age_label": "Newborn",
+   "age_min_days": 0,
+   "age_max_days": 28
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 11
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_child",
+  "band_min": 0.3,
+  "band_max": 0.7,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine, serum",
+   "age_label": "Child",
+   "population": "child"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 12
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_adolescent",
+  "band_min": 0.5,
+  "band_max": 1.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine, serum",
+   "age_label": "Adolescent",
+   "population": "adolescent"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 13
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_adult_male",
+  "band_min": 0.9,
+  "band_max": 1.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine, serum",
+   "age_label": "Adult",
+   "sex": "male",
+   "population": "adult"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 14
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_adult_female",
+  "band_min": 0.6,
+  "band_max": 1.1,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine, serum",
+   "age_label": "Adult",
+   "sex": "female",
+   "population": "adult"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 15
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_clearance_all",
+  "band_min": 90,
+  "band_max": 140,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine clearance",
+   "age_label": "All ages"
+  },
+  "unit": "mL/min/1.73 m²",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 16
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "uric_acid_newborn_14y",
+  "band_min": 1,
+  "band_max": 7,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Uric acid, serum",
+   "age_label": "Newborn to 14 years",
+   "age_min_days": 0,
+   "age_max_days": 5110
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 17
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "renal_electrolytes",
+  "item_key": "osmolality_all",
+  "band_min": 266,
+  "band_max": 295,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Osmolality, serum",
+   "age_label": "All ages"
+  },
+  "unit": "mOsm/kg",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 18
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_ionized_cord",
+  "band_min": 5,
+  "band_max": 6,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, ionized",
+   "age_label": "Cord blood",
+   "population": "cord blood"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 19
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_ionized_3_24h",
+  "band_min": 4.3,
+  "band_max": 5.1,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, ionized",
+   "age_label": "Newborn 3-24 hours",
+   "age_min_days": 0.125,
+   "age_max_days": 1.0
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 20
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_ionized_24_38h",
+  "band_min": 4.0,
+  "band_max": 4.7,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, ionized",
+   "age_label": "Newborn 24-38 hours",
+   "age_min_days": 1.0,
+   "age_max_days": 1.583
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 21
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_ionized_2d_plus",
+  "band_min": 4.8,
+  "band_max": 4.92,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, ionized",
+   "age_label": "2 days and older",
+   "age_min_days": 2
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 22
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_total_cord",
+  "band_min": 9.5,
+  "band_max": 11.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, total serum",
+   "age_label": "Cord blood",
+   "population": "cord blood"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 23
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_total_3_24h",
+  "band_min": 9,
+  "band_max": 10.6,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, total serum",
+   "age_label": "Newborn 3-24 hours",
+   "age_min_days": 0.125,
+   "age_max_days": 1.0
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 24
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_total_24_48h",
+  "band_min": 7,
+  "band_max": 12,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, total serum",
+   "age_label": "Newborn 24-48 hours",
+   "age_min_days": 1.0,
+   "age_max_days": 2.0
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 25
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_total_4_7d",
+  "band_min": 6.7,
+  "band_max": 10.9,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, total serum",
+   "age_label": "4-7 days",
+   "age_min_days": 4,
+   "age_max_days": 7
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 26
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_total_child",
+  "band_min": 8.8,
+  "band_max": 10.8,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, total serum",
+   "age_label": "Child",
+   "population": "child"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 27
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "calcium_total_adolescent_adult",
+  "band_min": 8.4,
+  "band_max": 10.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium, total serum",
+   "age_label": "Adolescent to adult",
+   "population": "adolescent-adult"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 28
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "magnesium_all",
+  "band_min": 1.5,
+  "band_max": 2.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Magnesium",
+   "age_label": "All ages"
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 29
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "phosphorus_0_5d",
+  "band_min": 4.5,
+  "band_max": 9,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Phosphorus (inorganic)",
+   "age_label": "Newborn 0-5 days",
+   "age_min_days": 0,
+   "age_max_days": 5
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 30
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "phosphorus_1_3y",
+  "band_min": 3.8,
+  "band_max": 6.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Phosphorus (inorganic)",
+   "age_label": "1-3 years",
+   "age_min_days": 365,
+   "age_max_days": 1095
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 31
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "phosphorus_4_11y",
+  "band_min": 3.2,
+  "band_max": 5.8,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Phosphorus (inorganic)",
+   "age_label": "4-11 years",
+   "age_min_days": 1460,
+   "age_max_days": 4015
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 32
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "phosphorus_12_15y",
+  "band_min": 2.9,
+  "band_max": 5.4,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Phosphorus (inorganic)",
+   "age_label": "12-15 years",
+   "age_min_days": 4380,
+   "age_max_days": 5475
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 33
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "minerals",
+  "item_key": "phosphorus_16_19y",
+  "band_min": 2.4,
+  "band_max": 4.7,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Phosphorus (inorganic)",
+   "age_label": "16-19 years",
+   "age_min_days": 5840,
+   "age_max_days": 6935
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 34
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "albumin_premature_1d",
+  "band_min": 1.8,
+  "band_max": 3.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin",
+   "age_label": "Premature, 1 day",
+   "age_min_days": 0,
+   "age_max_days": 1,
+   "population": "premature"
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 35
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "albumin_fullterm_lt6d",
+  "band_min": 2.5,
+  "band_max": 3.9,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin",
+   "age_label": "Full-term, <6 days",
+   "age_min_days": 0,
+   "age_max_days": 6,
+   "population": "full-term"
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 36
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "albumin_8d_1y",
+  "band_min": 1.9,
+  "band_max": 4.9,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin",
+   "age_label": "8 days to 1 year",
+   "age_min_days": 8,
+   "age_max_days": 365
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 37
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "albumin_1_3y",
+  "band_min": 3.4,
+  "band_max": 5.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin",
+   "age_label": "1-3 years",
+   "age_min_days": 365,
+   "age_max_days": 1095
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 38
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "albumin_4_19y",
+  "band_min": 3.5,
+  "band_max": 5.6,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin",
+   "age_label": "4-19 years",
+   "age_min_days": 1460,
+   "age_max_days": 6935
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 39
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "prealbumin_gt1mo",
+  "band_min": 8,
+  "band_max": 42,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Prealbumin",
+   "age_label": "Older than 1 month",
+   "age_min_days": 30
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 40
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ammonia_newborn_child",
+  "band_min": 29,
+  "band_max": 150,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ammonia",
+   "age_label": "Newborn to child",
+   "population": "newborn-child"
+  },
+  "unit": "mcg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 41
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ammonia_adult",
+  "band_min": 15,
+  "band_max": 60,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ammonia",
+   "age_label": "Adult",
+   "population": "adult"
+  },
+  "unit": "mcg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 42
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alt_le7d",
+  "band_min": 6,
+  "band_max": 40,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alanine aminotransferase (ALT)",
+   "age_label": "7 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 7
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 43
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alt_8_30d_male",
+  "band_min": 10,
+  "band_max": 40,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alanine aminotransferase (ALT)",
+   "age_label": "8-30 days",
+   "age_min_days": 8,
+   "age_max_days": 30,
+   "sex": "male"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 44
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alt_8_30d_female",
+  "band_min": 8,
+  "band_max": 32,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alanine aminotransferase (ALT)",
+   "age_label": "8-30 days",
+   "age_min_days": 8,
+   "age_max_days": 30,
+   "sex": "female"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 45
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alt_1_12mo",
+  "band_min": 12,
+  "band_max": 45,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alanine aminotransferase (ALT)",
+   "age_label": "1-12 months",
+   "age_min_days": 30,
+   "age_max_days": 360
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 46
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alt_1_19y",
+  "band_min": 5,
+  "band_max": 55,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alanine aminotransferase (ALT)",
+   "age_label": "1-19 years",
+   "age_min_days": 365,
+   "age_max_days": 6935
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 47
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_le7d_male",
+  "band_min": 30,
+  "band_max": 150,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "Newborn, 7 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 7,
+   "sex": "male"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 48
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_le7d_female",
+  "band_min": 24,
+  "band_max": 150,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "Newborn, 7 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 7,
+   "sex": "female"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 49
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_8d_lt12mo",
+  "band_min": 9,
+  "band_max": 80,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "8 days to <12 months",
+   "age_min_days": 8,
+   "age_max_days": 360
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 50
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_1_3y",
+  "band_min": 20,
+  "band_max": 60,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "1-3 years",
+   "age_min_days": 365,
+   "age_max_days": 1095
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 51
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_3_9y",
+  "band_min": 15,
+  "band_max": 50,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "3-9 years",
+   "age_min_days": 1095,
+   "age_max_days": 3285
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source ages overlap at 3 years (1-3 and 3-9)",
+  "sort_order": 52
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_10_15y",
+  "band_min": 10,
+  "band_max": 40,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "10-15 years",
+   "age_min_days": 3650,
+   "age_max_days": 5475
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 53
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_16_19y_male",
+  "band_min": 15,
+  "band_max": 45,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "16-19 years",
+   "age_min_days": 5840,
+   "age_max_days": 6935,
+   "sex": "male"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 54
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ast_16_19y_female",
+  "band_min": 5,
+  "band_max": 30,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "age_label": "16-19 years",
+   "age_min_days": 5840,
+   "age_max_days": 6935,
+   "sex": "female"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 55
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_1_12mo",
+  "band_min": 150,
+  "band_max": 420,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "1-12 months",
+   "age_min_days": 30,
+   "age_max_days": 360
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 56
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_1_9y",
+  "band_min": 100,
+  "band_max": 420,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "1-9 years",
+   "age_min_days": 365,
+   "age_max_days": 3285
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 57
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_10_11y",
+  "band_min": 140,
+  "band_max": 560,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "10-11 years",
+   "age_min_days": 3650,
+   "age_max_days": 4015
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 58
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_12_13y_male",
+  "band_min": 100,
+  "band_max": 495,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "12-13 years",
+   "age_min_days": 4380,
+   "age_max_days": 4745,
+   "sex": "male"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 59
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_12_13y_female",
+  "band_min": 100,
+  "band_max": 420,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "12-13 years",
+   "age_min_days": 4380,
+   "age_max_days": 4745,
+   "sex": "female"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 60
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_14_15y_male",
+  "band_min": 100,
+  "band_max": 525,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "14-15 years",
+   "age_min_days": 5110,
+   "age_max_days": 5475,
+   "sex": "male"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 61
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_14_15y_female",
+  "band_min": 70,
+  "band_max": 320,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "14-15 years",
+   "age_min_days": 5110,
+   "age_max_days": 5475,
+   "sex": "female"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 62
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_16_19y_male",
+  "band_min": 65,
+  "band_max": 260,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "16-19 years",
+   "age_min_days": 5840,
+   "age_max_days": 6935,
+   "sex": "male"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 63
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "alp_16_19y_female",
+  "band_min": 50,
+  "band_max": 320,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "age_label": "16-19 years",
+   "age_min_days": 5840,
+   "age_max_days": 6935,
+   "sex": "female"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 64
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ggt_newborn_lt2mo",
+  "band_min": 12,
+  "band_max": 147,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Gamma-glutamyl transpeptidase (GGT)",
+   "age_label": "Newborn to <2 months",
+   "age_min_days": 0,
+   "age_max_days": 60
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 65
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ggt_2_lt4mo",
+  "band_min": 8,
+  "band_max": 90,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Gamma-glutamyl transpeptidase (GGT)",
+   "age_label": "2 to <4 months",
+   "age_min_days": 60,
+   "age_max_days": 120
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 66
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ggt_4mo_19y",
+  "band_min": 5,
+  "band_max": 32,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Gamma-glutamyl transpeptidase (GGT)",
+   "age_label": "4 months to 19 years",
+   "age_min_days": 120,
+   "age_max_days": 6935
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 67
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ggt_adult",
+  "band_min": 7,
+  "band_max": 49,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Gamma-glutamyl transpeptidase (GGT)",
+   "age_label": "Adult",
+   "population": "adult"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 68
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_direct_newborn",
+  "band_min": null,
+  "band_max": 0.6,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Bilirubin, direct",
+   "age_label": "Newborn",
+   "age_min_days": 0,
+   "age_max_days": 28
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 69
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_direct_gte1mo",
+  "band_min": null,
+  "band_max": 0.2,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Bilirubin, direct",
+   "age_label": "1 month and older",
+   "age_min_days": 30
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 70
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_total_cord",
+  "band_min": null,
+  "band_max": 2,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Bilirubin, total",
+   "age_label": "Cord blood",
+   "population": "cord blood"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 71
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_total_premature_lt6d",
+  "band_min": null,
+  "band_max": 16,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Bilirubin, total",
+   "age_label": "Premature, <6 days",
+   "age_min_days": 0,
+   "age_max_days": 6,
+   "population": "premature"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 72
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_total_fullterm_lt6d",
+  "band_min": null,
+  "band_max": 12,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Bilirubin, total",
+   "age_label": "Full-term, <6 days",
+   "age_min_days": 0,
+   "age_max_days": 6,
+   "population": "full-term"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 73
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_total_1_lt12mo",
+  "band_min": null,
+  "band_max": 2,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Bilirubin, total",
+   "age_label": "1 month to <12 months",
+   "age_min_days": 30,
+   "age_max_days": 360
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 74
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_total_1_19y",
+  "band_min": null,
+  "band_max": 1.5,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Bilirubin, total",
+   "age_label": "1-19 years",
+   "age_min_days": 365,
+   "age_max_days": 6935
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 75
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ldh_newborn",
+  "band_min": 180,
+  "band_max": 2000,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lactate dehydrogenase (LDH)",
+   "age_label": "Newborn",
+   "age_min_days": 0,
+   "age_max_days": 28
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 76
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ldh_1mo_lt1y",
+  "band_min": 170,
+  "band_max": 580,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lactate dehydrogenase (LDH)",
+   "age_label": "1 month to <1 year",
+   "age_min_days": 30,
+   "age_max_days": 365
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 77
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ldh_1_9y",
+  "band_min": 110,
+  "band_max": 500,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lactate dehydrogenase (LDH)",
+   "age_label": "1-9 years",
+   "age_min_days": 365,
+   "age_max_days": 3285
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 78
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ldh_10_19y",
+  "band_min": 100,
+  "band_max": 330,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lactate dehydrogenase (LDH)",
+   "age_label": "10-19 years",
+   "age_min_days": 3650,
+   "age_max_days": 6935
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 79
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ck_cord",
+  "band_min": 70,
+  "band_max": 380,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatine kinase (CK)",
+   "age_label": "Cord blood",
+   "population": "cord blood"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 80
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ck_5_8h",
+  "band_min": 214,
+  "band_max": 1175,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatine kinase (CK)",
+   "age_label": "Newborn 5-8 hours",
+   "age_min_days": 0.208,
+   "age_max_days": 0.333
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 81
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ck_24_33h",
+  "band_min": 130,
+  "band_max": 1200,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatine kinase (CK)",
+   "age_label": "Newborn 24-33 hours",
+   "age_min_days": 1.0,
+   "age_max_days": 1.375
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 82
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ck_72_100h",
+  "band_min": 87,
+  "band_max": 1578,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatine kinase (CK)",
+   "age_label": "Newborn 72-100 hours",
+   "age_min_days": 3.0,
+   "age_max_days": 4.167
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 83
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "liver_protein",
+  "item_key": "ck_adult",
+  "band_min": 5,
+  "band_max": 200,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatine kinase (CK)",
+   "age_label": "Adult",
+   "population": "adult"
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 84
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "pancreas",
+  "item_key": "amylase_1_19y",
+  "band_min": 30,
+  "band_max": 100,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Amylase",
+   "age_label": "1-19 years",
+   "age_min_days": 365,
+   "age_max_days": 6935
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 85
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "pancreas",
+  "item_key": "lipase_1_18y",
+  "band_min": 3,
+  "band_max": 216,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lipase",
+   "age_label": "1-18 years",
+   "age_min_days": 365,
+   "age_max_days": 6570
+  },
+  "unit": "units/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 86
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "inflammation",
+  "item_key": "crp_all",
+  "band_min": null,
+  "band_max": 0.8,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "C-reactive protein (CRP)",
+   "age_label": "All ages"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "mg/dL; the adult set uses mg/l (0.8 mg/dL = 8 mg/l)",
+  "sort_order": 87
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "glucose",
+  "item_key": "glucose_cord",
+  "band_min": 45,
+  "band_max": 96,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Glucose, serum",
+   "age_label": "Cord blood",
+   "population": "cord blood"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 88
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "glucose",
+  "item_key": "glucose_premature",
+  "band_min": 20,
+  "band_max": 60,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Glucose, serum",
+   "age_label": "Premature",
+   "population": "premature"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 89
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "glucose",
+  "item_key": "glucose_newborn_1d",
+  "band_min": 40,
+  "band_max": 60,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Glucose, serum",
+   "age_label": "Newborn, 1 day",
+   "age_min_days": 0,
+   "age_max_days": 1
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 90
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "glucose",
+  "item_key": "glucose_newborn_gt1d",
+  "band_min": 50,
+  "band_max": 90,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Glucose, serum",
+   "age_label": "Newborn, older than 1 day",
+   "age_min_days": 1,
+   "age_max_days": 28
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 91
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "glucose",
+  "item_key": "glucose_child",
+  "band_min": 60,
+  "band_max": 100,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Glucose, serum",
+   "age_label": "Child",
+   "population": "child"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 92
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "glucose",
+  "item_key": "glucose_adult",
+  "band_min": 70,
+  "band_max": 105,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Glucose, serum",
+   "age_label": "Adult",
+   "population": "adult"
+  },
+  "unit": "mg/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 93
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "glucose",
+  "item_key": "hba1c_all",
+  "band_min": 4,
+  "band_max": 6,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Hemoglobin A1C",
+   "age_label": "All ages"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 94
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "iron",
+  "item_key": "transferrin_saturation_all",
+  "band_min": 10,
+  "band_max": 50,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Transferrin saturation",
+   "age_label": "All ages"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 95
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hb_le30d",
+  "band_min": 15,
+  "band_max": 24,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 96
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hct_le30d",
+  "band_min": 44,
+  "band_max": 70,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 97
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "rbc_le30d",
+  "band_min": 4,
+  "band_max": 5.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Red cell count",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "10^6 cells/mm³",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 98
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mcv_le30d",
+  "band_min": 99,
+  "band_max": 115,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "fL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 99
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mch_le30d",
+  "band_min": 33,
+  "band_max": 39,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "pg/cell",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 100
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mchc_le30d",
+  "band_min": 30,
+  "band_max": 36,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCHC",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 101
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "plt_le30d",
+  "band_min": 84,
+  "band_max": 478,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Platelets",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "cells/mm³",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "84-478 applies to ages 0-7 days; after 7 days the source says similar to the range for all ages. Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 102
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "wbc_le30d",
+  "band_min": 9.1,
+  "band_max": 34,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "White cell count",
+   "age_label": "30 days or younger",
+   "age_min_days": 0,
+   "age_max_days": 30
+  },
+  "unit": "10^3 cells/mm³",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 103
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hb_1_23mo",
+  "band_min": 10.5,
+  "band_max": 14,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin",
+   "age_label": "1-23 months",
+   "age_min_days": 30,
+   "age_max_days": 690
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 104
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hct_1_23mo",
+  "band_min": 32,
+  "band_max": 42,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit",
+   "age_label": "1-23 months",
+   "age_min_days": 30,
+   "age_max_days": 690
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 105
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mcv_1_23mo",
+  "band_min": 72,
+  "band_max": 88,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "age_label": "1-23 months",
+   "age_min_days": 30,
+   "age_max_days": 690
+  },
+  "unit": "fL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 106
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mch_1_23mo",
+  "band_min": 24,
+  "band_max": 30,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "age_label": "1-23 months",
+   "age_min_days": 30,
+   "age_max_days": 690
+  },
+  "unit": "pg/cell",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 107
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "plt_1_23mo",
+  "band_min": 150,
+  "band_max": 450,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Platelets",
+   "age_label": "1-23 months",
+   "age_min_days": 30,
+   "age_max_days": 690
+  },
+  "unit": "cells/mm³",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 108
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "wbc_1_23mo",
+  "band_min": 6,
+  "band_max": 17,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "White cell count",
+   "age_label": "1-23 months",
+   "age_min_days": 30,
+   "age_max_days": 690
+  },
+  "unit": "10^3 cells/mm³",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 109
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hb_2_9y",
+  "band_min": 11.5,
+  "band_max": 14.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin",
+   "age_label": "2-9 years",
+   "age_min_days": 730,
+   "age_max_days": 3285
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 110
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hct_2_9y",
+  "band_min": 33,
+  "band_max": 43,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit",
+   "age_label": "2-9 years",
+   "age_min_days": 730,
+   "age_max_days": 3285
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 111
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mcv_2_9y",
+  "band_min": 76,
+  "band_max": 90,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "age_label": "2-9 years",
+   "age_min_days": 730,
+   "age_max_days": 3285
+  },
+  "unit": "fL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 112
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mch_2_9y",
+  "band_min": 25,
+  "band_max": 31,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "age_label": "2-9 years",
+   "age_min_days": 730,
+   "age_max_days": 3285
+  },
+  "unit": "pg/cell",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 113
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "wbc_2_9y",
+  "band_min": 4,
+  "band_max": 15.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "White cell count",
+   "age_label": "2-9 years",
+   "age_min_days": 730,
+   "age_max_days": 3285
+  },
+  "unit": "10^3 cells/mm³",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 114
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hb_10_17y_male",
+  "band_min": 12.5,
+  "band_max": 16.1,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "male"
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 115
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hct_10_17y_male",
+  "band_min": 36,
+  "band_max": 47,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "male"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 116
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mcv_10_17y_male",
+  "band_min": 78,
+  "band_max": 95,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "male"
+  },
+  "unit": "fL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 117
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mch_10_17y_male",
+  "band_min": 26,
+  "band_max": 32,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "male"
+  },
+  "unit": "pg/cell",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 118
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "wbc_10_17y_male",
+  "band_min": 4,
+  "band_max": 13.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "White cell count",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "male"
+  },
+  "unit": "10^3 cells/mm³",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 119
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hb_10_17y_female",
+  "band_min": 12,
+  "band_max": 15,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "female"
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 120
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hct_10_17y_female",
+  "band_min": 35,
+  "band_max": 45,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "female"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 121
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mcv_10_17y_female",
+  "band_min": 78,
+  "band_max": 95,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "female"
+  },
+  "unit": "fL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 122
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mch_10_17y_female",
+  "band_min": 26,
+  "band_max": 32,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "age_label": "10-17 years",
+   "age_min_days": 3650,
+   "age_max_days": 6205,
+   "sex": "female"
+  },
+  "unit": "pg/cell",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 123
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hb_gte18y_male",
+  "band_min": 13.5,
+  "band_max": 18,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "male"
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 124
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hct_gte18y_male",
+  "band_min": 42,
+  "band_max": 52,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "male"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 125
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mcv_gte18y_male",
+  "band_min": 78,
+  "band_max": 100,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "male"
+  },
+  "unit": "fL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 126
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mch_gte18y_male",
+  "band_min": 27,
+  "band_max": 31,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "male"
+  },
+  "unit": "pg/cell",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 127
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hb_gte18y_female",
+  "band_min": 12.5,
+  "band_max": 16,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "female"
+  },
+  "unit": "g/dL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 128
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "hct_gte18y_female",
+  "band_min": 37,
+  "band_max": 47,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "female"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 129
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mcv_gte18y_female",
+  "band_min": 78,
+  "band_max": 100,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "female"
+  },
+  "unit": "fL",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 130
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "haematology",
+  "item_key": "mch_gte18y_female",
+  "band_min": 27,
+  "band_max": 31,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "age_label": "18 years and older",
+   "age_min_days": 6570,
+   "sex": "female"
+  },
+  "unit": "pg/cell",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": "Source table has merged cells; only values printed on this row are stored",
+  "sort_order": 131
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "ph_arterial",
+  "band_min": 7.35,
+  "band_max": 7.45,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "pH, arterial",
+   "age_label": "All ages",
+   "text": "arterial sample"
+  },
+  "unit": null,
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 132
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "ph_capillary",
+  "band_min": 7.35,
+  "band_max": 7.45,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "pH, capillary",
+   "age_label": "All ages",
+   "text": "capillary sample"
+  },
+  "unit": null,
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 133
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "ph_venous",
+  "band_min": 7.32,
+  "band_max": 7.42,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "pH, venous",
+   "age_label": "All ages",
+   "text": "venous sample"
+  },
+  "unit": null,
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 134
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "pco2_arterial",
+  "band_min": 32,
+  "band_max": 48,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "PCO2, arterial",
+   "age_label": "All ages",
+   "text": "arterial sample"
+  },
+  "unit": "mm Hg",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 135
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "pco2_capillary",
+  "band_min": 35,
+  "band_max": 45,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "PCO2, capillary",
+   "age_label": "All ages",
+   "text": "capillary sample"
+  },
+  "unit": "mm Hg",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 136
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "pco2_venous",
+  "band_min": 38,
+  "band_max": 52,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "PCO2, venous",
+   "age_label": "All ages",
+   "text": "venous sample"
+  },
+  "unit": "mm Hg",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 137
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "po2_arterial",
+  "band_min": 70,
+  "band_max": 108,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "PO2, arterial",
+   "age_label": "All ages",
+   "text": "arterial sample"
+  },
+  "unit": "mm Hg",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 138
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "po2_capillary",
+  "band_min": 60,
+  "band_max": 80,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "PO2, capillary",
+   "age_label": "All ages",
+   "text": "capillary sample"
+  },
+  "unit": "mm Hg",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 139
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "po2_venous",
+  "band_min": 24,
+  "band_max": 48,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "PO2, venous",
+   "age_label": "All ages",
+   "text": "venous sample"
+  },
+  "unit": "mm Hg",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 140
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "sao2_arterial",
+  "band_min": 90,
+  "band_max": 95,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Oxygen saturation (SaO2), arterial",
+   "age_label": "All ages",
+   "text": "arterial sample"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 141
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "sao2_capillary",
+  "band_min": 90,
+  "band_max": 95,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Oxygen saturation (SaO2), capillary",
+   "age_label": "All ages",
+   "text": "capillary sample"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 142
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "sao2_venous",
+  "band_min": 40,
+  "band_max": 70,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Oxygen saturation (SaO2), venous",
+   "age_label": "All ages",
+   "text": "venous sample"
+  },
+  "unit": "%",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 143
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "hco3_arterial",
+  "band_min": 19,
+  "band_max": 28,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum bicarbonate (HCO3), arterial",
+   "age_label": "All ages",
+   "text": "arterial sample"
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 144
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "hco3_capillary",
+  "band_min": 19,
+  "band_max": 25,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum bicarbonate (HCO3), capillary",
+   "age_label": "All ages",
+   "text": "capillary sample"
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 145
+ },
+ {
+  "condition": "biochemistry_paediatric",
+  "topic": "blood_gases",
+  "item_key": "hco3_venous",
+  "band_min": 19,
+  "band_max": 25,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum bicarbonate (HCO3), venous",
+   "age_label": "All ages",
+   "text": "venous sample"
+  },
+  "unit": "mEq/L",
+  "source": "Compiled paediatric reference ranges (Harriet Lane Handbook 21st ed. 2018; Lexicomp Pediatric & Neonatal Dosage Handbook 21st ed. 2014; others)",
+  "notes": null,
+  "sort_order": 146
+ }
+]
