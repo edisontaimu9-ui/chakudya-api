@@ -1,0 +1,2363 @@
+[
+ {
+  "condition": "biochemistry_adult",
+  "topic": "meta",
+  "item_key": "disclaimer",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Disclaimer",
+   "text": "Adult reference ranges and interpretation notes extracted from the Ampath (South Africa) Desk Reference, 2nd edition, 2016. Ranges are method- and laboratory-specific: always use the range printed on the patient's own lab report where one exists. Reference/educational use only; not a substitute for clinical judgement. Paediatric ranges are not included."
+  },
+  "unit": null,
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.front matter",
+  "notes": null,
+  "sort_order": 1
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "sodium",
+  "band_min": 136,
+  "band_max": 145,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Sodium",
+   "raised_in": "diabetes insipidus; dehydration",
+   "lowered_in": "diuretics/ACE inhibitors; vomiting; diarrhoea; heart failure; SIADH; Addison's disease; falsely low with high protein or triglycerides"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.1",
+  "notes": null,
+  "sort_order": 2
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "potassium",
+  "band_min": 3.5,
+  "band_max": 5.1,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Potassium",
+   "raised_in": "renal failure; ACEi/ARBs/K-sparing diuretics; acidosis; untreated DKA; haemolysed sample",
+   "lowered_in": "vomiting; diarrhoea; diuretics; laxatives"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.1",
+  "notes": null,
+  "sort_order": 3
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "chloride",
+  "band_min": 98,
+  "band_max": 107,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Chloride",
+   "raised_in": "diarrhoea; dehydration",
+   "lowered_in": "diuretics; vomiting"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.1",
+  "notes": null,
+  "sort_order": 4
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "bicarbonate",
+  "band_min": 22,
+  "band_max": 29,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Bicarbonate",
+   "raised_in": "potassium depletion; vomiting; diuretics",
+   "lowered_in": "renal failure; DKA; diarrhoea; renal tubular acidosis; lactic acidosis"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.1",
+  "notes": null,
+  "sort_order": 5
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "urea",
+  "band_min": 1.7,
+  "band_max": 8.3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Urea",
+   "raised_in": "renal failure; dehydration; GI bleeding; shock",
+   "lowered_in": "hepatic failure; pregnancy; cachexia"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.1",
+  "notes": null,
+  "sort_order": 6
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_male",
+  "band_min": 64,
+  "band_max": 104,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine",
+   "sex": "male",
+   "raised_in": "renal failure; acromegaly; recent meat meal; hyperthyroidism",
+   "lowered_in": "chronic muscle wasting; immobilisation; pregnancy"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.1",
+  "notes": null,
+  "sort_order": 7
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_female",
+  "band_min": 49,
+  "band_max": 90,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine",
+   "sex": "female",
+   "raised_in": "renal failure; acromegaly; recent meat meal; hyperthyroidism",
+   "lowered_in": "chronic muscle wasting; immobilisation; pregnancy"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.1",
+  "notes": null,
+  "sort_order": 8
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "urate_male",
+  "band_min": 0.21,
+  "band_max": 0.43,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Urate",
+   "sex": "male",
+   "raised_in": "gout; renal failure; insulin resistance; alcoholism; malignancy; diuretics/salicylates",
+   "lowered_in": "SIADH; pregnancy"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.2",
+  "notes": null,
+  "sort_order": 9
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "urate_female",
+  "band_min": 0.16,
+  "band_max": 0.36,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Urate",
+   "sex": "female",
+   "raised_in": "gout; renal failure; insulin resistance; alcoholism; malignancy; diuretics/salicylates",
+   "lowered_in": "SIADH; pregnancy"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.2",
+  "notes": null,
+  "sort_order": 10
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "egfr",
+  "band_min": 90,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "eGFR",
+   "lowered_in": "renal impairment (see CKD G-categories)"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.2",
+  "notes": "CKD-EPI is the preferred equation in the source",
+  "sort_order": 11
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "osmolality",
+  "band_min": 275,
+  "band_max": 295,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Osmolality",
+   "raised_in": "hyperglycaemia; water depletion; uraemia; ethanol; hypernatraemia; diabetes insipidus",
+   "lowered_in": "Addison's disease; water intoxication; SIADH"
+  },
+  "unit": "mOsm/kg",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.2",
+  "notes": null,
+  "sort_order": 12
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_clearance_male",
+  "band_min": 105,
+  "band_max": 157,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine clearance (24 h urine + blood)",
+   "sex": "male",
+   "raised_in": "pregnancy; high-protein diet; collection >24 h",
+   "lowered_in": "prerenal causes; intrinsic renal disease; post-renal obstruction; collection <24 h"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.2",
+  "notes": null,
+  "sort_order": 13
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "creatinine_clearance_female",
+  "band_min": 81,
+  "band_max": 123,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Creatinine clearance (24 h urine + blood)",
+   "sex": "female",
+   "raised_in": "pregnancy; high-protein diet; collection >24 h",
+   "lowered_in": "prerenal causes; intrinsic renal disease; post-renal obstruction; collection <24 h"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.2",
+  "notes": null,
+  "sort_order": 14
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "renal_electrolytes",
+  "item_key": "urine_protein_24h",
+  "band_min": null,
+  "band_max": 150,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Urine protein (24 h)",
+   "raised_in": "glomerular/tubular disease; nephrotic syndrome; diabetes; UTI; fever; strenuous exercise"
+  },
+  "unit": "mg/24h",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.2",
+  "notes": null,
+  "sort_order": 15
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "gfr_g1",
+  "band_min": 90,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "GFR category G1",
+   "text": "Normal or high"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.6",
+  "notes": "G1/G2 are only CKD if there is other evidence of kidney damage",
+  "sort_order": 16
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "gfr_g2",
+  "band_min": 60,
+  "band_max": 89,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "GFR category G2",
+   "text": "Mildly decreased"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.6",
+  "notes": "G1/G2 are only CKD if there is other evidence of kidney damage",
+  "sort_order": 17
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "gfr_g3a",
+  "band_min": 45,
+  "band_max": 59,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "GFR category G3a",
+   "text": "Mildly to moderately decreased"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.6",
+  "notes": "G1/G2 are only CKD if there is other evidence of kidney damage",
+  "sort_order": 18
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "gfr_g3b",
+  "band_min": 30,
+  "band_max": 44,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "GFR category G3b",
+   "text": "Moderately to severely decreased"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.6",
+  "notes": "G1/G2 are only CKD if there is other evidence of kidney damage",
+  "sort_order": 19
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "gfr_g4",
+  "band_min": 15,
+  "band_max": 29,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "GFR category G4",
+   "text": "Severely decreased"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.6",
+  "notes": "G1/G2 are only CKD if there is other evidence of kidney damage",
+  "sort_order": 20
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "gfr_g5",
+  "band_min": null,
+  "band_max": 15,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "GFR category G5",
+   "text": "Kidney failure"
+  },
+  "unit": "ml/min/1.73m²",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.6",
+  "notes": "G1/G2 are only CKD if there is other evidence of kidney damage",
+  "sort_order": 21
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "acr_a1",
+  "band_min": null,
+  "band_max": 3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Albumin-to-creatinine ratio, category A1",
+   "text": "Normal"
+  },
+  "unit": "mg/mmol",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.8",
+  "notes": "Early-morning first-pass urine preferred. Nephrotic range: ACR >220 mg/mmol",
+  "sort_order": 22
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "acr_a2",
+  "band_min": 3,
+  "band_max": 30,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin-to-creatinine ratio, category A2",
+   "text": "Moderately increased (replaces term 'microalbuminuria')"
+  },
+  "unit": "mg/mmol",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.8",
+  "notes": "Early-morning first-pass urine preferred. Nephrotic range: ACR >220 mg/mmol",
+  "sort_order": 23
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "ckd_staging",
+  "item_key": "acr_a3",
+  "band_min": 30,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin-to-creatinine ratio, category A3",
+   "text": "Severely increased"
+  },
+  "unit": "mg/mmol",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.8",
+  "notes": "Early-morning first-pass urine preferred. Nephrotic range: ACR >220 mg/mmol",
+  "sort_order": 24
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "minerals_bone",
+  "item_key": "calcium",
+  "band_min": 2.15,
+  "band_max": 2.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Calcium (total)",
+   "raised_in": "primary hyperparathyroidism; malignancy; immobilisation; thyrotoxicosis; lithium/thiazides",
+   "lowered_in": "renal failure; hypoparathyroidism; hypomagnesaemia; vitamin D deficiency; pancreatitis; sepsis/burns; transfusion; sample contamination"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.9",
+  "notes": null,
+  "sort_order": 25
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "minerals_bone",
+  "item_key": "magnesium",
+  "band_min": 0.66,
+  "band_max": 1.07,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Magnesium",
+   "raised_in": "renal failure; untreated DKA",
+   "lowered_in": "malabsorption; chronic alcoholism; diarrhoea; diuretics/laxatives; DKA treatment"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.9",
+  "notes": null,
+  "sort_order": 26
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "minerals_bone",
+  "item_key": "phosphate",
+  "band_min": 0.78,
+  "band_max": 1.42,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Phosphate",
+   "raised_in": "renal failure; untreated DKA",
+   "lowered_in": "acute alcoholism; hyperparathyroidism; diuretics/insulin; severe diarrhoea/vomiting; DKA treatment; severe malnutrition; malabsorption; hypokalaemia; vitamin D deficiency"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.9",
+  "notes": "Monitor in refeeding risk (low phosphate)",
+  "sort_order": 27
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "minerals_bone",
+  "item_key": "vitamin_d_severe_deficiency",
+  "band_min": null,
+  "band_max": 20,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "25(OH) vitamin D: severe deficiency",
+   "text": "Severe deficiency"
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.9",
+  "notes": null,
+  "sort_order": 28
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "minerals_bone",
+  "item_key": "vitamin_d_mild_moderate_deficiency",
+  "band_min": 20,
+  "band_max": 29,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "25(OH) vitamin D: mild to moderate deficiency",
+   "text": "Moderate to mild deficiency"
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.9",
+  "notes": null,
+  "sort_order": 29
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "minerals_bone",
+  "item_key": "vitamin_d_optimal",
+  "band_min": 30,
+  "band_max": 100,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "25(OH) vitamin D: optimum",
+   "raised_in": "vitamin D intoxication; excessive sun exposure",
+   "lowered_in": "malabsorption; steatorrhoea; liver/biliary disease; anticonvulsants; pancreatic insufficiency; coeliac/IBD; bowel resection; CKD; low sun exposure; low dietary intake",
+   "text": "Optimum"
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.9",
+  "notes": null,
+  "sort_order": 30
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "minerals_bone",
+  "item_key": "pth",
+  "band_min": 15,
+  "band_max": 65,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Parathyroid hormone (Roche)",
+   "raised_in": "primary hyperparathyroidism (calcium high); secondary: renal disease, vitamin D deficiency, anticonvulsants (calcium normal/low)",
+   "lowered_in": "hypoparathyroidism; hypomagnesaemia (calcium low); malignancy/sarcoid/immobilisation (calcium high)"
+  },
+  "unit": "pmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.10",
+  "notes": null,
+  "sort_order": 31
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "total_protein",
+  "band_min": 60,
+  "band_max": 83,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Total protein",
+   "raised_in": "myeloma; autoimmune disease; chronic liver disease; chronic infection (HIV, TB)",
+   "lowered_in": "nephrotic syndrome; chronic liver failure; malnutrition; pregnancy"
+  },
+  "unit": "g/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.10",
+  "notes": null,
+  "sort_order": 32
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "albumin",
+  "band_min": 35,
+  "band_max": 52,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Albumin",
+   "raised_in": "dehydration; prolonged tourniquet",
+   "lowered_in": "liver disease; malnutrition; malabsorption; nephrotic syndrome; acute/chronic inflammation; infection; heart failure; pregnancy"
+  },
+  "unit": "g/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.10",
+  "notes": "Negative acute-phase protein: low values reflect inflammation as well as nutritional status",
+  "sort_order": 33
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "prealbumin",
+  "band_min": 200,
+  "band_max": 400,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Prealbumin (transthyretin)",
+   "lowered_in": "protein-calorie malnutrition; inflammation; malignancy; cirrhosis"
+  },
+  "unit": "mg/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.10",
+  "notes": "Half-life 1-2 days; used for monitoring nutritional status",
+  "sort_order": 34
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_total",
+  "band_min": 5,
+  "band_max": 21,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Bilirubin, total",
+   "raised_in": "hepatocellular damage; biliary obstruction; haemolysis; Gilbert's disease"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.11",
+  "notes": null,
+  "sort_order": 35
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_conjugated",
+  "band_min": 0,
+  "band_max": 5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Bilirubin, conjugated",
+   "raised_in": "hepatocellular damage; intra/extrahepatic biliary obstruction"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.11",
+  "notes": null,
+  "sort_order": 36
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "bilirubin_unconjugated",
+  "band_min": 0,
+  "band_max": 18,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Bilirubin, unconjugated",
+   "raised_in": "Gilbert's disease; haemolysis; hepatocellular damage; biliary obstruction"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.11",
+  "notes": null,
+  "sort_order": 37
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "alp_male",
+  "band_min": 40,
+  "band_max": 130,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "sex": "male",
+   "raised_in": "biliary obstruction; hepatocellular disease; liver/bone metastases; Paget's; hyperparathyroidism; thyrotoxicosis; fracture healing; pregnancy"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 38
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "alp_female",
+  "band_min": 35,
+  "band_max": 105,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Alkaline phosphatase (ALP)",
+   "sex": "female",
+   "raised_in": "biliary obstruction; hepatocellular disease; liver/bone metastases; Paget's; hyperparathyroidism; thyrotoxicosis; fracture healing; pregnancy"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 39
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "ggt_male",
+  "band_min": null,
+  "band_max": 60,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Gamma-glutamyltransferase (GGT)",
+   "sex": "male",
+   "raised_in": "biliary obstruction; hepatocellular disease; fatty liver; liver metastases; alcohol or drug induction"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 40
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "ggt_female",
+  "band_min": null,
+  "band_max": 40,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Gamma-glutamyltransferase (GGT)",
+   "sex": "female",
+   "raised_in": "biliary obstruction; hepatocellular disease; fatty liver; liver metastases; alcohol or drug induction"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 41
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "alt_male",
+  "band_min": null,
+  "band_max": 50,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Alanine aminotransferase (ALT)",
+   "sex": "male",
+   "raised_in": "acute/chronic hepatitis; cirrhosis; liver cell necrosis; chronic alcohol; fatty liver"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 42
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "alt_female",
+  "band_min": null,
+  "band_max": 35,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Alanine aminotransferase (ALT)",
+   "sex": "female",
+   "raised_in": "acute/chronic hepatitis; cirrhosis; liver cell necrosis; chronic alcohol; fatty liver"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 43
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "ast_male",
+  "band_min": null,
+  "band_max": 38,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "sex": "male",
+   "raised_in": "hepatitis; liver necrosis; cirrhosis; chronic alcohol (AST:ALT >2); fatty liver; haemolytic/megaloblastic anaemia; rhabdomyolysis; vigorous exercise"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 44
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "ast_female",
+  "band_min": null,
+  "band_max": 32,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Aspartate aminotransferase (AST)",
+   "sex": "female",
+   "raised_in": "hepatitis; liver necrosis; cirrhosis; chronic alcohol (AST:ALT >2); fatty liver; haemolytic/megaloblastic anaemia; rhabdomyolysis; vigorous exercise"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.12",
+  "notes": null,
+  "sort_order": 45
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "ldh",
+  "band_min": 100,
+  "band_max": 250,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lactate dehydrogenase (LD)",
+   "raised_in": "megaloblastic/haemolytic anaemia; hepatitis; cirrhosis; rhabdomyolysis; neoplasia; MI; vigorous exercise"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.13",
+  "notes": null,
+  "sort_order": 46
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "cholinesterase_male",
+  "band_min": 5320,
+  "band_max": 12920,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum cholinesterase (male)",
+   "sex": "male",
+   "lowered_in": "organophosphate poisoning; liver disease; malnutrition; anaemias; acute infections; burns; low albumin states"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.11",
+  "notes": "Male ≥18 y range as printed; female ranges are age-banded (18-39 y 4260-11250; ≥40 y 5320-12920)",
+  "sort_order": 47
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "ammonia_male",
+  "band_min": 15,
+  "band_max": 55,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ammonia",
+   "sex": "male",
+   "raised_in": "liver failure; cirrhosis; GI bleeding; portosystemic shunting"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.11",
+  "notes": null,
+  "sort_order": 48
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "ammonia_female",
+  "band_min": 11,
+  "band_max": 48,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ammonia",
+   "sex": "female",
+   "raised_in": "liver failure; cirrhosis; GI bleeding; portosystemic shunting"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.11",
+  "notes": null,
+  "sort_order": 49
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "liver_protein",
+  "item_key": "alt_ast_isolated_elevation_note",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Mild chronic ALT/AST elevation pattern",
+   "text": "Mild (<4x upper limit) chronic (>=6 months) elevation: AST:ALT >2:1 with raised GGT points to alcohol; AST:ALT <2:1 points to fatty liver. Check medications/herbal remedies, hepatitis B and C, iron profile, then thyroid, coeliac and adrenal causes."
+  },
+  "unit": "",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.14",
+  "notes": null,
+  "sort_order": 50
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "pancreas",
+  "item_key": "amylase",
+  "band_min": null,
+  "band_max": 110,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Amylase",
+   "raised_in": "pancreatitis; bowel obstruction/infarction; biliary disease; DKA; renal failure; peritonitis; alcohol; mumps"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.15",
+  "notes": null,
+  "sort_order": 51
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "pancreas",
+  "item_key": "lipase_beckman",
+  "band_min": 22,
+  "band_max": 51,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lipase (Beckman)",
+   "raised_in": "pancreatitis; gallstone colic; perforated viscus; bowel infarction; pseudocyst"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.15",
+  "notes": null,
+  "sort_order": 52
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "pancreas",
+  "item_key": "lipase_roche",
+  "band_min": 13,
+  "band_max": 60,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lipase (Roche)",
+   "raised_in": "pancreatitis; gallstone colic; perforated viscus; bowel infarction; pseudocyst"
+  },
+  "unit": "U/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.15",
+  "notes": null,
+  "sort_order": 53
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "pancreas",
+  "item_key": "stool_elastase",
+  "band_min": 200,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Faecal elastase",
+   "lowered_in": "chronic pancreatitis (exocrine insufficiency)"
+  },
+  "unit": "µg/g stool",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.15",
+  "notes": null,
+  "sort_order": 54
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "inflammation",
+  "item_key": "crp",
+  "band_min": 0.0,
+  "band_max": 4.9,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "C-reactive protein (CRP)",
+   "raised_in": "infection; trauma; burns; surgery; autoimmune disease; malignancy"
+  },
+  "unit": "mg/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.16",
+  "notes": "Interpret albumin, prealbumin, ferritin alongside CRP",
+  "sort_order": 55
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "inflammation",
+  "item_key": "esr_male",
+  "band_min": 1,
+  "band_max": 15,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "ESR",
+   "sex": "male",
+   "raised_in": "inflammatory disorders; infection (TB, HIV); malignancy; myeloma; anaemia; pregnancy",
+   "lowered_in": "polycythaemia; hypofibrinogenaemia; heart failure; sickle cells"
+  },
+  "unit": "mm/h",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.101",
+  "notes": null,
+  "sort_order": 56
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "inflammation",
+  "item_key": "esr_female",
+  "band_min": 1,
+  "band_max": 20,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "ESR",
+   "sex": "female",
+   "raised_in": "inflammatory disorders; infection (TB, HIV); malignancy; myeloma; anaemia; pregnancy",
+   "lowered_in": "polycythaemia; hypofibrinogenaemia; heart failure; sickle cells"
+  },
+  "unit": "mm/h",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.101",
+  "notes": null,
+  "sort_order": 57
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "fasting_glucose",
+  "band_min": 3.9,
+  "band_max": 6.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Fasting glucose",
+   "raised_in": "IFG; diabetes; stress/severe illness; endocrine causes; corticosteroids; pancreatitis",
+   "lowered_in": "insulinoma; Addison's; alcohol/salicylate poisoning; sulfonylureas; hepatic failure; reactive hypoglycaemia; post-gastrectomy"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.26",
+  "notes": null,
+  "sort_order": 58
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "hba1c_biorad",
+  "band_min": 4.3,
+  "band_max": 6.1,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "HbA1c (Bio-Rad)",
+   "text": "Reflects mean glucose over the past 4-8 weeks"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.27",
+  "notes": "Diabetic control target: ideal <7%; poor >8%",
+  "sort_order": 59
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "hba1c_roche",
+  "band_min": 4.0,
+  "band_max": 6.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "HbA1c (Roche)",
+   "text": "Reflects mean glucose over the past 4-8 weeks"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.27",
+  "notes": "Diabetic control target: ideal <7%; poor >8%",
+  "sort_order": 60
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "fructosamine",
+  "band_min": 205,
+  "band_max": 285,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Fructosamine (Roche)",
+   "text": "Reflects mean glucose over the past 2-3 weeks; useful with Hb variants and gestational diabetes"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.27",
+  "notes": null,
+  "sort_order": 61
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "insulin_fasting_abbott",
+  "band_min": 0,
+  "band_max": 10,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Fasting insulin (Abbott)",
+   "raised_in": "insulin resistance; obesity; type 2 diabetes; insulinoma",
+   "lowered_in": "type 1 diabetes"
+  },
+  "unit": "µIU/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.26",
+  "notes": null,
+  "sort_order": 62
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "dx_normal",
+  "band_min": null,
+  "band_max": 6.1,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Diagnostic category: normal (fasting plasma glucose)",
+   "text": "Fasting <6.1 and 2-h OGTT <7.8 mmol/l"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.27",
+  "notes": null,
+  "sort_order": 63
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "dx_ifg",
+  "band_min": 6.1,
+  "band_max": 6.9,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Diagnostic category: impaired fasting glycaemia",
+   "text": "Fasting 6.1-6.9 and 2-h OGTT <7.8 mmol/l"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.27",
+  "notes": null,
+  "sort_order": 64
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "dx_igt",
+  "band_min": 7.8,
+  "band_max": 11.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Diagnostic category: impaired glucose tolerance",
+   "text": "2-h OGTT 7.8-11.0 mmol/l with fasting <7.0"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.27",
+  "notes": null,
+  "sort_order": 65
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "dx_diabetes",
+  "band_min": 7.0,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Diagnostic category: diabetes mellitus",
+   "text": "Fasting >=7.0, or 2-h OGTT/random >=11.1 mmol/l, or HbA1c >=6.5%. Needs confirmation by a second abnormal result in an asymptomatic person.",
+   "hba1c_min_percent": 6.5,
+   "ogtt_2h_or_random_min_mmol_l": 11.1
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.27",
+  "notes": null,
+  "sort_order": 66
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "hba1c_target_general",
+  "band_min": null,
+  "band_max": 7.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "HbA1c target: most adults with diabetes",
+   "text": "Test 6-monthly"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.29",
+  "notes": null,
+  "sort_order": 67
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "hba1c_target_strict",
+  "band_min": null,
+  "band_max": 6.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "HbA1c target: younger, newly diagnosed, low CVD risk"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.29",
+  "notes": null,
+  "sort_order": 68
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "hba1c_target_relaxed",
+  "band_min": null,
+  "band_max": 7.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "HbA1c target: elderly, high CVD risk, poor short-term prognosis, hypoglycaemic unawareness"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.29",
+  "notes": null,
+  "sort_order": 69
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "hba1c_target_gdm",
+  "band_min": null,
+  "band_max": 6.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "HbA1c target: treatment monitoring in gestational diabetes"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.29",
+  "notes": "HbA1c is not used to diagnose gestational diabetes",
+  "sort_order": 70
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "glucose_diabetes",
+  "item_key": "hba1c_interference_note",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Factors that distort HbA1c",
+   "text": "Falsely raised: iron or B12 deficiency, splenectomy, alcoholism, chronic renal failure. Falsely lowered: iron/B12 treatment, haemolysis, haemoglobinopathies, malaria, chronic liver disease, some antiretrovirals/dapsone, high-dose vitamin C and E. Use fructosamine if HbA1c and glucose disagree."
+  },
+  "unit": "",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.29",
+  "notes": null,
+  "sort_order": 71
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "fasting_conditions",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Fasting lipogram conditions",
+   "text": "12 h fast (water allowed); usual diet, weight and activity for >=2 weeks; no major illness or surgery for 3 months; not pregnant for 6 weeks."
+  },
+  "unit": "",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.37",
+  "notes": null,
+  "sort_order": 72
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "goal_low_risk_tc",
+  "band_min": null,
+  "band_max": 5.0,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Treatment goal, CVD risk <3%: total cholesterol"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.32",
+  "notes": null,
+  "sort_order": 73
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "goal_low_risk_ldl",
+  "band_min": null,
+  "band_max": 3.0,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Treatment goal, CVD risk <3%: LDL-C",
+   "non_hdl_below": 3.8
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.32",
+  "notes": null,
+  "sort_order": 74
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "goal_moderate_risk_tc",
+  "band_min": null,
+  "band_max": 4.5,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Treatment goal, CVD risk 3-<15%: total cholesterol"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.32",
+  "notes": null,
+  "sort_order": 75
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "goal_moderate_risk_ldl",
+  "band_min": null,
+  "band_max": 2.5,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Treatment goal, CVD risk 3-<15%: LDL-C",
+   "non_hdl_below": 3.3
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.32",
+  "notes": null,
+  "sort_order": 76
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "goal_high_risk_tc",
+  "band_min": null,
+  "band_max": 4.0,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Treatment goal, CVD risk >=15% or very high risk: total cholesterol"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.32",
+  "notes": null,
+  "sort_order": 77
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "goal_high_risk_ldl",
+  "band_min": null,
+  "band_max": 1.8,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Treatment goal, CVD risk >=15% or very high risk: LDL-C",
+   "non_hdl_below": 2.6
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.32",
+  "notes": "Category 1 very-high-risk (established atherosclerotic disease, long-standing type 2 diabetes, type 1 diabetes with albuminuria) is not scored; LDL-C goal <1.8 mmol/l and/or >50% reduction",
+  "sort_order": 78
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "triglycerides_elevated",
+  "band_min": 1.7,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Triglycerides: elevated (metabolic syndrome cut-point)",
+   "text": "Elevated at >=1.7 mmol/l"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.30",
+  "notes": null,
+  "sort_order": 79
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "triglycerides_pancreatitis_risk",
+  "band_min": 15,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Triglycerides: pancreatitis risk",
+   "text": "Above 15 mmol/l can trigger acute pancreatitis; medical emergency"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.41",
+  "notes": null,
+  "sort_order": 80
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "hdl_low_male",
+  "band_min": null,
+  "band_max": 1.0,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "HDL-C: low (metabolic syndrome cut-point)",
+   "sex": "male"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.30",
+  "notes": null,
+  "sort_order": 81
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "hdl_low_female",
+  "band_min": null,
+  "band_max": 1.3,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "HDL-C: low (metabolic syndrome cut-point)",
+   "sex": "female"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.30",
+  "notes": null,
+  "sort_order": 82
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "total_cholesterol_screen",
+  "band_min": 5.0,
+  "band_max": null,
+  "min_inclusive": false,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Total cholesterol: triggers fasting lipogram",
+   "text": "Random total cholesterol >5 mmol/l triggers a fasting lipogram"
+  },
+  "unit": "mmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.37",
+  "notes": null,
+  "sort_order": 83
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "metabolic_syndrome_criteria",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Metabolic syndrome (IDF) criteria",
+   "text": "Waist circumference >=94 cm (men) or >=80 cm (women) PLUS any two of: triglycerides >=1.7 mmol/l or treated; HDL-C <1.0 (men) / <1.3 (women) mmol/l; BP >=130 systolic or >=85 diastolic or treated; fasting glucose >=5.6 mmol/l or known type 2 diabetes."
+  },
+  "unit": "",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.30",
+  "notes": null,
+  "sort_order": 84
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "lipids",
+  "item_key": "secondary_causes_note",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Secondary causes of dyslipidaemia",
+   "text": "Exclude diabetes, hypothyroidism, liver/renal disease, alcohol excess and drugs (progestins, steroids, antiretrovirals incl. protease inhibitors, retinoids, diuretics, beta-blockers). Untreated HIV tends to lower TC, LDL-C and HDL-C and raise triglycerides."
+  },
+  "unit": "",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.43",
+  "notes": null,
+  "sort_order": 85
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "serum_iron_male",
+  "band_min": 11.6,
+  "band_max": 31.3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum iron",
+   "sex": "male",
+   "raised_in": "haemolytic/pernicious anaemia; haemochromatosis; acute hepatitis; iron therapy; repeated transfusion",
+   "lowered_in": "iron deficiency anaemia; acute/chronic infection"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 86
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "serum_iron_female",
+  "band_min": 9.0,
+  "band_max": 30.4,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum iron",
+   "sex": "female",
+   "raised_in": "haemolytic/pernicious anaemia; haemochromatosis; acute hepatitis; iron therapy; repeated transfusion",
+   "lowered_in": "iron deficiency anaemia; acute/chronic infection"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 87
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "transferrin_male",
+  "band_min": 2.2,
+  "band_max": 3.7,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Transferrin",
+   "sex": "male",
+   "raised_in": "iron deficiency; oestrogen; pregnancy",
+   "lowered_in": "haemochromatosis; inflammation; hepatocellular disease; iron supplements"
+  },
+  "unit": "g/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 88
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "transferrin_female",
+  "band_min": 2.5,
+  "band_max": 3.8,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Transferrin",
+   "sex": "female",
+   "raised_in": "iron deficiency; oestrogen; pregnancy",
+   "lowered_in": "haemochromatosis; inflammation; hepatocellular disease; iron supplements"
+  },
+  "unit": "g/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 89
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "transferrin_saturation_male",
+  "band_min": 20,
+  "band_max": 50,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Transferrin saturation",
+   "sex": "male",
+   "raised_in": "haemochromatosis; secondary iron overload",
+   "lowered_in": "iron deficiency; chronic/acute infection; RA"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 90
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "transferrin_saturation_female",
+  "band_min": 15,
+  "band_max": 50,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Transferrin saturation",
+   "sex": "female",
+   "raised_in": "haemochromatosis; secondary iron overload",
+   "lowered_in": "iron deficiency; chronic/acute infection; RA"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 91
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "ferritin_male_beckman",
+  "band_min": 20,
+  "band_max": 250,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ferritin (Beckman)",
+   "sex": "male",
+   "raised_in": "haemochromatosis; HIV; chronic infection; liver disease; malignancy; renal disease; inflammation",
+   "lowered_in": "iron deficiency"
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 92
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "ferritin_female_beckman",
+  "band_min": 10,
+  "band_max": 120,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ferritin (Beckman)",
+   "sex": "female",
+   "raised_in": "haemochromatosis; HIV; chronic infection; liver disease; malignancy; renal disease; inflammation",
+   "lowered_in": "iron deficiency"
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 93
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "ferritin_male_roche",
+  "band_min": 30,
+  "band_max": 400,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ferritin (Roche)",
+   "sex": "male",
+   "raised_in": "haemochromatosis; HIV; chronic infection; liver disease; malignancy; renal disease; inflammation",
+   "lowered_in": "iron deficiency"
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 94
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "ferritin_female_roche",
+  "band_min": 13,
+  "band_max": 150,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ferritin (Roche)",
+   "sex": "female",
+   "raised_in": "haemochromatosis; HIV; chronic infection; liver disease; malignancy; renal disease; inflammation",
+   "lowered_in": "iron deficiency"
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.45",
+  "notes": null,
+  "sort_order": 95
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "iron_status",
+  "item_key": "ferritin_inflammation_rule",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Ferritin during an acute-phase response",
+   "text": "Ferritin is a positive acute-phase protein. During inflammation, <50 ng/ml indicates depleted iron stores and >100 ng/ml excludes iron deficiency. For 50-100 ng/ml a soluble transferrin receptor helps separate iron deficiency (raised) from inflammatory iron block (normal).",
+   "depleted_below": 50,
+   "deficiency_excluded_above": 100
+  },
+  "unit": "ng/ml",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.46",
+  "notes": null,
+  "sort_order": 96
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "serum_folate_beckman",
+  "band_min": 10.0,
+  "band_max": 45.1,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum folate (Beckman)",
+   "raised_in": "high intake; B12 deficiency",
+   "lowered_in": "alcoholism; malnutrition; liver disease; coeliac; Crohn's; malabsorption; haemolytic anaemia; carcinoma; pregnancy",
+   "text": "Test of choice for folate status"
+  },
+  "unit": "nmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.46",
+  "notes": null,
+  "sort_order": 97
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "serum_folate_roche",
+  "band_min": 10.4,
+  "band_max": 42.4,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Serum folate (Roche)",
+   "raised_in": "high intake; B12 deficiency",
+   "lowered_in": "alcoholism; malnutrition; liver disease; coeliac; Crohn's; malabsorption; haemolytic anaemia; carcinoma; pregnancy",
+   "text": "Test of choice for folate status"
+  },
+  "unit": "nmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.46",
+  "notes": null,
+  "sort_order": 98
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "rbc_folate_beckman",
+  "band_min": 317,
+  "band_max": 1894,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Red cell folate (Beckman)",
+   "lowered_in": "alcoholism; malnutrition; liver disease; B12 deficiency; coeliac; Crohn's; malabsorption",
+   "text": "Indicated in dialysis patients or when serum folate is normal despite suggestive clinical findings"
+  },
+  "unit": "nmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 99
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "rbc_folate_roche",
+  "band_min": 1133,
+  "band_max": 3413,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Red cell folate (Roche)",
+   "lowered_in": "alcoholism; malnutrition; liver disease; B12 deficiency; coeliac; Crohn's; malabsorption",
+   "text": "Indicated in dialysis patients or when serum folate is normal despite suggestive clinical findings"
+  },
+  "unit": "nmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 100
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "vitamin_b12_male_beckman",
+  "band_min": 107,
+  "band_max": 418,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Vitamin B12 (Beckman)",
+   "sex": "male",
+   "raised_in": "renal failure; heart failure; diabetes; liver disease; some leukaemias",
+   "lowered_in": "pernicious anaemia; gastrectomy; atrophic gastritis; malabsorption (pancreatic insufficiency, ileal disease, coeliac); vegetarian/vegan diet"
+  },
+  "unit": "pmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 101
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "vitamin_b12_female_beckman",
+  "band_min": 107,
+  "band_max": 443,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Vitamin B12 (Beckman)",
+   "sex": "female",
+   "raised_in": "renal failure; heart failure; diabetes; liver disease; some leukaemias",
+   "lowered_in": "pernicious anaemia; gastrectomy; atrophic gastritis; malabsorption (pancreatic insufficiency, ileal disease, coeliac); vegetarian/vegan diet"
+  },
+  "unit": "pmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 102
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "vitamin_b12_roche",
+  "band_min": 156,
+  "band_max": 698,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Vitamin B12 (Roche)",
+   "raised_in": "renal failure; heart failure; diabetes; liver disease; some leukaemias",
+   "lowered_in": "pernicious anaemia; gastrectomy; atrophic gastritis; malabsorption (pancreatic insufficiency, ileal disease, coeliac); vegetarian/vegan diet"
+  },
+  "unit": "pmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 103
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "homocysteine_adult",
+  "band_min": null,
+  "band_max": 15,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Homocysteine (adults)",
+   "raised_in": "B12, folate or B6 deficiency; renal failure; hypothyroidism; smoking; coffee; diabetes"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.18",
+  "notes": null,
+  "sort_order": 104
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "b_vitamins",
+  "item_key": "homocysteine_elderly",
+  "band_min": null,
+  "band_max": 20,
+  "min_inclusive": true,
+  "max_inclusive": false,
+  "value": {
+   "analyte": "Homocysteine (elderly)",
+   "raised_in": "B12, folate or B6 deficiency; renal failure; hypothyroidism; smoking; coffee; diabetes"
+  },
+  "unit": "µmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.18",
+  "notes": null,
+  "sort_order": 105
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hb_male_inland",
+  "band_min": 14.3,
+  "band_max": 18.3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin (inland)",
+   "sex": "male",
+   "raised_in": "polycythaemia",
+   "lowered_in": "anaemia: bleeding, nutritional deficiency, malabsorption, chronic illness, haemolysis, marrow failure"
+  },
+  "unit": "g/dl",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": "Source gives 'inland' and 'sea level' ranges (South African altitude). For anaemia diagnosis in Malawi, WHO haemoglobin thresholds may be preferable; check the lab report.",
+  "sort_order": 106
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hb_male_sea_level",
+  "band_min": 13.0,
+  "band_max": 17.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin (sea level)",
+   "sex": "male",
+   "raised_in": "polycythaemia",
+   "lowered_in": "anaemia: bleeding, nutritional deficiency, malabsorption, chronic illness, haemolysis, marrow failure"
+  },
+  "unit": "g/dl",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 107
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hb_female_inland",
+  "band_min": 12.1,
+  "band_max": 16.3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin (inland)",
+   "sex": "female",
+   "raised_in": "polycythaemia",
+   "lowered_in": "anaemia: bleeding, nutritional deficiency, malabsorption, chronic illness, haemolysis, marrow failure"
+  },
+  "unit": "g/dl",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": "Source gives 'inland' and 'sea level' ranges (South African altitude). For anaemia diagnosis in Malawi, WHO haemoglobin thresholds may be preferable; check the lab report.",
+  "sort_order": 108
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hb_female_sea_level",
+  "band_min": 12.0,
+  "band_max": 15.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haemoglobin (sea level)",
+   "sex": "female",
+   "raised_in": "polycythaemia",
+   "lowered_in": "anaemia: bleeding, nutritional deficiency, malabsorption, chronic illness, haemolysis, marrow failure"
+  },
+  "unit": "g/dl",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 109
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hct_male_inland",
+  "band_min": 43.0,
+  "band_max": 55.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit (inland)",
+   "sex": "male"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 110
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hct_male_sea_level",
+  "band_min": 40.0,
+  "band_max": 50.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit (sea level)",
+   "sex": "male"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 111
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hct_female_inland",
+  "band_min": 37.0,
+  "band_max": 49.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit (inland)",
+   "sex": "female"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 112
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "hct_female_sea_level",
+  "band_min": 36.0,
+  "band_max": 46.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Haematocrit (sea level)",
+   "sex": "female"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 113
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "rbc_male_inland",
+  "band_min": 4.89,
+  "band_max": 6.11,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Red cell count (inland)",
+   "sex": "male"
+  },
+  "unit": "10^12/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 114
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "rbc_male_sea_level",
+  "band_min": 4.5,
+  "band_max": 5.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Red cell count (sea level)",
+   "sex": "male"
+  },
+  "unit": "10^12/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 115
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "rbc_female_inland",
+  "band_min": 4.13,
+  "band_max": 5.67,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Red cell count (inland)",
+   "sex": "female"
+  },
+  "unit": "10^12/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 116
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "rbc_female_sea_level",
+  "band_min": 3.8,
+  "band_max": 4.8,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Red cell count (sea level)",
+   "sex": "female"
+  },
+  "unit": "10^12/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 117
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "mcv",
+  "band_min": 79.1,
+  "band_max": 98.9,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCV",
+   "raised_in": "macrocytosis: oval macrocytes suggest B12/folate deficiency; round macrocytes suggest liver disease, hypothyroidism, antiretrovirals, alcohol",
+   "lowered_in": "microcytosis: iron deficiency; thalassaemia; chronic disease; lead poisoning"
+  },
+  "unit": "fl",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.96",
+  "notes": null,
+  "sort_order": 118
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "mch",
+  "band_min": 27.0,
+  "band_max": 32.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCH",
+   "lowered_in": "hypochromia (same causes as microcytosis)"
+  },
+  "unit": "pg",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.97",
+  "notes": null,
+  "sort_order": 119
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "mchc",
+  "band_min": 31,
+  "band_max": 37,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "MCHC"
+  },
+  "unit": "g/dl",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.97",
+  "notes": null,
+  "sort_order": 120
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "rdw_male",
+  "band_min": 10,
+  "band_max": 16.3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "RDW",
+   "sex": "male",
+   "raised_in": "mixed red cell sizes; often the earliest sign of a nutritional deficiency"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.97",
+  "notes": null,
+  "sort_order": 121
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "rdw_female",
+  "band_min": 10,
+  "band_max": 17.3,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "RDW",
+   "sex": "female",
+   "raised_in": "mixed red cell sizes; often the earliest sign of a nutritional deficiency"
+  },
+  "unit": "%",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.97",
+  "notes": null,
+  "sort_order": 122
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "platelets",
+  "band_min": 150,
+  "band_max": 450,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Platelet count",
+   "raised_in": "reactive (iron deficiency, infection, trauma); myeloproliferative",
+   "lowered_in": "marrow failure; ITP; hypersplenism; DIC"
+  },
+  "unit": "10^9/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.98",
+  "notes": null,
+  "sort_order": 123
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "wcc",
+  "band_min": 3.92,
+  "band_max": 9.88,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "White cell count",
+   "text": "If abnormal, review the differential count"
+  },
+  "unit": "10^9/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.98",
+  "notes": null,
+  "sort_order": 124
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "lymphocytes",
+  "band_min": 1.0,
+  "band_max": 4.0,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Lymphocytes",
+   "raised_in": "viral infection; CLL/lymphoma; stress; smoking",
+   "lowered_in": "viral infection, TB, immunosuppression, renal failure, autoimmune disease, negative acute-phase response"
+  },
+  "unit": "10^9/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.99",
+  "notes": null,
+  "sort_order": 125
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "neutrophils",
+  "band_min": 2.0,
+  "band_max": 7.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Neutrophils",
+   "raised_in": "bacterial infection; inflammation; trauma; steroids",
+   "lowered_in": "marrow failure; drugs; hypersplenism; severe infection"
+  },
+  "unit": "10^9/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.99",
+  "notes": null,
+  "sort_order": 126
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "haematology",
+  "item_key": "eosinophils",
+  "band_min": 0.0,
+  "band_max": 0.45,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Eosinophils",
+   "raised_in": "allergy; parasites; skin disease; drug sensitivity"
+  },
+  "unit": "10^9/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.100",
+  "notes": null,
+  "sort_order": 127
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "coagulation",
+  "item_key": "pt",
+  "band_min": 9.0,
+  "band_max": 11.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Prothrombin time (PT)",
+   "raised_in": "warfarin; liver disease; vitamin K deficiency; DIC; clotting factor deficiency"
+  },
+  "unit": "seconds",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.103",
+  "notes": null,
+  "sort_order": 128
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "coagulation",
+  "item_key": "aptt",
+  "band_min": 22.0,
+  "band_max": 30.7,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "APTT",
+   "raised_in": "heparin; liver disease; DIC; massive transfusion; lupus anticoagulant; mildly raised with warfarin or vitamin K deficiency"
+  },
+  "unit": "seconds",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.103",
+  "notes": null,
+  "sort_order": 129
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "coagulation",
+  "item_key": "fibrinogen",
+  "band_min": 1.8,
+  "band_max": 3.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Fibrinogen",
+   "raised_in": "acute-phase response",
+   "lowered_in": "DIC; liver disease"
+  },
+  "unit": "g/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.104",
+  "notes": null,
+  "sort_order": 130
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "coagulation",
+  "item_key": "inr_warfarin_target",
+  "band_min": 2.0,
+  "band_max": 3.5,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "INR target on warfarin",
+   "text": "INR >4 usually over-anticoagulated; <2 usually under-anticoagulated. Relevant to vitamin K intake."
+  },
+  "unit": "ratio",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.120",
+  "notes": null,
+  "sort_order": 131
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "thyroid",
+  "item_key": "tsh_roche",
+  "band_min": 0.27,
+  "band_max": 4.2,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "TSH (Roche)"
+  },
+  "unit": "mIU/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 132
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "thyroid",
+  "item_key": "ft4_roche",
+  "band_min": 12,
+  "band_max": 22,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Free T4 (Roche)"
+  },
+  "unit": "pmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 133
+ },
+ {
+  "condition": "biochemistry_adult",
+  "topic": "thyroid",
+  "item_key": "ft3_roche",
+  "band_min": 3.1,
+  "band_max": 6.8,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "analyte": "Free T3 (Roche)"
+  },
+  "unit": "pmol/l",
+  "source": "Ampath Desk Reference: Guide to laboratory tests, Edition 2 (2016), p.47",
+  "notes": null,
+  "sort_order": 134
+ }
+]
