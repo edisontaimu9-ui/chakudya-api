@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.74.0
+  version: 1.75.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -85,6 +85,8 @@ tags:
   description: ASPEN consensus refeeding syndrome risk (adult and paediatric), severity and initiation guidance. Reference values are stored in clinical_reference_values (condition refeeding), not coded.
 - name: Energy and stress factors
   description: Harris-Benedict BEE with Barak et al (2002) clinical stress factors, 24-hour energy adjustment factors and the fever (Hardy and DuBois) adjustment. Reference values are stored in clinical_reference_values (condition stress_factors), not coded.
+- name: Biochemistry
+  description: Lookup and interpretation of laboratory results against stored adult (Ampath 2016, SI units) and paediatric (Harriet Lane / Lexicomp compilation, conventional units) reference ranges in clinical_reference_values. Reference and educational use.
 - name: Carbohydrate counting
   description: Carbohydrate counting and mealtime insulin dose calculators and reference lists from a UK diabetes network patient-education guide (units per 10 g, mmol/L). Reference values are stored in clinical_reference_values (condition carb_counting), not coded. Separate from /diabetes.
 - name: Enteral nutrition
@@ -8567,6 +8569,208 @@ paths:
           $ref: '#/components/responses/MutationSuccess'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '503':
+          description: The stored reference values are missing or unreadable.
+  /biochemistry/interpret:
+    post:
+      tags:
+      - Biochemistry
+      summary: Interpret one or more lab results as low, normal, high or a category (API key)
+      description: 'Send an age (age_years, age_months or age_days), optional sex, and results [{analyte, value, unit}] (up to 40), or analyte, value and unit for a single result. Age 18 or more uses the adult set, younger the paediatric set. The unit is required. Where the stored ranges differ by sex, method, altitude, blood-gas sample, CVD risk, diabetes target, elderly or premature and the request does not say which, all are evaluated; if they disagree the status is indeterminate and needs names what to send. A bad item is reported in its own result. Reference and educational use; the range on the patient lab report takes precedence.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                age_years: {type: number}
+                age_months: {type: number}
+                age_days: {type: number}
+                sex: {type: string, enum: [male, female]}
+                altitude: {type: string, enum: [inland, sea_level]}
+                method: {type: string, enum: [beckman, roche, biorad, abbott]}
+                cvd_risk: {type: string, enum: [low, moderate, high]}
+                diabetes_target: {type: string, enum: [general, strict, relaxed, gdm]}
+                elderly: {type: boolean}
+                premature: {type: boolean}
+                results:
+                  type: array
+                  maxItems: 40
+                  items:
+                    type: object
+                    required: [analyte, value, unit]
+                    properties:
+                      analyte: {type: string}
+                      value: {type: number}
+                      unit: {type: string}
+                      sample: {type: string, enum: [arterial, capillary, venous]}
+            example: {age_years: 6, sex: female, results: [{analyte: creatinine, value: 80, unit: umol/L}, {analyte: Hb, value: 9.8, unit: g/dL}]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable.
+  /biochemistry/lookup:
+    get:
+      tags:
+      - Biochemistry
+      summary: Reference range(s) that apply to a patient for one analyte (API key)
+      description: 'Returns the stored range(s) for the analyte at that age and sex, with the unit, age band and source. Send unit to also get the range in another unit. When several ranges apply (for example inland and sea-level haemoglobin) all are returned and needs lists what narrows it.'
+      parameters:
+      - name: analyte
+        in: query
+        required: true
+        description: 'Analyte id or alias (see GET /biochemistry/analytes)'
+        schema:
+          type: string
+      - name: age_years
+        in: query
+        required: false
+        description: 'Exactly one of age_years, age_months, age_days is required'
+        schema:
+          type: string
+      - name: age_months
+        in: query
+        required: false
+        description: 'Age in months (30 days each)'
+        schema:
+          type: string
+      - name: age_days
+        in: query
+        required: false
+        description: 'Age in days'
+        schema:
+          type: string
+      - name: sex
+        in: query
+        required: false
+        description: 'male or female'
+        schema:
+          type: string
+          enum: [male, female]
+      - name: unit
+        in: query
+        required: false
+        description: 'Show the range in this unit'
+        schema:
+          type: string
+      - name: altitude
+        in: query
+        required: false
+        description: 'inland or sea_level'
+        schema:
+          type: string
+          enum: [inland, sea_level]
+      - name: method
+        in: query
+        required: false
+        description: 'Assay platform'
+        schema:
+          type: string
+          enum: [beckman, roche, biorad, abbott]
+      - name: sample
+        in: query
+        required: false
+        description: 'Blood-gas sample'
+        schema:
+          type: string
+          enum: [arterial, capillary, venous]
+      - name: cvd_risk
+        in: query
+        required: false
+        description: 'Cholesterol goal class'
+        schema:
+          type: string
+          enum: [low, moderate, high]
+      - name: diabetes_target
+        in: query
+        required: false
+        description: 'HbA1c target'
+        schema:
+          type: string
+          enum: [general, strict, relaxed, gdm]
+      - name: elderly
+        in: query
+        required: false
+        description: 'true or false (homocysteine)'
+        schema:
+          type: string
+      - name: premature
+        in: query
+        required: false
+        description: 'true or false (newborn ranges)'
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable.
+  /biochemistry/analytes:
+    get:
+      tags:
+      - Biochemistry
+      summary: Analytes the biochemistry endpoints know (API key)
+      description: 'Ids, aliases, kind (range, category, lowzone), accepted units, selectors and the sets (adult, paediatric) that hold each analyte.'
+      parameters:
+      - name: set
+        in: query
+        required: false
+        description: 'adult or paediatric'
+        schema:
+          type: string
+          enum: [adult, paediatric]
+      - name: q
+        in: query
+        required: false
+        description: 'Filter by id, label or alias'
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored reference values are missing or unreadable.
+  /biochemistry/reference:
+    get:
+      tags:
+      - Biochemistry
+      summary: The stored biochemistry reference rows (API key)
+      description: 'Without parameters returns the sections and row counts of both sets. With set and section returns that section rows.'
+      parameters:
+      - name: set
+        in: query
+        required: false
+        description: 'adult or paediatric'
+        schema:
+          type: string
+          enum: [adult, paediatric]
+      - name: section
+        in: query
+        required: false
+        description: 'Section name (needs set)'
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '503':
           description: The stored reference values are missing or unreadable.
   /carb-counting/carbohydrate-content:

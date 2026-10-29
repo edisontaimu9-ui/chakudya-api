@@ -3,7 +3,11 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.74.0
+ * Version: 1.75.0
+ * v1.75.0 changes: biochemistry lookup and interpretation (src/biochemistryInterpret.js, no new SQL; reads the rows from sql/045 adult and sql/046 paediatric in clinical_reference_values).
+ *   POST /biochemistry/interpret (one result or a panel of up to 40: age, sex, analyte, value, unit -> low / normal / high, or a category for eGFR, ACR, vitamin D, triglycerides, with the range used, unit conversion and possible causes),
+ *   GET /biochemistry/lookup (the range(s) that apply to a patient, optionally shown in another unit), GET /biochemistry/analytes, GET /biochemistry/reference[?set=&section=]. Any API key.
+ *   Age 18 or more uses the adult set, younger the paediatric set. Ranges that differ by sex, assay platform, altitude, blood-gas sample, CVD risk, diabetes target, elderly or premature are all evaluated when the request does not say which: they agree or the status is 'indeterminate' with `needs`.
  * v1.74.0 changes: Telegram notification for every new developer sign-up (src/signupNotify.js). A Supabase database trigger on auth.users (sql/044) calls POST /hooks/signup with the shared secret
  *   SIGNUP_WEBHOOK_SECRET in x-webhook-secret. Only the sign-up method and whether the address is confirmed are sent, never the email or user id. New route, new secret, new SQL.
  * v1.73.0 changes: Telegram security alerts (src/securityNotify.js): a client failing authentication repeatedly (default 10 in 10 min), a non-root key refused on an admin route, and a client or developer key
@@ -769,6 +773,7 @@ import { harmonise as harmoniseResearch, convertValues as convertResearchValues,
 import { computeMicronutrientAssessment, micronutrientRequirements, micronutrientReference } from "./micronutrientAssessment.js";
 import { computeEnteralPlan, enteralReferenceCatalog, estimateWaterMlPerL, mapFormulaRow, pickFormulaByName } from "./enteralNutrition.js";
 import { computeHarrisBenedict, computeFever, stressFactorConditions, adjustmentReference, stressReferenceCatalog, loadStressFactorReference } from "./stressFactors.js";
+import { biochemistryInterpret, biochemistryLookup, biochemistryAnalytes, biochemistryReferenceCatalog, loadBiochemistryReference } from "./biochemistryInterpret.js";
 import { computeCarbContent, computeMealtimeInsulinDose, carbFoodsReference, handyCarbMeasuresReference, insulinTypesReference, doseAdjustmentReference, carbCountingReferenceCatalog, loadCarbCountingReference } from "./carbCounting.js";
 import { computeRefeedingRiskAdult, computeRefeedingRiskPediatric, computeRefeedingSeverity, computeRefeedingInitiation, refeedingReferenceCatalog, loadRefeedingReference } from "./refeedingNutrition.js";
 import { computeParkland, computeBurnEnergy, computeBurnProtein, computeBurnNitrogenBalance, computeBurnMicronutrients, computeBurnGlycemicTargets, computeMaintenanceFluid, computeIndirectCalorimetry, computePediatricEquations, computeBurnPharmacology, burnReferenceCatalog, loadBurnReference } from "./burnNutrition.js";
@@ -844,9 +849,11 @@ const REFEEDING_CALCULATORS = { "risk-adult": computeRefeedingRiskAdult, "risk-p
 const REFEEDING_POST = Object.keys(REFEEDING_CALCULATORS);
 const STRESS_POST = { "harris-benedict": computeHarrisBenedict, fever: computeFever };
 const STRESS_GET = { conditions: stressFactorConditions, adjustments: adjustmentReference };
+const BIOCHEMISTRY_POST = { interpret: biochemistryInterpret };
+const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAnalytes };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.74.0";
+const CNR_VERSION = "1.75.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1536,6 +1543,10 @@ function routePolicy(resource, method, param, action) {
   }
   // Enteral nutrition calculator (src/enteralNutrition.js): arithmetic on the request body. calculate may read enteral_formulas (read only) when formula_id or formula_name is sent. Any valid key.
   if (resource === "enteral-nutrition" && ((param === "calculate" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Biochemistry lookup and interpretation (src/biochemistryInterpret.js): reference rows read from clinical_reference_values (read only, cached in the Worker), no writes. Any valid key.
+  if (resource === "biochemistry" && ((method === "POST" && Object.hasOwn(BIOCHEMISTRY_POST, param ?? "")) || (method === "GET" && (Object.hasOwn(BIOCHEMISTRY_GET, param ?? "") || param === "reference")))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
   // Carbohydrate counting and insulin dose calculators (src/carbCounting.js): arithmetic on the request body plus reference rows read from clinical_reference_values (read only, cached in the Worker). Any valid key.
@@ -8491,6 +8502,12 @@ function handleRoot(env) {
         "GET  /stress-factors/adjustments   (API key) → 24-hour energy adjustment factors (ventilation, body temperature, sedation, activity)",
         "GET  /stress-factors/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'stress_factors')",
       ],
+      biochemistry: [
+        "POST /biochemistry/interpret   (API key) → {age_years | age_months | age_days, sex?, results: [{analyte, value, unit}] (or analyte, value, unit for one), altitude?, method?, sample?, cvd_risk?, diabetes_target?, elderly?, premature?} → low / normal / high (or a category) per analyte against the stored adult (18+) or paediatric range, with the range used, unit conversion, possible causes, and `needs` when stored ranges disagree",
+        "GET  /biochemistry/lookup?analyte=&age_years=|age_months=|age_days=&sex=[&unit=&altitude=&method=&sample=&cvd_risk=&diabetes_target=&elderly=&premature=]   (API key) → the reference range(s) that apply to that patient, optionally converted to another unit",
+        "GET  /biochemistry/analytes[?set=adult|paediatric&q=]   (API key) → supported analytes with aliases, accepted units, selectors and which sets hold them",
+        "GET  /biochemistry/reference[?set=adult|paediatric&section=]   (API key) → the stored rows (clinical_reference_values, conditions 'biochemistry_adult' and 'biochemistry_paediatric')",
+      ],
       "carb-counting": [
         "POST /carb-counting/carbohydrate-content   (API key) → {carb_per_100g, portion_weight_g | target_carb_g} → carbohydrate in a weighed portion from the food label, or the portion weight that gives a carbohydrate target",
         "POST /carb-counting/insulin-dose   (API key) → {total_carb_g, icr_units_per_10g, current_bg_mmol_l?, target_bg_low_mmol_l?, target_bg_high_mmol_l?, isf_mmol_l_per_unit?} → quick-acting carb dose, optional correction dose (floored at 0) and total, rounded to the stored step. Starting estimate for the diabetes team",
@@ -10688,6 +10705,30 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       else result = post(body, loaded.ref);
       if (!result.ok) return err(result.error, result.status ?? 400);
       return success(result.data, { message: isReference ? "Stress factor reference values (stored in clinical_reference_values)" : `Stress factors: ${param}` });
+    }
+
+    case "biochemistry": {
+      // Reference rows come from clinical_reference_values (conditions 'biochemistry_adult' and 'biochemistry_paediatric'); the logic is in src/biochemistryInterpret.js.
+      const isReference = param === "reference";
+      const post = param && Object.hasOwn(BIOCHEMISTRY_POST, param) ? BIOCHEMISTRY_POST[param] : null;
+      const get = param && Object.hasOwn(BIOCHEMISTRY_GET, param) ? BIOCHEMISTRY_GET[param] : null;
+      if (!isReference && !post && !get) return notFound();
+      if (post && request.method !== "POST") return err("Method not allowed", 405);
+      if ((isReference || get) && request.method !== "GET") return err("Method not allowed", 405);
+      let body = null;
+      if (post) {
+        body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+      }
+      const loaded = await loadBiochemistryReference(db);
+      if (!loaded.ok) return err(loaded.error, loaded.status);
+      const query = Object.fromEntries(url.searchParams);
+      let result;
+      if (isReference) result = biochemistryReferenceCatalog(loaded.ref, query);
+      else if (get) result = get(query, loaded.ref);
+      else result = post(body, loaded.ref);
+      if (!result.ok) return err(result.error, result.status ?? 400);
+      return success(result.data, { message: isReference ? "Biochemistry reference values (stored in clinical_reference_values)" : `Biochemistry: ${param}` });
     }
 
     case "carb-counting": {
