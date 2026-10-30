@@ -203,3 +203,17 @@ test("the webhook sends the welcome email on confirmation and keeps Telegram to 
     assert.equal(f.calls.filter((x) => x.url.includes("gmail.googleapis.com")).length, 1);
   } finally { globalThis.fetch = origFetch; }
 });
+
+// ── Greeting de-duplication ──
+import { stripGreeting as _stripGreeting, parseCopyReply as _parseCopyReply } from "../src/welcomeEmail.js";
+import { test as _t } from "node:test";
+import _assert from "node:assert/strict";
+_t("stripGreeting removes a model-written greeting", () => {
+  _assert.equal(_stripGreeting("Hi there, thank you for setting up your API key."), "Thank you for setting up your API key.");
+  _assert.equal(_stripGreeting("Hello developer! Glad you are here."), "Glad you are here.");
+  _assert.equal(_stripGreeting("Thank you for joining."), "Thank you for joining.");
+});
+_t("parseCopyReply strips the greeting from the opening", () => {
+  const r = _parseCopyReply('{"subject":"Welcome to the registry","opening":"Hi there, thank you for creating an API key for your project."}');
+  _assert.ok(!/^hi/i.test(r.opening));
+});

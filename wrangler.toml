@@ -70,6 +70,9 @@ account_id = "2d878c3281833694bc40ceecd6cf889f"
 # Authentication is not configurable: every route needs a valid API key except GET /,
 # GET /health and the FHIR conformance reads. Do not add a switch for it here.
 FHIR_AUDIT_STORE = "true"
+# Developer emails (src/welcomeEmail.js) are sent as this address. It must be verified under
+# Gmail -> Settings -> Accounts and Import -> Send mail as for the account that owns GMAIL_REFRESH_TOKEN.
+GMAIL_SENDER = "contact@edisontaimu.online"
 # Admin monitor "Errors and latency": store failed and slow requests in request_log (run sql/031 first).
 # Writes are fire-and-forget and fail silently, so this is safe to leave on before the table exists.
 # REQUEST_LOG_SLOW_MS sets what counts as slow (default 1500).
