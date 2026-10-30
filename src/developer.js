@@ -51,7 +51,7 @@ export function recentDays(n = 7, now = new Date()) {
 }
 
 /** Best-effort daily counter (KV is not atomic, so counts are approximate). */
-export async function bumpUsage(env, keyId, now = new Date()) {
+async function bumpUsageRaw(env, keyId, now = new Date()) {
   if (!env.RATE_LIMIT_KV || keyId == null) return;
   const key = usageKvKey(keyId, localDay(now));
   const current = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10);
@@ -122,4 +122,12 @@ export function publicKeyView(row, usage) {
     last_used_at: row.last_used_at || null,
     usage: usage || { today: 0, last_7_days: 0 },
   };
+}
+
+export async function bumpUsage(env, keyId, now = new Date()) {
+  try {
+    return await bumpUsageRaw(env, keyId, now);
+  } catch (e) {
+    return;
+  }
 }

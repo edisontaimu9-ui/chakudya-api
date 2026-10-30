@@ -1235,7 +1235,7 @@ function clientIp(request) {
  * but this should be treated as a setup TODO, not a permanent state. Check
  * GET / -> kv_bound to confirm the binding is actually live.
  */
-async function checkRateLimit(env, bucketKey, limit, windowSeconds) {
+async function checkRateLimitRaw(env, bucketKey, limit, windowSeconds) {
   if (!env.RATE_LIMIT_KV) return { allowed: true, retryAfter: 0 };
 
   const nowSeconds = Date.now() / 1000;
@@ -11297,3 +11297,11 @@ export default {
     await flushUpstreamFailures();
   },
 };
+
+async function checkRateLimit(env, bucketKey, limit, windowSeconds) {
+  try {
+    return await checkRateLimitRaw(env, bucketKey, limit, windowSeconds);
+  } catch (e) {
+    return { allowed: true, retryAfter: 0 };
+  }
+}
