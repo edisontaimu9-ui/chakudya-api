@@ -91,7 +91,13 @@ export async function handleSignupWebhook(request, env, ctx, { success, err }) {
   // Telegram notice: only for the sign-up itself (INSERT). Welcome email: right when the account is created, confirmed or not.
   const tasks = [];
   if (info) tasks.push(notifySignup(env, info));
-  if (account) tasks.push(sendDeveloperEmail(env, "welcome", account));
+  if (account) {
+    // Log the outcome (reason only, never the address) so a skipped or failed send shows up in the Worker logs.
+    tasks.push(
+      sendDeveloperEmail(env, "welcome", account)
+        .then((r) => { try { console.log("welcome email:", JSON.stringify({ sent: !!r?.sent, reason: r?.reason || null, source: r?.source || null })); } catch (_) {} return r; })
+    );
+  }
   for (const task of tasks) {
     try { if (ctx?.waitUntil) ctx.waitUntil(task); } catch (_) { /* never break the reply */ }
   }
