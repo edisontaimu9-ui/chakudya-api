@@ -179,27 +179,26 @@ const helpers = {
 const rec = (over = {}) => ({ id: "u-1", email: "Dev@Example.com", raw_app_meta_data: { provider: "email" }, email_confirmed_at: null, ...over });
 const body = (type, record, old = null) => ({ type, schema: "auth", table: "users", record, old_record: old });
 
-test("parseConfirmedAccount: confirmed INSERT and newly confirmed UPDATE count; unconfirmed, re-updates and other tables do not", () => {
+test("parseNewAccount: any new sign-up with an address counts, confirmed or not; updates and other tables do not", () => {
+  assert.deepEqual(parseConfirmedAccount(body("INSERT", rec())), { userRef: "u-1", to: "dev@example.com" }, "unconfirmed sign-up still gets the welcome email");
   assert.deepEqual(parseConfirmedAccount(body("INSERT", rec({ email_confirmed_at: "2026-10-30T08:00:00Z" }))), { userRef: "u-1", to: "dev@example.com" });
-  assert.deepEqual(parseConfirmedAccount(body("UPDATE", rec({ email_confirmed_at: "2026-10-30T08:00:00Z" }), { email_confirmed_at: null })), { userRef: "u-1", to: "dev@example.com" });
-  assert.equal(parseConfirmedAccount(body("INSERT", rec())), null, "unconfirmed sign-up gets no email yet");
-  assert.equal(parseConfirmedAccount(body("UPDATE", rec({ email_confirmed_at: "2026-10-30T08:00:00Z" }), { email_confirmed_at: "2026-10-01T00:00:00Z" })), null);
-  assert.equal(parseConfirmedAccount(body("DELETE", rec({ email_confirmed_at: "x" }))), null);
-  assert.equal(parseConfirmedAccount({ ...body("INSERT", rec({ email_confirmed_at: "x" })), table: "identities" }), null);
-  assert.equal(parseConfirmedAccount(body("INSERT", rec({ email_confirmed_at: "x", email: undefined }))), null);
+  assert.equal(parseConfirmedAccount(body("UPDATE", rec({ email_confirmed_at: "2026-10-30T08:00:00Z" }), { email_confirmed_at: null })), null, "later confirmation does not send a second email");
+  assert.equal(parseConfirmedAccount(body("DELETE", rec())), null);
+  assert.equal(parseConfirmedAccount({ ...body("INSERT", rec()), table: "identities" }), null);
+  assert.equal(parseConfirmedAccount(body("INSERT", rec({ email: undefined }))), null);
   assert.equal(parseConfirmedAccount(null), null);
 });
 
-test("the webhook sends the welcome email on confirmation and keeps Telegram to the INSERT only", async () => {
+test("the webhook sends the welcome email on sign-up (INSERT) and ignores the later confirmation UPDATE", async () => {
   const env = ENV({ SIGNUP_WEBHOOK_SECRET: "s3cret" }); const f = router(); const p = [];
   const origFetch = globalThis.fetch; globalThis.fetch = f;
   try {
     const mk = (b) => new Request("https://x.test/hooks/signup", { method: "POST", headers: { "x-webhook-secret": "s3cret", "Content-Type": "application/json" }, body: JSON.stringify(b) });
     const c = { waitUntil: (x) => p.push(x) };
-    const upd = await handleSignupWebhook(mk(body("UPDATE", rec({ email_confirmed_at: "2026-10-30T08:00:00Z" }), { email_confirmed_at: null })), env, c, helpers);
-    assert.deepEqual(upd.body.data, { notified: false, emailed: true });
     const ins = await handleSignupWebhook(mk(body("INSERT", rec())), env, c, helpers);
-    assert.deepEqual(ins.body.data, { notified: true });
+    assert.deepEqual(ins.body.data, { notified: true, emailed: true });
+    const upd = await handleSignupWebhook(mk(body("UPDATE", rec({ email_confirmed_at: "2026-10-30T08:00:00Z" }), { email_confirmed_at: null })), env, c, helpers);
+    assert.equal(upd.body.data.notified, false);
     await Promise.all(p);
     assert.equal(f.calls.filter((x) => x.url.includes("gmail.googleapis.com")).length, 1);
   } finally { globalThis.fetch = origFetch; }

@@ -1,5 +1,5 @@
 // Developer emails (v1.76.0), sent from the maintainer's Gmail through the Gmail API.
-//   welcome      a developer's account is confirmed   (POST /hooks/signup, sql/047)
+//   welcome      a developer's account is created     (POST /hooks/signup, sql/047; sent at sign-up, confirmed or not)
 //   key_created  a developer created an API key       (POST /developer/keys)
 // The wording comes from the existing Groq setup (same key and model as memory consolidation), but only the
 // subject and a short opening are model-written. Every fact (limits, links, the security warning) is fixed text
@@ -55,9 +55,9 @@ const FALLBACKS = {
     { subject: "Your new key is set up", opening: "Your latest Chakudya API key is live and ready to use. Below is a short summary so you can tell your keys apart." },
   ],
   welcome: [
-    { subject: "Welcome to the Chakudya Nutrition Registry", opening: "Thank you for creating a Chakudya developer account. Your email is confirmed, and you can now create API keys for Malawi's open food and nutrition data." },
+    { subject: "Welcome to the Chakudya Nutrition Registry", opening: "Thank you for creating a Chakudya developer account. Your account is ready, and you can now create API keys for Malawi's open food and nutrition data." },
     { subject: "You are in: Chakudya developer account", opening: "Your Chakudya developer account is ready. We built this registry so developers can work with Malawi's food and nutrition data, and we are glad you are here." },
-    { subject: "Thanks for joining Chakudya", opening: "Your email is confirmed and your account is active. Whatever you are building, the registry is here to give it solid food and nutrition data." },
+    { subject: "Thanks for joining Chakudya", opening: "Your account is created and ready to go. Whatever you are building, the registry is here to give it solid food and nutrition data." },
   ],
 };
 
@@ -89,7 +89,7 @@ export function fallbackCopy(kind, rand = () => 0) {
 export function buildCopyMessages(kind, label, rand = Math.random) {
   const event = kind === "key_created"
     ? `The developer just created an API key${label ? ` for a project they named ${JSON.stringify(label)}` : ""}.`
-    : "The developer just confirmed their email address for a new account.";
+    : "The developer just created a new account.";
   return [
     {
       role: "system",

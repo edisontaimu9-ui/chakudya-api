@@ -1,8 +1,8 @@
 -- 047: send the sign-up webhook with the address, and also when an address becomes confirmed.
 -- Replaces the function from sql/044. The Worker uses this for two things:
 --   * the Telegram "new developer" notice (INSERT only, no address is ever sent to Telegram), and
---   * the welcome email (src/welcomeEmail.js), sent once the address is confirmed: right away for Google or
---     Facebook sign-ups, and after the link is clicked for email sign-ups (the UPDATE of email_confirmed_at).
+--   * the welcome email (src/welcomeEmail.js), sent as soon as the account is created (the INSERT), whether or not the
+--     address is confirmed. The later confirmation UPDATE is ignored by the Worker, so no second email is sent.
 --
 -- BEFORE RUNNING: replace the placeholder below.
 --   <SIGNUP_WEBHOOK_SECRET>  the SAME value you used in sql/044 and set as the Worker secret SIGNUP_WEBHOOK_SECRET.

@@ -4,8 +4,8 @@
 // Only the sign-up method (email, google, ...) and whether the address is already confirmed are sent to Telegram.
 // The email, the user id and any profile data are never sent there; notify.js would drop them anyway. The user id is
 // used only inside the dedupe key, which lives in KV and never reaches Telegram.
-// v1.76.0: the same hook also drives the welcome email (src/welcomeEmail.js). The trigger (sql/047) now sends the
-// address and also fires when email_confirmed_at is set, so the email goes only to a confirmed address.
+// v1.76.0: the same hook also drives the welcome email (src/welcomeEmail.js). The trigger (sql/047) sends the
+// address on INSERT, so the welcome email goes out as soon as an account is created (no need to wait for confirmation).
 
 import { notify } from "./notify.js";
 import { sendDeveloperEmail } from "./welcomeEmail.js";
@@ -34,24 +34,21 @@ export function parseSignup(body) {
 }
 
 /**
- * For the welcome email (v1.76.0): the account is confirmed and has an address. True for a sign-up that arrives already
- * confirmed (Google, Facebook) and for an UPDATE where email_confirmed_at went from empty to set (email sign-up, after the
- * developer clicks the link). The address is returned for the emailer only; it never goes to Telegram. Null otherwise.
+ * For the welcome email: a brand-new account that has an address. The email goes out as soon as the account is created
+ * (INSERT), whether or not the address is confirmed yet. An UPDATE (the later email confirmation) returns null, because
+ * the welcome email was already sent at sign-up (and welcomeEmail.js dedupes per user anyway). The address is returned
+ * for the emailer only; it never goes to Telegram. Null otherwise.
  */
-export function parseConfirmedAccount(body) {
+export function parseNewAccount(body) {
   if (!body || body.schema !== "auth" || body.table !== "users") return null;
+  if (body.type !== "INSERT") return null;
   const rec = body.record;
   if (!rec || typeof rec !== "object" || !rec.id || !rec.email) return null;
-  const nowConfirmed = !!(rec.email_confirmed_at || rec.confirmed_at);
-  if (!nowConfirmed) return null;
-  if (body.type === "UPDATE") {
-    const old = body.old_record;
-    if (old && (old.email_confirmed_at || old.confirmed_at)) return null; // already confirmed before: not new
-  } else if (body.type !== "INSERT") {
-    return null;
-  }
   return { userRef: String(rec.id), to: String(rec.email).trim().toLowerCase() };
 }
+
+/** Kept for backward compatibility with older imports. */
+export const parseConfirmedAccount = parseNewAccount;
 
 /** Sends the Telegram message for one sign-up. Never throws. */
 export async function notifySignup(env, info = {}) {
@@ -88,10 +85,10 @@ export async function handleSignupWebhook(request, env, ctx, { success, err }) {
   if (!body) return err("A JSON body is required");
 
   const info = parseSignup(body);
-  const account = parseConfirmedAccount(body);
+  const account = parseNewAccount(body);
   if (!info && !account) return success({ notified: false }, { message: "Ignored: not a sign-up" });
 
-  // Telegram notice: only for the sign-up itself (INSERT). Welcome email: once the address is confirmed.
+  // Telegram notice: only for the sign-up itself (INSERT). Welcome email: right when the account is created, confirmed or not.
   const tasks = [];
   if (info) tasks.push(notifySignup(env, info));
   if (account) tasks.push(sendDeveloperEmail(env, "welcome", account));
