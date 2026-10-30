@@ -70,7 +70,7 @@ export async function handleAdminOverview(request, db, env, { success, err }) {
       top: usages
         .sort((a, b) => b.last_7_days - a.last_7_days)
         .slice(0, 20)
-        .map(({ k, daily, today, last_7_days }) => ({ id: k.id, label: k.label, role: k.role || "admin", last_used_at: k.last_used_at || null, today, last_7_days, daily })),
+        .map(({ k, daily, today, last_7_days }) => ({ id: k.id, label: k.label, role: k.role || "admin", owner_email: k.owner_email || null, key_prefix: k.key_prefix || null, last_used_at: k.last_used_at || null, today, last_7_days, daily })),
     };
   } catch (_) { /* leave defaults */ }
 
