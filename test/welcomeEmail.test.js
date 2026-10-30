@@ -74,7 +74,8 @@ test("generateCopy uses Groq when valid and falls back on every failure", async 
 
   const noKey = await generateCopy(ENV({ GROQ_API_KEY: undefined }), "welcome", null, router());
   assert.equal(noKey.source, "fallback");
-  assert.equal(noKey.subject, fallbackCopy("welcome").subject);
+  const subjects = [0, 0.4, 0.9].map((r) => fallbackCopy("welcome", () => r).subject);
+  assert.ok(subjects.includes(noKey.subject));
 
   assert.equal((await generateCopy(ENV(), "welcome", null, router({ groq: () => ({ ok: false, status: 429, json: async () => ({}) }) }))).source, "fallback");
   assert.equal((await generateCopy(ENV(), "welcome", null, router({ groq: () => groqReply("gibberish") }))).source, "fallback");
@@ -216,4 +217,25 @@ _t("stripGreeting removes a model-written greeting", () => {
 _t("parseCopyReply strips the greeting from the opening", () => {
   const r = _parseCopyReply('{"subject":"Welcome to the registry","opening":"Hi there, thank you for creating an API key for your project."}');
   _assert.ok(!/^hi/i.test(r.opening));
+});
+
+// ── Dynamic copy ──
+test("fallback copy has several variants and the prompt varies between calls", () => {
+  const subjects = new Set([0, 0.4, 0.9].map((r) => fallbackCopy("key_created", () => r).subject));
+  assert.ok(subjects.size >= 2);
+  const a = buildCopyMessages("welcome", null, () => 0)[1].content;
+  const b = buildCopyMessages("welcome", null, () => 0.99)[1].content;
+  assert.notEqual(a, b);
+  assert.doesNotMatch(a + b, /cnr_|@/);
+});
+test("parseCopyReply keeps a safe closing and drops an unsafe one", () => {
+  const ok = parseCopyReply('{"subject":"Welcome to the registry","opening":"Thank you for joining us today, we are glad.","closing":"Reply any time if you get stuck."}');
+  assert.equal(ok.closing, "Reply any time if you get stuck.");
+  const bad = parseCopyReply('{"subject":"Welcome to the registry","opening":"Thank you for joining us today, we are glad.","closing":"Email me at x@y.com"}');
+  assert.equal(bad.closing, undefined);
+});
+test("composeBody uses the model closing and varies the greeting", () => {
+  const body = composeBody("welcome", { ...fallbackCopy("welcome"), closing: "Reply any time." }, {}, {});
+  assert.match(body, /Reply any time\./);
+  assert.match(body, /^(Hello,|Hi,|Hello there,)/);
 });
