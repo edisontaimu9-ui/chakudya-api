@@ -92,10 +92,20 @@ export async function handleSignupWebhook(request, env, ctx, { success, err }) {
   const tasks = [];
   if (info) tasks.push(notifySignup(env, info));
   if (account) {
-    // Log the outcome (reason only, never the address) so a skipped or failed send shows up in the Worker logs.
+    // Log the outcome (reason only, never the address). A send that was skipped before reaching Gmail (duplicate,
+    // daily cap, bad address, not configured...) is also sent to Telegram, so it is visible without the Worker logs.
+    // Real Gmail failures (token_*, gmail_*) are already alerted by welcomeEmail.js.
     tasks.push(
-      sendDeveloperEmail(env, "welcome", account)
-        .then((r) => { try { console.log("welcome email:", JSON.stringify({ sent: !!r?.sent, reason: r?.reason || null, source: r?.source || null })); } catch (_) {} return r; })
+      sendDeveloperEmail(env, "welcome", account).then(async (r) => {
+        try { console.log("welcome email:", JSON.stringify({ sent: !!r?.sent, reason: r?.reason || null, source: r?.source || null })); } catch (_) {}
+        try {
+          const reason = String(r?.reason || "");
+          if (!r?.sent && reason && !/^(token_|gmail_)/.test(reason)) {
+            await notify(env, "email.failed", { kind: "welcome", reason }, { dedupeKey: `email.skipped:${reason}`, ttlS: 3600 });
+          }
+        } catch (_) { /* never break the reply */ }
+        return r;
+      })
     );
   }
   for (const task of tasks) {
