@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.75.0
+ * Version: 1.76.0
+ * v1.76.0 changes: developer emails from the maintainer's Gmail (src/welcomeEmail.js). A welcome email when a developer's address is confirmed (POST /hooks/signup, sql/047) and a "key created" email after POST /developer/keys.
+ *   The subject and opening are written by Groq (same key and model as memory consolidation); every fact is fixed text, and a fixed message is used if Groq fails. The raw key is never emailed. New secrets: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN.
  * v1.75.0 changes: biochemistry lookup and interpretation (src/biochemistryInterpret.js, no new SQL; reads the rows from sql/045 adult and sql/046 paediatric in clinical_reference_values).
  *   POST /biochemistry/interpret (one result or a panel of up to 40: age, sex, analyte, value, unit -> low / normal / high, or a category for eGFR, ACR, vitamin D, triglycerides, with the range used, unit conversion and possible causes),
  *   GET /biochemistry/lookup (the range(s) that apply to a patient, optionally shown in another unit), GET /biochemistry/analytes, GET /biochemistry/reference[?set=&section=]. Any API key.
@@ -758,6 +760,7 @@ import { handleAdminHealthHistory, runHealthProbe, HEALTH_CRON } from "./healthM
 import { notifyFoodEvent } from "./foodNotify.js";
 import { notifyKeyEvent } from "./keyNotify.js";
 import { handleSignupWebhook } from "./signupNotify.js";
+import { sendDeveloperEmail } from "./welcomeEmail.js";
 import { notifyApiError } from "./errorNotify.js";
 import { notifyAuthFailure, notifyAdminDenied, notifyRateLimited } from "./securityNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
@@ -853,7 +856,7 @@ const BIOCHEMISTRY_POST = { interpret: biochemistryInterpret };
 const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAnalytes };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.75.0";
+const CNR_VERSION = "1.76.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1235,7 +1238,7 @@ function clientIp(request) {
  * but this should be treated as a setup TODO, not a permanent state. Check
  * GET / -> kv_bound to confirm the binding is actually live.
  */
-async function checkRateLimitRaw(env, bucketKey, limit, windowSeconds) {
+async function checkRateLimit(env, bucketKey, limit, windowSeconds) {
   if (!env.RATE_LIMIT_KV) return { allowed: true, retryAfter: 0 };
 
   const nowSeconds = Date.now() / 1000;
@@ -9767,7 +9770,7 @@ async function handleDeveloperKeys(request, db, env, idParam, onEvent = () => {}
     const row = buildConsumerKeyRow({ keyHash: await sha256Hex(rawKey), label: lbl.value, user, rawKey });
     const ins = await db.insert("api_keys", row);
     if (!ins.ok) return err(ins.body?.message || "Key creation failed", ins.status);
-    onEvent("created", { via: "developer", id: ins.body?.id, label: lbl.value });
+    onEvent("created", { via: "developer", id: ins.body?.id, label: lbl.value, email: user.email, prefix: row.key_prefix });
     if (firstKey) onEvent("new_user", { id: ins.body?.id, label: lbl.value, userRef: user.id });
 
     return success(publicKeyView({ ...ins.body, key_prefix: row.key_prefix }), {
@@ -9801,6 +9804,10 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
   // Telegram key notifications run in ctx.waitUntil after the database write succeeded; they never touch the response.
   const keyEvent = (kind, info) => {
     try { ctx.waitUntil(notifyKeyEvent(env, kind, info)); } catch (_) { /* notifications must never break a response */ }
+    // Email to the developer who created the key (never the raw key; see src/welcomeEmail.js).
+    if (kind === "created" && info?.via === "developer" && info.email) {
+      try { ctx.waitUntil(sendDeveloperEmail(env, "key_created", { to: info.email, keyId: info.id, label: info.label, prefix: info.prefix })); } catch (_) { /* never break a response */ }
+    }
   };
   switch (resource) {
     case "fhir": {
@@ -11297,11 +11304,3 @@ export default {
     await flushUpstreamFailures();
   },
 };
-
-async function checkRateLimit(env, bucketKey, limit, windowSeconds) {
-  try {
-    return await checkRateLimitRaw(env, bucketKey, limit, windowSeconds);
-  } catch (e) {
-    return { allowed: true, retryAfter: 0 };
-  }
-}

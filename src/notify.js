@@ -30,6 +30,7 @@ export const EVENTS = {
   "user.new":              { emoji: "👤", title: "New developer (first API key)" },
   "key.created":           { emoji: "🔑", title: "API key created" },
   "key.revoked":           { emoji: "🗝️", title: "API key revoked" },
+  "email.failed":          { emoji: "📧", title: "Developer email not sent" },
   "api.error":             { emoji: "🚨", title: "API error (5xx)" },
   "upstream.failure":      { emoji: "⚠️", title: "Upstream service failing" },
   "security.auth_failures": { emoji: "🛡️", title: "Repeated failed authentication", critical: true },

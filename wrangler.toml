@@ -27,6 +27,10 @@ account_id = "2d878c3281833694bc40ceecd6cf889f"
 #   npx wrangler secret put GROQ_VISION_MODEL   (optional override)
 #   npx wrangler secret put INGEST_WEBHOOK_SECRET (shared secret for POST /rag/webhook)
 #   npx wrangler secret put SIGNUP_WEBHOOK_SECRET (shared secret for POST /hooks/signup, the Telegram sign-up notice; same value as in sql/044)
+#   npx wrangler secret put GMAIL_CLIENT_ID      (developer emails, src/welcomeEmail.js: OAuth client from Google Cloud)
+#   npx wrangler secret put GMAIL_CLIENT_SECRET
+#   npx wrangler secret put GMAIL_REFRESH_TOKEN   (refresh token for edisontaimu9@gmail.com, scope gmail.send; publish the OAuth app so it does not expire)
+#   (optional [vars]) GMAIL_SENDER (default edisontaimu9@gmail.com), EMAIL_NOTIFY="false" to stop sending, EMAIL_MAX_PER_DAY (default 100), DOCS_URL (default https://chakudya.xyz)
 #   (optional) TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID: not needed while ALERT_WEBHOOK_URL is a Telegram sendMessage URL; src/notify.js reuses that bot and chat
 #
 # SUPABASE_URL / SUPABASE_KEY also power developer sign-in (Supabase Auth) and the
