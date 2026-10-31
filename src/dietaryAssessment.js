@@ -220,6 +220,12 @@ export function parseAssessmentRequest(body) {
     if (!Number.isFinite(energyTargetKcal) || energyTargetKcal < 200 || energyTargetKcal > 8000) return { ok: false, error: "'energy_target_kcal' must be 200-8000" };
   }
 
+  let method = null;
+  if (body.assessment_method != null && body.assessment_method !== "") {
+    method = String(body.assessment_method).trim().toLowerCase().replace(/[\s-]+/g, "_");
+    if (!ASSESSMENT_METHODS[method]) return { ok: false, error: `'assessment_method' must be one of: ${Object.keys(ASSESSMENT_METHODS).join(", ")}` };
+  }
+
   let rawDays;
   if (Array.isArray(body.days)) rawDays = body.days;
   else if (body.meals != null || body.ingredients != null || body.intake != null) {
@@ -256,6 +262,7 @@ export function parseAssessmentRequest(body) {
       trimester: body.trimester,
       monthsPostpartum: body.months_postpartum,
       suggestFoods: body.suggest_foods !== false,
+      assessmentMethod: method,
       days,
     },
   };
@@ -291,6 +298,96 @@ export function buildEnergyTarget(req) {
   return { kcal: Math.round(kcal), source: "IOM EER from the energy engine (POST /energy/requirements)", ...(note ? { note } : {}) };
 }
 
+// ─── Assessment method and misreporting screen ──────────────────────────────
+// Source: Dao et al. 2018 (Public Health Nutr 22:404-418), DanoneDAT / NCI Dietary Assessment Primer guidance:
+// record how the intake was collected, and screen reported energy intake against BMR (Schofield) to FLAG possible
+// under- or over-reporting. The screen identifies, it does not exclude anyone from analysis.
+
+export const ASSESSMENT_METHODS = {
+  "24h_recall": { label: "24 h recall", represents: "recent intake", note: "A single recall describes one day, not usual intake. Repeat on non-consecutive days (ideally unannounced) and adjust for day-to-day variation to estimate usual intake." },
+  food_record_weighed: { label: "Weighed food record", represents: "recent intake", note: "Most precise portion data, but the burden is high and recording can change what people eat. 3 to 7 days is the usual period." },
+  food_record_estimated: { label: "Estimated (non-weighed) food record", represents: "recent intake", note: "Portions are estimated with household measures, models or photos, so they are less precise than weighing. Recording can change what people eat." },
+  ffq: { label: "Food frequency questionnaire", represents: "habitual intake", note: "Describes habitual intake from a fixed food list with estimated portions. It ranks people better than it measures absolute intake, and it needs a population-specific food list and validation." },
+  diet_history: { label: "Diet history", represents: "habitual intake", note: "An interviewer-led review of the usual pattern. Quality depends on the interviewer and on the person's memory." },
+  other: { label: "Other or mixed method", represents: "unspecified", note: "State how the intake was collected so the result can be interpreted." },
+};
+
+// Schofield (1985) weight-only equations, BMR in MJ/day: [age upper bound (exclusive), slope, intercept].
+const SCHOFIELD = {
+  male: [[3, 0.255, -0.226], [10, 0.0937, 2.15], [18, 0.0769, 2.43], [30, 0.0669, 2.28], [60, 0.0592, 2.48], [Infinity, 0.0563, 2.15]],
+  female: [[3, 0.244, -0.13], [10, 0.0842, 2.12], [18, 0.0465, 3.18], [30, 0.0546, 2.33], [60, 0.0407, 2.9], [Infinity, 0.0424, 2.38]],
+};
+const KCAL_PER_MJ = 239.006;
+
+/** BMR in kcal/day from the Schofield weight-only equations, or null when sex, age or weight are missing or invalid. */
+export function schofieldBmr({ sex, ageYears, weightKg }) {
+  const rows = SCHOFIELD[sex];
+  if (!rows || !isNum(ageYears) || ageYears < 0 || !isNum(weightKg) || weightKg <= 0) return null;
+  const [, slope, intercept] = rows.find(([upper]) => ageYears < upper);
+  return Math.round((slope * weightKg + intercept) * KCAL_PER_MJ);
+}
+
+// Goldberg / Black cut-offs (Black 2000): within-person CV of energy intake, of BMR, and of PAL.
+const CV_WITHIN_EI = 23;
+const CV_WITHIN_BMR = 8.5;
+const CV_TOTAL_PAL = 15;
+const DEFAULT_PAL = 1.55;
+const PAL_BY_CATEGORY = { sedentary: 1.4, low_active: 1.5, active: 1.75, very_active: 2.0 };
+
+/**
+ * Compares reported energy intake (EI) with BMR. EI:BMR is judged against the person's PAL with 95% limits that widen
+ * when fewer days were recorded. Returns { assessed: false, reason } when it cannot be applied.
+ */
+export function misreportingScreen({ kcalIntake, sex, ageYears, weightKg, days, pal, palCategory, lifeStageType }) {
+  const skip = (reason) => ({ assessed: false, reason });
+  if (kcalIntake == null) return skip("No energy intake (kcal) in the data.");
+  if (lifeStageType === "pregnancy" || lifeStageType === "lactation") return skip("Not applied in pregnancy or lactation: the PAL-based limits do not hold for these life stages.");
+  if (!sex) return skip("Send 'sex' (male or female) to calculate BMR.");
+  if (!isNum(weightKg)) return skip("Send 'weight_kg' to calculate BMR.");
+  const bmr = schofieldBmr({ sex, ageYears, weightKg });
+  if (bmr == null) return skip("BMR could not be calculated from the age, sex and weight given.");
+
+  let palUsed = DEFAULT_PAL;
+  let palSource = `default of ${DEFAULT_PAL} (Goldberg), because no pal or pal_category was sent`;
+  const palNum = Number(pal);
+  if (pal != null && pal !== "" && Number.isFinite(palNum) && palNum >= 1 && palNum <= 2.5) {
+    palUsed = palNum;
+    palSource = "supplied by the caller";
+  } else if (palCategory && PAL_BY_CATEGORY[palCategory]) {
+    palUsed = PAL_BY_CATEGORY[palCategory];
+    palSource = `mid-point of the '${palCategory}' category`;
+  }
+
+  const d = Math.max(1, days);
+  const s = Math.sqrt((CV_WITHIN_EI ** 2) / d + CV_WITHIN_BMR ** 2 + CV_TOTAL_PAL ** 2);
+  const lower = rnd(palUsed * Math.exp((-2 * s) / 100), 2);
+  const upper = rnd(palUsed * Math.exp((2 * s) / 100), 2);
+  const ratio = rnd(kcalIntake / bmr, 2);
+  const status = ratio < lower ? "possible_under_reporting" : ratio > upper ? "possible_over_reporting" : "plausible";
+
+  const notes = [
+    "This identifies possible misreporting. It is not a reason to exclude the person from analysis, and on any single day intake above or below the range is expected.",
+    d < 3 ? `Only ${d} day${d === 1 ? "" : "s"} of intake, so the limits are wide. More days narrow them.` : null,
+    ageYears < 18 ? "These limits come from adult data. For children and adolescents read the result with caution." : null,
+    status === "possible_under_reporting" ? "Under-reporting is common in dietary assessment (forgotten foods, smaller portions, social desirability). Nutrient gaps in this record may be overstated." : null,
+    status === "possible_over_reporting" ? "Check portion sizes and double-counted foods before trusting this record." : null,
+  ].filter(Boolean);
+
+  return {
+    assessed: true,
+    reported_energy_kcal: Math.round(kcalIntake),
+    bmr_kcal: bmr,
+    bmr_equation: "Schofield (1985), weight-only",
+    ei_bmr_ratio: ratio,
+    pal_used: palUsed,
+    pal_source: palSource,
+    acceptable_range: { lower, upper },
+    status,
+    days_used: d,
+    notes,
+  };
+}
+
 // ─── The assessment ─────────────────────────────────────────────────────────
 
 /**
@@ -304,6 +401,7 @@ export function buildEnergyTarget(req) {
  */
 export function assessDiet(p) {
   const { stage, ageYears, weightKg, days, energy, coverage } = p;
+  const methodInfo = p.method && ASSESSMENT_METHODS[p.method] ? { id: p.method, ...ASSESSMENT_METHODS[p.method] } : null;
   const n = days.length;
   if (!n) return { ok: false, error: "No day had any food or intake to assess" };
 
@@ -486,6 +584,18 @@ export function assessDiet(p) {
     "A food with no value for a nutrient counts as zero. Check 'confidence' and 'data_coverage_percent' before acting on a gap.",
     "Cooking losses, bioavailability and supplements are not modelled.",
   ];
+  const misreporting = misreportingScreen({
+    kcalIntake,
+    sex: p.sex,
+    ageYears,
+    weightKg,
+    days: n,
+    pal: p.pal,
+    palCategory: p.palCategory,
+    lifeStageType: stage.life_stage_type,
+  });
+  if (misreporting.status === "possible_under_reporting") notes.push("Reported energy intake is low for this person's BMR, so possible under-reporting. See 'misreporting'.");
+  if (methodInfo) notes.push(`Method: ${methodInfo.label} (${methodInfo.represents}). ${methodInfo.note}`);
   if (n < 3) notes.unshift(`Only ${n} day${n === 1 ? "" : "s"} analysed. Day-to-day intake varies a lot, so 3 or more days gives a more reliable picture of usual intake.`);
   if (p.skippedDays) notes.push(`${p.skippedDays} day(s) were left out because none of their foods could be resolved.`);
 
@@ -502,7 +612,9 @@ export function assessDiet(p) {
         above_limit_count: excesses.length,
         priority_gaps: gaps.slice(0, 5).map(gapView),
       },
+      assessment_method: methodInfo,
       energy: energyBlock,
+      misreporting,
       macronutrients,
       nutrients,
       gaps: gaps.map(gapView),
@@ -528,6 +640,8 @@ export function dietaryAssessmentReference() {
         intake: "Nutrient totals for one day, e.g. the total_nutrients from /meals/analyze. Keys: kcal, protein_g, carbs_g, fat_g, fiber_g and any assessable nutrient.",
         person: "age (or life_stage), sex, life_stage_type (normal, pregnancy, lactation). Optional: weight_kg, height_cm, pal_category, trimester, months_postpartum, energy_target_kcal.",
         suggest_foods: "Default true. Adds the foods richest in the top gap nutrients (per 100 g).",
+        assessment_method: `Optional. How the intake was collected: ${Object.keys(ASSESSMENT_METHODS).join(", ")}. Echoed with what it represents (recent or habitual intake) and its limits.`,
+        pal: "Optional (1 to 2.5). Used for the misreporting screen. Falls back to pal_category, then 1.55.",
       },
       assessable_nutrients: assessableNutrients().map((k) => ({
         nutrient: k,
@@ -552,7 +666,9 @@ export function dietaryAssessmentReference() {
         "UL is checked against average intake from food. For several nutrients the UL covers supplements or fortification only, and the entry says so.",
         "Energy target is the caller's own, or the IOM EER when weight, height and PAL are supplied.",
         "Macronutrient shares use Atwater factors 4/4/9 against the AMDR for the age.",
+        "Misreporting screen: BMR from the Schofield (1985) weight-only equations (needs sex and weight_kg). EI:BMR is compared with PAL x exp(+/-2S/100), where S = sqrt(23^2/days + 8.5^2 + 15^2) (Goldberg/Black). It flags possible under- or over-reporting and does not exclude anyone. Not applied in pregnancy or lactation.",
       ],
+      assessment_methods: Object.entries(ASSESSMENT_METHODS).map(([id, m]) => ({ id, ...m })),
       source: SOURCE,
     },
   };

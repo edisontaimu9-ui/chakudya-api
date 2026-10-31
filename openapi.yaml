@@ -9093,7 +9093,11 @@ paths:
         from the share of foods that have a value, so a low result caused by missing food-table data is marked. Unless
         `suggest_foods` is false, the foods richest in the top gap nutrients (per 100 g) are added. Eleven nutrients beyond
         those in /dri/compare are covered (thiamin, riboflavin, niacin, B6, E, pantothenic acid, biotin, phosphorus,
-        selenium, copper, manganese). A screen against reference values, not a diagnosis.
+        selenium, copper, manganese). Optional `assessment_method` (24h_recall, food_record_weighed, food_record_estimated,
+        ffq, diet_history, other) is echoed with what it represents and its limits. A `misreporting` block compares reported
+        energy with BMR (Schofield 1985, needs sex and weight_kg) as EI:BMR against the PAL (`pal`, `pal_category`, or 1.55)
+        using Goldberg/Black 95% limits that widen with fewer days. It flags possible under- or over-reporting and never
+        excludes anyone; it is not applied in pregnancy or lactation. A screen against reference values, not a diagnosis.
 
         '
       requestBody:
@@ -9143,6 +9147,15 @@ paths:
                 suggest_foods:
                   type: boolean
                   default: true
+                assessment_method:
+                  type: string
+                  enum: [24h_recall, food_record_weighed, food_record_estimated, ffq, diet_history, other]
+                  description: How the intake was collected. Echoed with what it represents (recent or habitual intake) and its limits.
+                pal:
+                  type: number
+                  minimum: 1
+                  maximum: 2.5
+                  description: Physical activity level for the misreporting screen. Falls back to pal_category, then 1.55.
                 days:
                   type: array
                   minItems: 1

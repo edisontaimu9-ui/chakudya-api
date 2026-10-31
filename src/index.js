@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.77.0
+ * Version: 1.78.0
+ * v1.78.0 changes: dietary method and misreporting screen on POST /dietary-assessment (src/dietaryAssessment.js, no SQL, any API key; Dao et al. 2018 toolkits review, DanoneDAT / NCI Primer).
+ *   New optional body field assessment_method (24h_recall, food_record_weighed, food_record_estimated, ffq, diet_history, other) echoed with what it represents and its limits. New "misreporting" block: Schofield (1985) BMR,
+ *   EI:BMR against the PAL (pal, pal_category, or 1.55) with Goldberg/Black 95% limits that widen with fewer days. It flags possible under- or over-reporting and never excludes anyone. Not applied in pregnancy or lactation.
  * v1.77.0 changes: nutrition-focused physical examination (NFPE), src/nfpe.js, sql/048 (reference rows in clinical_reference_values, condition 'nfpe'; Krause Appendix 11).
  *   POST /nfpe/interpret (site gradings, Academy/ASPEN characteristics for acute, chronic or social/environmental context with the two-characteristic rule, and observed findings -> printed descriptors,
  *   possible nutrition etiologies ranked by supporting findings, nonnutritional causes to exclude), GET /nfpe/sites, /nfpe/findings[?system=&q=&etiology=], /nfpe/systems, /nfpe/aspen[?context=], /nfpe/reference. Any API key.
@@ -860,7 +863,7 @@ const BIOCHEMISTRY_POST = { interpret: biochemistryInterpret };
 const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAnalytes };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.77.0";
+const CNR_VERSION = "1.78.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -5543,7 +5546,7 @@ async function handleEnteralCalculate(body, db) {
 /**
  * POST /dietary-assessment
  * Body: { age | life_stage, sex?, life_stage_type?, weight_kg?, height_cm?, pal_category?, trimester?, months_postpartum?, energy_target_kcal?,
- *         suggest_foods?: boolean (default true),
+ *         suggest_foods?: boolean (default true), assessment_method?, pal?,
  *         days: [{ date?, meals: [{ meal_type?, ingredients }] | ingredients: [...] | intake: { nutrient totals } }] }
  * (For one day, meals / ingredients / intake may be sent at the top level.)
  * Foods are resolved exactly as in /meals/analyze (resolveIngredientsList), summed per day, then assessDiet() (src/dietaryAssessment.js) compares the average with
@@ -5586,6 +5589,10 @@ async function handleDietaryAssessment(request, db, env) {
     stage: req.stage,
     ageYears: req.ageYears,
     weightKg: req.weightKg,
+    sex: req.sex,
+    pal: req.pal,
+    palCategory: req.palCategory ? String(req.palCategory).trim().toLowerCase().replace(/[\s-]+/g, "_") : null,
+    method: req.assessmentMethod,
     days,
     energy: buildEnergyTarget(req),
     coverage: coverageOf(allResolved, fields),
@@ -8583,7 +8590,7 @@ function handleRoot(env) {
         "GET  /critical-care/reference[?section=]   (API key) → the tables behind the calculators and the known issues in the source",
       ],
       "dietary-assessment": [
-        "POST /dietary-assessment   (API key, rate-limited) → body {age|life_stage, sex?, life_stage_type?, weight_kg?, height_cm?, pal_category?, trimester?, months_postpartum?, energy_target_kcal?, suggest_foods?, days:[{date?, meals:[{meal_type?, ingredients}] | ingredients | intake:{totals}}]} (1-7 days, max 40 ingredients; one day may be sent at the top level) → average intake vs DRI (EAR/RDA/AI/UL, sodium CDRR) per nutrient incl. 11 extra nutrients, energy vs IOM EER, macro % vs AMDR, food-group coverage, ranked gaps (likely_inadequate / borderline / possibly_low) and excesses, confidence from data coverage, and the foods richest in the top gaps; screening only, not a diagnosis",
+        "POST /dietary-assessment   (API key, rate-limited) → body {age|life_stage, sex?, life_stage_type?, weight_kg?, height_cm?, pal_category?, trimester?, months_postpartum?, energy_target_kcal?, suggest_foods?, assessment_method?, days:[{date?, meals:[{meal_type?, ingredients}] | ingredients | intake:{totals}}]} (1-7 days, max 40 ingredients; one day may be sent at the top level) → average intake vs DRI (EAR/RDA/AI/UL, sodium CDRR) per nutrient incl. 11 extra nutrients, energy vs IOM EER, macro % vs AMDR, food-group coverage, ranked gaps (likely_inadequate / borderline / possibly_low) and excesses, confidence from data coverage, the foods richest in the top gaps, the assessment_method with its limits, and a misreporting screen (Schofield BMR, EI:BMR vs PAL); screening only, not a diagnosis",
         "GET  /dietary-assessment/reference   (API key) → assessable nutrients, status definitions, accepted input, method notes",
       ],
       meals: [

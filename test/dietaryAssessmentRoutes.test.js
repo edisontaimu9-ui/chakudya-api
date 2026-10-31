@@ -55,6 +55,19 @@ describe("/dietary-assessment", () => {
     assert.ok(r.body.data.assessable_nutrients.length >= 26);
   });
 
+  test("returns the method and the misreporting screen end to end", async () => {
+    const r = await read(await call("POST", "/dietary-assessment", {
+      age: 25, sex: "female", weight_kg: 60, assessment_method: "ffq",
+      days: [{ ingredients: [{ food_name: "maize flour", quantity: 100 }] }],
+    }));
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.assessment_method.id, "ffq");
+    assert.equal(r.body.data.misreporting.assessed, true);
+    assert.equal(r.body.data.misreporting.bmr_kcal, 1340);
+    assert.equal(r.body.data.misreporting.status, "possible_under_reporting");
+    assert.equal((await call("POST", "/dietary-assessment", { age: 25, sex: "female", assessment_method: "nope", days: [{ intake: { kcal: 1 } }] })).status, 400);
+  });
+
   test("400 on bad input", async () => {
     assert.equal((await call("POST", "/dietary-assessment", { age: 25, sex: "female" })).status, 400);
     assert.equal((await call("POST", "/dietary-assessment", { sex: "female", days: [{ intake: { kcal: 1 } }] })).status, 400);

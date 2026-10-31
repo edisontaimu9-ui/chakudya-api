@@ -2277,6 +2277,15 @@ Adds, on top of the recipe response shape:
 - Primary parse is a Groq LLM call (handles plurals, descriptors like "chopped", word-form quantities like "half"); falls back to a local regex parser if `GROQ_API_KEY` isn't configured or the LLM call/parse fails. The fallback is cruder (numeric quantities only, keeps plurals as-is) but never throws.
 - Pipe the `ingredients[]` straight into `POST /recipes/calculate` or `POST /meals/analyze`.
 
+### Dietary assessment
+
+`POST /dietary-assessment` (any API key, nothing stored) compares 1-7 days of intake with the DRI, the IOM energy target and the AMDR, and ranks gaps. `GET /dietary-assessment/reference` lists the assessable nutrients, statuses and methods.
+
+Two optional additions support the "Dietary" step of ABCD (Dao et al. 2018, NCI Dietary Assessment Primer, DanoneDAT):
+
+- `assessment_method`: `24h_recall`, `food_record_weighed`, `food_record_estimated`, `ffq`, `diet_history` or `other`. The response returns `assessment_method` with what it represents (recent or habitual intake) and its main limits, and adds the same line to `notes`.
+- `misreporting`: BMR from the Schofield (1985) weight-only equations (needs `sex` and `weight_kg`), then EI:BMR against the PAL (`pal`, `pal_category`, or 1.55 by default) with Goldberg/Black 95% limits, `PAL x exp(+/-2S/100)` where `S = sqrt(23^2/days + 8.5^2 + 15^2)`. `status` is `plausible`, `possible_under_reporting` or `possible_over_reporting`. It flags possible misreporting and does not exclude anyone. It is not applied in pregnancy or lactation, and children get an adult-limits caution. When it cannot run, `misreporting.assessed` is `false` with a `reason`.
+
 ### Dietary Reference Intakes (DRI)
 
 EAR, RDA, AI, UL, and AMDR by life stage — Food and Nutrition Board (NASEM/IOM) tables, covering infants through >70y, pregnancy, and lactation. Data lives in `src/dri_data.js`; see that file's header for sourcing and what's intentionally left out (a handful of trace-mineral ULs with no clean published number, and Sodium's UL, superseded by the 2019 Chronic Disease Risk Reduction Intake).
