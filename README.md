@@ -53,14 +53,14 @@ Every operational route needs an API key. Sign in on the [docs site](https://edi
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://chakudya-api.edisontaimu9.workers.dev/foods/lookup?q=nsima"
+  "https://api.chakudya.xyz/foods/lookup?q=nsima"
 ```
 
 A combined WHO growth assessment for an 18-month-old girl:
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_KEY" \
-  "https://chakudya-api.edisontaimu9.workers.dev/growth/assess?sex=girls&age_months=18&weight_kg=9.2&length_cm=78&muac_cm=13.5"
+  "https://api.chakudya.xyz/growth/assess?sex=girls&age_months=18&weight_kg=9.2&length_cm=78&muac_cm=13.5"
 ```
 
 Responses use one envelope:

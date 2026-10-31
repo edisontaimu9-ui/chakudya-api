@@ -34,8 +34,8 @@ info:
   license:
     name: UNLICENSED
 servers:
-- url: https://chakudya-api.edisontaimu9.workers.dev
-  description: Production (Cloudflare Workers)
+- url: https://api.chakudya.xyz
+  description: Production
 security:
 - bearerAuth: []
 tags:
