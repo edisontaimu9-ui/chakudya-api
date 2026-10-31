@@ -1238,6 +1238,11 @@ function clientIp(request) {
  * but this should be treated as a setup TODO, not a permanent state. Check
  * GET / -> kv_bound to confirm the binding is actually live.
  */
+// KV puts are scarce on the free plan (1,000/day), so the counter lives in this isolate's memory and is
+// synced to KV only every few requests (RL_SYNC_DIVISOR per window). Reads still merge the shared KV count.
+// Only active when KV_SAVER="true" (wrangler.toml [vars]). Effect: limits stay enforced per isolate and loosely across isolates, which is fine for abuse protection.
+const rlLocal = new Map(); // key -> { n, unsynced }
+
 async function checkRateLimit(env, bucketKey, limit, windowSeconds) {
   if (!env.RATE_LIMIT_KV) return { allowed: true, retryAfter: 0 };
 
@@ -1246,12 +1251,33 @@ async function checkRateLimit(env, bucketKey, limit, windowSeconds) {
   const key = `rl:${bucketKey}:${windowId}`;
   const retryAfter = Math.ceil((windowId + 1) * windowSeconds - nowSeconds);
 
-  const current = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10);
-  if (current >= limit) return { allowed: false, retryAfter };
+  if (rlLocal.size > 500) {
+    for (const k of rlLocal.keys()) if (!k.endsWith(`:${windowId}`)) rlLocal.delete(k);
+  }
+  if (env.KV_SAVER !== "true") {
+    // Original behaviour: one KV put per request.
+    const cur = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10);
+    if (cur >= limit) return { allowed: false, retryAfter };
+    await env.RATE_LIMIT_KV.put(key, String(cur + 1), { expirationTtl: windowSeconds + 5 });
+    return { allowed: true, retryAfter: 0 };
+  }
+  const local = rlLocal.get(key) || { n: 0, unsynced: 0 };
+  const kvCount = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10) || 0;
+  const current = Math.max(kvCount, local.n);
+  if (current >= limit) {
+    local.n = current;
+    rlLocal.set(key, local);
+    return { allowed: false, retryAfter };
+  }
 
-  await env.RATE_LIMIT_KV.put(key, String(current + 1), {
-    expirationTtl: windowSeconds + 5,
-  });
+  local.n = current + 1;
+  local.unsynced += 1;
+  rlLocal.set(key, local);
+  const step = Math.max(1, Math.floor(limit / 5));
+  if (local.unsynced >= step) {
+    local.unsynced = 0;
+    await env.RATE_LIMIT_KV.put(key, String(local.n), { expirationTtl: windowSeconds + 60 });
+  }
   return { allowed: true, retryAfter: 0 };
 }
 

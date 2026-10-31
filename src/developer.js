@@ -50,12 +50,31 @@ export function recentDays(n = 7, now = new Date()) {
   return recentLocalDays(n, now);
 }
 
+// Usage counts are buffered in this isolate and flushed to KV at most once per USAGE_FLUSH_MS per key
+// (the first bump of an isolate flushes at once), so one busy key costs ~1 put/minute instead of 1 per request.
+const USAGE_FLUSH_MS = 60000;
+const usageBuf = new Map(); // kv key -> { pending, lastFlush }
+
 /** Best-effort daily counter (KV is not atomic, so counts are approximate). */
 async function bumpUsageRaw(env, keyId, now = new Date()) {
   if (!env.RATE_LIMIT_KV || keyId == null) return;
   const key = usageKvKey(keyId, localDay(now));
+  if (env.KV_SAVER !== "true") {
+    const cur = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10);
+    await env.RATE_LIMIT_KV.put(key, String(cur + 1), { expirationTtl: USAGE_RETENTION_DAYS * 86400 });
+    return;
+  }
+  const entry = usageBuf.get(key) || { pending: 0, lastFlush: 0 };
+  entry.pending += 1;
+  usageBuf.set(key, entry);
+  const t = now.getTime();
+  if (entry.lastFlush && t - entry.lastFlush < USAGE_FLUSH_MS) return;
+  if (usageBuf.size > 500) for (const k of usageBuf.keys()) if (k !== key) usageBuf.delete(k);
+  const add = entry.pending;
+  entry.pending = 0;
+  entry.lastFlush = t;
   const current = parseInt((await env.RATE_LIMIT_KV.get(key)) || "0", 10);
-  await env.RATE_LIMIT_KV.put(key, String(current + 1), { expirationTtl: USAGE_RETENTION_DAYS * 86400 });
+  await env.RATE_LIMIT_KV.put(key, String(current + add), { expirationTtl: USAGE_RETENTION_DAYS * 86400 });
 }
 
 export async function readUsage(env, keyId, now = new Date()) {

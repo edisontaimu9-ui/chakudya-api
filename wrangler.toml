@@ -70,6 +70,9 @@ account_id = "2d878c3281833694bc40ceecd6cf889f"
 # Authentication is not configurable: every route needs a valid API key except GET /,
 # GET /health and the FHIR conformance reads. Do not add a switch for it here.
 FHIR_AUDIT_STORE = "true"
+# Free plan allows only 1,000 KV puts/day. "true" keeps rate-limit and usage counters in memory and
+# writes them to KV in batches (about 1 put per 20 requests / per minute) instead of 1-2 puts per request.
+KV_SAVER = "true"
 # Developer emails (src/welcomeEmail.js) are sent as this address. It must be verified under
 # Gmail -> Settings -> Accounts and Import -> Send mail as for the account that owns GMAIL_REFRESH_TOKEN.
 GMAIL_SENDER = "contact@edisontaimu.online"
