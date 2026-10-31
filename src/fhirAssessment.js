@@ -26,6 +26,8 @@
 // interpretation flag when the caller supplies the lab's own reference range,
 // and the MUST score when the screening form is submitted. It never guesses a
 // unit, never invents a reference range, and never grades an NFPE finding.
+// (Optional: with interpretNfpe = true the operation adds ONE derived Observation that matches the grades the examiner entered to the printed Krause
+// Appendix 11 descriptors, possible etiologies and Academy/ASPEN criteria; see src/fhirNfpe.js. The entered findings themselves are never changed.)
 // The plausibility limits below are data-entry sanity limits (is this value
 // possible for a person?), not clinical reference ranges.
 
@@ -33,6 +35,7 @@ import {
   readParams, requireParameters, stepCategory, whoAdultBmiClass, ASSESSMENT_DOMAINS,
   evaluateScreen, SCREENING_NOTE,
 } from "./fhirNcp.js";
+import { nfpeInterpretationEntry } from "./fhirNfpe.js";
 
 const LOINC = "http://loinc.org";
 const UCUM = "http://unitsofmeasure.org";
@@ -1081,6 +1084,16 @@ export function evaluateNutritionAssessment(body, ctx) {
   }
   if (I.hasError) return fail400(I);
 
+  // 5b. Optional NFPE interpretation (one derived Observation; the entered findings are untouched).
+  let nfpeEntry = null;
+  if (p.get("interpretNfpe") === true) {
+    const r = nfpeInterpretationEntry(env, measures, p, { OBS_CATEGORY, stepCategory, cs, ASSESSMENT_DOMAINS, newUuid });
+    if (r.entry) nfpeEntry = r.entry;
+  } else if (p.get("interpretNfpe") !== undefined) {
+    I.error("value", "interpretNfpe must be true or false.", "Parameters.parameter[interpretNfpe]");
+    return fail400(I);
+  }
+
   // 6. BMI and its WHO adult class, from one weight and one height.
   const weights = measures.filter((m) => m.key === "weight" && m.canon !== undefined);
   const heights = measures.filter((m) => m.key === "height" && m.canon !== undefined);
@@ -1146,6 +1159,7 @@ export function evaluateNutritionAssessment(body, ctx) {
   entries.push(...measures.map((m) => ({ fullUrl: m.fullUrl, resource: m.resource })));
   if (bmiEntry) entries.push(bmiEntry);
   entries.push(...derived);
+  if (nfpeEntry) entries.push(nfpeEntry);
   const notes = I.list.filter((i) => i.severity !== "error");
   if (notes.length) entries.push({ fullUrl: newUuid(ctx), resource: outcomeOf(notes) });
 

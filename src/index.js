@@ -3917,6 +3917,13 @@ async function handleFhirNcpOperation(request, url, db, param, operation) {
     }
   }
 
+  // $nutrition-assessment with interpretNfpe = true reads the NFPE reference rows (src/fhirNfpe.js); the pure operation stays DB-free.
+  if (param === "Bundle" && Array.isArray(body?.parameter) && body.parameter.some((x) => x?.name === "interpretNfpe" && x.valueBoolean === true)) {
+    const loaded = await loadNfpeReference(db);
+    if (loaded.ok) ctx.nfpeRef = loaded.ref;
+    else ctx.nfpeError = loaded.error;
+  }
+
   const result = operation(body, ctx);
   return result.ok ? json(result.body) : json(result.outcome, result.status);
 }
