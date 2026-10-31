@@ -1,0 +1,3170 @@
+[
+ {
+  "condition": "nfpe",
+  "topic": "meta",
+  "item_key": "disclaimer",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "text": "Nutrition-focused physical examination reference from Krause's Food & the Nutrition Care Process, Appendix 11. The source states the chart is not a comprehensive list of nutritional or nonnutritional examples. A physical finding is a clue, not a diagnosis: nonnutritional causes must be excluded and findings confirmed with intake, anthropometry and biochemistry. Reference/educational use only."
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1075",
+  "notes": null,
+  "sort_order": 1
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "orbital_fat",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "orbital_fat",
+   "label": "Orbital region (fat)",
+   "domain": "fat",
+   "region": "Subcutaneous fat loss: surrounding the eye",
+   "tip": "View patient standing directly in front of them, gently touch above cheekbone, below the lower eyelid, and the supraorbital area above the eye below the eyebrow",
+   "severe": "Hollow look, depressions, dark circles, loose skin, no evidence of fat pads below the lower eyelid or below the eyebrow",
+   "mild_moderate": "Slightly dark circles, somewhat hollow look",
+   "well_nourished": "Slightly bulged fat pads. Fluid retention may mask loss"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 2
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "upper_arm_fat",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "upper_arm_fat",
+   "label": "Upper arm region: triceps/biceps (fat)",
+   "domain": "fat",
+   "region": "Subcutaneous fat loss",
+   "tip": "Arm bent, roll skin between fingers, do not include muscle in pinch",
+   "severe": "Very little space between folds, fingers touch",
+   "mild_moderate": "Some depth pinch but not ample",
+   "well_nourished": "Ample fat tissue obvious between folds of skin"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 3
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "thoracic_lumbar_fat",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "thoracic_lumbar_fat",
+   "label": "Thoracic and lumbar region: ribs, lower back, midaxillary line (fat)",
+   "domain": "fat",
+   "region": "Subcutaneous fat loss",
+   "tip": "Have patient press hands hard against a solid object",
+   "severe": "Depression between the ribs very apparent. Iliac crest very prominent",
+   "mild_moderate": "Ribs apparent, depressions between them less pronounced. Iliac crest somewhat prominent",
+   "well_nourished": "Chest is full, ribs do not show. Slight to no protrusion of the iliac crest"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 4
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "temporalis_muscle",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "temporalis_muscle",
+   "label": "Temple region: temporalis muscle",
+   "domain": "muscle",
+   "region": "Muscle loss",
+   "tip": "View patient standing directly in front of them; ask patient to turn head side to side; gently palpate the temple region",
+   "severe": "Hollowing, scooping, depression",
+   "mild_moderate": "Slight depression",
+   "well_nourished": "Can see/feel well-defined muscle"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 5
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "masseter_muscle",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "masseter_muscle",
+   "label": "Jaw region: masseter muscle",
+   "domain": "muscle",
+   "region": "Muscle loss",
+   "tip": "View patient standing directly in front of him or her; ask patient to clench teeth and move jaw from side to side. Palpate the masseter muscle while the jaw is in motion",
+   "severe": "Patient is unable to clench teeth or move jaw from side to side. Note: this may be due to a medication condition unrelated to malnutrition",
+   "mild_moderate": "Patient demonstrates moderate ability to clench teeth",
+   "well_nourished": "Patient demonstrates strong ability to clench teeth"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 6
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "clavicle_bone",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "clavicle_bone",
+   "label": "Clavicle bone region: pectoralis major, deltoid, trapezius",
+   "domain": "muscle",
+   "region": "Muscle loss",
+   "tip": "Look for prominent bone. Make sure patient is not hunched forward",
+   "severe": "Protruding, prominent bone",
+   "mild_moderate": "Visible in male, some protrusion in female",
+   "well_nourished": "Not visible in male, visible but not prominent in female"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 7
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "clavicle_acromion",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "clavicle_acromion",
+   "label": "Clavicle and acromion bone region: deltoid muscle",
+   "domain": "muscle",
+   "region": "Muscle loss",
+   "tip": "Patient arms at side; observe shape",
+   "severe": "Shoulder to arm joint looks square. Bones prominent. Acromion protrusion very prominent",
+   "mild_moderate": "Acromion process may slightly protrude",
+   "well_nourished": "Rounded, curves at arm/shoulder/neck"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 8
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "scapular_bone",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "scapular_bone",
+   "label": "Scapular bone region: trapezius, supraspinatus, infraspinatus",
+   "domain": "muscle",
+   "region": "Muscle loss",
+   "tip": "Ask patient to extend hands straight out, push against solid object",
+   "severe": "Prominent, visible bones, depressions between ribs/scapula or shoulder/spine",
+   "mild_moderate": "Mild depression or bone may show slightly",
+   "well_nourished": "Bones not prominent, no significant depressions"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 9
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "interosseous_muscle",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "interosseous_muscle",
+   "label": "Dorsal hand: interosseous muscle",
+   "domain": "muscle",
+   "region": "Muscle loss",
+   "tip": "Look at thumb side of hand; look at pads of thumb when tip of forefinger touching tip of thumb",
+   "severe": "Depressed area between thumb and forefinger",
+   "mild_moderate": "Slightly depressed",
+   "well_nourished": "Muscle bulges, could be flat in some well-nourished people"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 10
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "patellar_muscle",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "patellar_muscle",
+   "label": "Patellar region: quadriceps muscles",
+   "domain": "muscle",
+   "region": "Lower body, less sensitive to change",
+   "tip": "Ask patient to sit with leg propped up, bent at knee",
+   "severe": "Bones prominent, little sign of muscle around knee",
+   "mild_moderate": "Kneecap less prominent, more rounded",
+   "well_nourished": "Muscles protrude, bones not prominent"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 11
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "anterior_thigh_muscle",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "anterior_thigh_muscle",
+   "label": "Anterior thigh region: quadriceps muscles",
+   "domain": "muscle",
+   "region": "Lower body, less sensitive to change",
+   "tip": "Ask patient to sit, prop leg up on low furniture. Palpate quads to differentiate amount of muscle tissue from fat tissue",
+   "severe": "Depression/line on thigh, obviously thin",
+   "mild_moderate": "Mild depression on inner thigh",
+   "well_nourished": "Well rounded, well developed"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 12
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "posterior_calf_muscle",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "posterior_calf_muscle",
+   "label": "Posterior calf region: gastrocnemius muscle",
+   "domain": "muscle",
+   "region": "Lower body, less sensitive to change",
+   "tip": "Palpate the calf muscle to determine amount of tissue",
+   "severe": "Thin, minimal to no muscle definition; may feel stringy",
+   "mild_moderate": "Not well developed",
+   "well_nourished": "Well-developed bulb of muscle"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 13
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "edema",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "site": "edema",
+   "label": "Edema (ankles and hands)",
+   "domain": "fluid",
+   "region": "Fluid accumulation",
+   "tip": "Rule out other causes of edema, patient at dry weight. View and palpate ankles and hands for evidence of edema",
+   "severe": "Deep to very deep pitting, depression lasts a short to moderate time (31-60 s), extremity looks swollen (3-4+ s)",
+   "mild_moderate": "Mild to moderate pitting, slight swelling of the extremity, indentation subsides quickly (0-30 s)",
+   "well_nourished": "No sign of fluid accumulation"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": null,
+  "sort_order": 14
+ },
+ {
+  "condition": "nfpe",
+  "topic": "sites",
+  "item_key": "procedure_notes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "text": "Introduce yourself to the patient/family; provide rationale for the examination request; ask the patient for permission to examine him or her; wash/dry hands thoroughly and wear gloves; use standard precautions to prevent disease transmission."
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1067-1068",
+  "notes": "Examination etiquette printed under Part 1 of the chart",
+  "sort_order": 15
+ },
+ {
+  "condition": "nfpe",
+  "topic": "aspen",
+  "item_key": "energy_intake",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "characteristic": "Energy intake",
+   "note": "Recent intake compared with estimated energy requirement, reported as a percentage over time.",
+   "contexts": {
+    "acute": {
+     "non_severe": {
+      "pct_lt": 75,
+      "days_gt": 7,
+      "text": "<75% of estimated energy requirement for >7 days"
+     },
+     "severe": {
+      "pct_lte": 50,
+      "days_gte": 5,
+      "text": "≤50% of estimated energy requirement for ≥5 days"
+     }
+    },
+    "chronic": {
+     "non_severe": {
+      "pct_lt": 75,
+      "days_gte": 30,
+      "text": "<75% of estimated energy requirement for ≥1 month"
+     },
+     "severe": {
+      "pct_lte": 75,
+      "days_gte": 30,
+      "text": "≤75% of estimated energy requirement for ≥1 month"
+     }
+    },
+    "social": {
+     "non_severe": {
+      "pct_lt": 75,
+      "days_gte": 90,
+      "text": "<75% of estimated energy requirement for ≥3 months"
+     },
+     "severe": {
+      "pct_lte": 50,
+      "days_gte": 30,
+      "text": "≤50% of estimated energy requirement for ≥1 month"
+     }
+    }
+   }
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1068-1069",
+  "notes": "The printed table lists the social/environmental column first, but its values match the ASPEN consensus (White 2012) acute-illness, chronic-illness, social/environmental order, which is how they are stored here.",
+  "sort_order": 16
+ },
+ {
+  "condition": "nfpe",
+  "topic": "aspen",
+  "item_key": "weight_loss",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "characteristic": "Interpretation of weight loss",
+   "note": "Percent of usual weight lost over the stated time. Usual weight is needed; consider hydration. A loss counts if it reached the percentage within the band's time or less.",
+   "contexts": {
+    "acute": {
+     "non_severe": [
+      {
+       "pct": 1,
+       "days": 7,
+       "text": "1-2% in 1 week"
+      },
+      {
+       "pct": 5,
+       "days": 30,
+       "text": "5% in 1 month"
+      },
+      {
+       "pct": 7.5,
+       "days": 90,
+       "text": "7.5% in 3 months"
+      }
+     ],
+     "severe": [
+      {
+       "pct": 2,
+       "days": 7,
+       "text": ">2% in 1 week"
+      },
+      {
+       "pct": 5,
+       "days": 30,
+       "text": ">5% in 1 month"
+      },
+      {
+       "pct": 7.5,
+       "days": 90,
+       "text": ">7.5% in 3 months"
+      }
+     ]
+    },
+    "chronic": {
+     "non_severe": [
+      {
+       "pct": 5,
+       "days": 30,
+       "text": "5% in 1 month"
+      },
+      {
+       "pct": 7.5,
+       "days": 90,
+       "text": "7.5% in 3 months"
+      },
+      {
+       "pct": 10,
+       "days": 180,
+       "text": "10% in 6 months"
+      },
+      {
+       "pct": 20,
+       "days": 365,
+       "text": "20% in 1 year"
+      }
+     ],
+     "severe": [
+      {
+       "pct": 5,
+       "days": 30,
+       "text": ">5% in 1 month"
+      },
+      {
+       "pct": 7.5,
+       "days": 90,
+       "text": ">7.5% in 3 months"
+      },
+      {
+       "pct": 10,
+       "days": 180,
+       "text": ">10% in 6 months"
+      },
+      {
+       "pct": 20,
+       "days": 365,
+       "text": ">20% in 1 year"
+      }
+     ]
+    },
+    "social": {
+     "non_severe": [
+      {
+       "pct": 5,
+       "days": 30,
+       "text": "5% in 1 month"
+      },
+      {
+       "pct": 7.5,
+       "days": 90,
+       "text": "7.5% in 3 months"
+      },
+      {
+       "pct": 10,
+       "days": 180,
+       "text": "10% in 6 months"
+      },
+      {
+       "pct": 20,
+       "days": 365,
+       "text": "20% in 1 year"
+      }
+     ],
+     "severe": [
+      {
+       "pct": 5,
+       "days": 30,
+       "text": ">5% in 1 month"
+      },
+      {
+       "pct": 7.5,
+       "days": 90,
+       "text": ">7.5% in 3 months"
+      },
+      {
+       "pct": 10,
+       "days": 180,
+       "text": ">10% in 6 months"
+      },
+      {
+       "pct": 20,
+       "days": 365,
+       "text": ">20% in 1 year"
+      }
+     ]
+    }
+   }
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1068-1069",
+  "notes": "The printed table lists the social/environmental column first, but its values match the ASPEN consensus (White 2012) acute-illness, chronic-illness, social/environmental order, which is how they are stored here.",
+  "sort_order": 17
+ },
+ {
+  "condition": "nfpe",
+  "topic": "aspen",
+  "item_key": "body_fat",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "characteristic": "Body fat",
+   "note": "Loss of subcutaneous fat (e.g., orbital, triceps, fat overlying the ribs).",
+   "contexts": {
+    "acute": {
+     "non_severe": "Mild",
+     "severe": "Moderate",
+     "severe_grades": [
+      "moderate",
+      "severe"
+     ]
+    },
+    "chronic": {
+     "non_severe": "Mild",
+     "severe": "Severe",
+     "severe_grades": [
+      "severe"
+     ]
+    },
+    "social": {
+     "non_severe": "Mild",
+     "severe": "Severe",
+     "severe_grades": [
+      "severe"
+     ]
+    }
+   }
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1068-1069",
+  "notes": "The printed table lists the social/environmental column first, but its values match the ASPEN consensus (White 2012) acute-illness, chronic-illness, social/environmental order, which is how they are stored here.",
+  "sort_order": 18
+ },
+ {
+  "condition": "nfpe",
+  "topic": "aspen",
+  "item_key": "muscle_mass",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "characteristic": "Muscle mass",
+   "note": "Muscle loss (e.g., wasting of the temples [temporalis], clavicles [pectoralis and deltoids], shoulders [deltoids], interosseous muscles, scapula [latissimus dorsi, trapezius, deltoids], thigh [quadriceps], and calf [gastrocnemius]).",
+   "contexts": {
+    "acute": {
+     "non_severe": "Mild",
+     "severe": "Moderate",
+     "severe_grades": [
+      "moderate",
+      "severe"
+     ]
+    },
+    "chronic": {
+     "non_severe": "Mild",
+     "severe": "Severe",
+     "severe_grades": [
+      "severe"
+     ]
+    },
+    "social": {
+     "non_severe": "Mild",
+     "severe": "Severe",
+     "severe_grades": [
+      "severe"
+     ]
+    }
+   }
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1068-1069",
+  "notes": "The printed table lists the social/environmental column first, but its values match the ASPEN consensus (White 2012) acute-illness, chronic-illness, social/environmental order, which is how they are stored here.",
+  "sort_order": 19
+ },
+ {
+  "condition": "nfpe",
+  "topic": "aspen",
+  "item_key": "fluid_accumulation",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "characteristic": "Fluid accumulation",
+   "note": "Generalized or localized fluid accumulation evident on examination (extremities or ascites). Weight loss is often masked by generalized fluid retention (edema), and weight gain may be observed.",
+   "contexts": {
+    "acute": {
+     "non_severe": "Mild",
+     "severe": "Moderate to severe",
+     "severe_grades": [
+      "moderate",
+      "severe"
+     ]
+    },
+    "chronic": {
+     "non_severe": "Mild",
+     "severe": "Severe",
+     "severe_grades": [
+      "severe"
+     ]
+    },
+    "social": {
+     "non_severe": "Mild",
+     "severe": "Severe",
+     "severe_grades": [
+      "severe"
+     ]
+    }
+   }
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1068-1069",
+  "notes": "The printed table lists the social/environmental column first, but its values match the ASPEN consensus (White 2012) acute-illness, chronic-illness, social/environmental order, which is how they are stored here.",
+  "sort_order": 20
+ },
+ {
+  "condition": "nfpe",
+  "topic": "aspen",
+  "item_key": "grip_strength",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "characteristic": "Reduced grip strength",
+   "note": "Consult normative standards supplied by the manufacturer of the measurement device. Not applicable to non-severe malnutrition.",
+   "contexts": {
+    "acute": {
+     "non_severe": "N/A",
+     "severe": "Measurably reduced"
+    },
+    "chronic": {
+     "non_severe": "N/A",
+     "severe": "Measurably reduced"
+    },
+    "social": {
+     "non_severe": "N/A",
+     "severe": "Measurably reduced"
+    }
+   }
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1068-1069",
+  "notes": "The printed table lists the social/environmental column first, but its values match the ASPEN consensus (White 2012) acute-illness, chronic-illness, social/environmental order, which is how they are stored here.",
+  "sort_order": 21
+ },
+ {
+  "condition": "nfpe",
+  "topic": "aspen",
+  "item_key": "rule",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "text": "A minimum of two of the six characteristics is recommended for diagnosis of either severe or non-severe malnutrition.",
+   "contexts": {
+    "acute": "Malnutrition in the context of acute illness or injury",
+    "chronic": "Malnutrition in the context of chronic illness",
+    "social": "Malnutrition in the context of social or environmental circumstances"
+   },
+   "notes": "Serum proteins such as albumin and prealbumin are not defining characteristics of malnutrition because recent evidence shows they do not change in response to changes in nutrient intake. Height and weight should be measured rather than estimated for BMI. Usual weight is needed to interpret weight loss. The NCHS defines chronic as a disease/condition lasting 3 months or longer."
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1068-1069",
+  "notes": null,
+  "sort_order": 22
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "general.loss_of_weight_muscle_mass_and_fat_stores_skelet",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "general",
+   "abnormal_finding": "Loss of weight, muscle mass, and fat stores: skeletal muscle wasting (hands, face, quadriceps, deltoids), subcutaneous fat loss (face, triceps, thighs, waist) or overall weight loss (loss of lean body mass in older adults). See Part 1",
+   "nutrition_etiologies": [
+    "Suboptimal energy and protein intakes",
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": [
+    "Endocrine disorders",
+    "Osteogenic disorders",
+    "Menopausal disorders secondary to estrogen depletion",
+    "Sarcopenia related to decreased physical activity, increased cytokine (interleukin-6) and decreased levels of growth hormone and insulin-like growth factor"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070",
+  "notes": null,
+  "sort_order": 23
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "general.growth_retardation_in_children",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "general",
+   "abnormal_finding": "Growth retardation in children",
+   "nutrition_etiologies": [
+    "Suboptimal energy and protein intakes",
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": [
+    "Endocrine disorders",
+    "Osteogenic disorders",
+    "Menopausal disorders secondary to estrogen depletion",
+    "Sarcopenia related to decreased physical activity, increased cytokine (interleukin-6) and decreased levels of growth hormone and insulin-like growth factor"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070",
+  "notes": null,
+  "sort_order": 24
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "general.inappropriate_rates_of_height_and_weight_gain_in",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "general",
+   "abnormal_finding": "Inappropriate rates of height and weight gain in children and adolescents",
+   "nutrition_etiologies": [
+    "Suboptimal energy and protein intakes",
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": [
+    "Endocrine disorders",
+    "Osteogenic disorders",
+    "Menopausal disorders secondary to estrogen depletion",
+    "Sarcopenia related to decreased physical activity, increased cytokine (interleukin-6) and decreased levels of growth hormone and insulin-like growth factor"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070",
+  "notes": null,
+  "sort_order": 25
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.excess_fat_stores",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Excess fat stores",
+   "nutrition_etiologies": [
+    "Excess energy intake"
+   ],
+   "nonnutritional_etiologies": [
+    "Diabetes",
+    "Steroids"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070-1071",
+  "notes": null,
+  "sort_order": 26
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.poor_or_delayed_wound_healing_pressure_ulcers",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Poor or delayed wound healing, pressure ulcers",
+   "nutrition_etiologies": [
+    "Protein deficiency",
+    "Vitamin C deficiency",
+    "Zinc deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Poor vascular perfusion"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070-1071",
+  "notes": null,
+  "sort_order": 27
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.dry_with_fine_lines_and_shedding_scaly",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Dry with fine lines and shedding, scaly (xerosis)",
+   "nutrition_etiologies": [
+    "Essential fat deficiency",
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Environmental or hygiene factors"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070-1071",
+  "notes": null,
+  "sort_order": 28
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.spine_like_plaques_around_hair_follicles_on_butt",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Spine-like plaques around hair follicles on buttocks, thighs, or knees (follicular hyperkeratosis)",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency",
+    "Essential fat deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070-1071",
+  "notes": null,
+  "sort_order": 29
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.pellagrous_dermatitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Pellagrous dermatitis (hyperpigmentation of skin exposed to sunlight)",
+   "nutrition_etiologies": [
+    "Niacin deficiency",
+    "Tryptophan deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Thermal, sun, or chemical burns",
+    "Addison disease"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070-1071",
+  "notes": null,
+  "sort_order": 30
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.pallor",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Pallor",
+   "nutrition_etiologies": [
+    "Iron deficiency",
+    "Folic acid deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Skin pigmentation disorders",
+    "Hemorrhage",
+    "Low volume",
+    "Low perfusion state"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 31
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.generalized_dermatitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Generalized dermatitis",
+   "nutrition_etiologies": [
+    "Zinc deficiency",
+    "Essential fatty acid deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Atopic dermatitis",
+    "Contact dermatitis",
+    "Allergic or medication rash",
+    "Psoriasis",
+    "Connective tissue disease"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 32
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.yellow_pigmentation",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Yellow pigmentation",
+   "nutrition_etiologies": [
+    "Carotene excess",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Jaundice"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 33
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.poor_skin_turgor",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Poor skin turgor",
+   "nutrition_etiologies": [
+    "Fluid loss"
+   ],
+   "nonnutritional_etiologies": [
+    "Aging process"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 34
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "skin.petechiae_ecchymoses",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "abnormal_finding": "Petechiae, ecchymoses",
+   "nutrition_etiologies": [
+    "Vitamin K deficiency",
+    "Vitamin C deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Aspirin overdose",
+    "Liver disease",
+    "Trauma"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 35
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "nails.spoon_shaped",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nails",
+   "abnormal_finding": "Spoon-shaped (koilonychia)",
+   "nutrition_etiologies": [
+    "Iron deficiency",
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": [
+    "COPD",
+    "Heart disease",
+    "Aortic stenosis",
+    "Diabetes",
+    "Lupus",
+    "Chemotherapy"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 36
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "nails.dull_lackluster",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nails",
+   "abnormal_finding": "Dull, lackluster",
+   "nutrition_etiologies": [
+    "Protein deficiency",
+    "Iron deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Chemical effects"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 37
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "nails.pale_mottled_poor_blanching",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nails",
+   "abnormal_finding": "Pale, mottled, poor blanching",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency",
+    "Vitamin C deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Infection",
+    "Chemical effects"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 38
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "nails.ridging_transverse_more_than_one_extremity",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nails",
+   "abnormal_finding": "Ridging, transverse, more than one extremity",
+   "nutrition_etiologies": [
+    "Protein deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Beau lines, grooves caused by trauma",
+    "Coronary occlusion",
+    "Skin disease",
+    "Transient illness"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 39
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "scalp.softening_or_craniotabes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "scalp",
+   "abnormal_finding": "Softening or craniotabes",
+   "nutrition_etiologies": [
+    "Vitamin D deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 40
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "scalp.open_anterior_fontanel",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "scalp",
+   "abnormal_finding": "Open anterior fontanel (usually closes by <18 months of age)",
+   "nutrition_etiologies": [
+    "Vitamin D deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Hydrocephalus"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 41
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "hair.lack_of_shine_and_luster_thin_sparse",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "hair",
+   "abnormal_finding": "Lack of shine and luster, thin, sparse",
+   "nutrition_etiologies": [
+    "Protein deficiency",
+    "Zinc deficiency",
+    "Biotin deficiency",
+    "Linoleic acid deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Hypothyroidism",
+    "Chemotherapy",
+    "Psoriasis",
+    "Color treatment"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 42
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "hair.easily_pluckable",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "hair",
+   "abnormal_finding": "Easily pluckable",
+   "nutrition_etiologies": [
+    "Protein deficiency",
+    "Biotin deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Hypothyroidism",
+    "Chemotherapy",
+    "Psoriasis",
+    "Color treatment"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 43
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "hair.alternating_bands_of_light_and_dark_hair_in_youn",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "hair",
+   "abnormal_finding": "Alternating bands of light and dark hair in young children (flag sign)",
+   "nutrition_etiologies": [
+    "Protein deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Chemically processed or bleached hair"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 44
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "hair.corkscrew_hair",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "hair",
+   "abnormal_finding": "\"Corkscrew\" hair",
+   "nutrition_etiologies": [
+    "Copper deficiency",
+    "Vitamin C deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Menkes disease",
+    "Chemical alteration"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 45
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "hair.premature_whitening",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "hair",
+   "abnormal_finding": "Premature whitening",
+   "nutrition_etiologies": [
+    "Selenium deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Graves disease",
+    "Medications"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 46
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "face.diffuse_depigmentation_swollen",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "face",
+   "abnormal_finding": "Diffuse depigmentation, swollen",
+   "nutrition_etiologies": [
+    "Protein deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Steroids and other medications"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 47
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "face.pallor",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "face",
+   "abnormal_finding": "Pallor",
+   "nutrition_etiologies": [
+    "Iron deficiency",
+    "Folic acid deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Low-perfusion, low-volume states"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 48
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "face.moon_face",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "face",
+   "abnormal_finding": "Moon face",
+   "nutrition_etiologies": [
+    "Protein deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Cushing disease",
+    "Steroids"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 49
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "face.bilateral_temporal_wasting_see_part_1",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "face",
+   "abnormal_finding": "Bilateral temporal wasting. See Part 1",
+   "nutrition_etiologies": [
+    "Protein deficiency",
+    "Energy deficit"
+   ],
+   "nonnutritional_etiologies": [
+    "Neuromuscular disorders"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 50
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "face.undifferentiated_mucocutaneous_border",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "face",
+   "abnormal_finding": "Undifferentiated mucocutaneous border",
+   "nutrition_etiologies": [
+    "Riboflavin deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 51
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "eyes.pale_conjunctiva",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "abnormal_finding": "Pale conjunctiva",
+   "nutrition_etiologies": [
+    "Iron deficiency",
+    "Folate deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Low output states"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 52
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "eyes.night_blindness",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "abnormal_finding": "Night blindness",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 53
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "eyes.dry_grayish_yellow_or_white_foamy_spots_on_white",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "abnormal_finding": "Dry, grayish, yellow, or white foamy spots on whites of eyes (Bitot spots)",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Pterygium",
+    "Gaucher disease"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 54
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "eyes.dull_milky_or_opaque_cornea",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "abnormal_finding": "Dull, milky, or opaque cornea (corneal xerosis)",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 55
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "eyes.dull_dry_rough_appearance_to_whites_of_eyes_and_",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "abnormal_finding": "Dull, dry, rough appearance to whites of eyes and inner lids (conjunctival xerosis)",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Chemical",
+    "Environmental"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 56
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "eyes.softening_of_cornea",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "abnormal_finding": "Softening of cornea (keratomalacia)",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 57
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "eyes.cracked_and_reddened_corners_of_eyes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "abnormal_finding": "Cracked and reddened corners of eyes (angular palpebritis)",
+   "nutrition_etiologies": [
+    "Riboflavin deficiency",
+    "Niacin deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Infection",
+    "Foreign objects"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 58
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "nose.scaly_greasy_with_gray_or_yellowish_material_aro",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nose",
+   "abnormal_finding": "Scaly, greasy, with gray or yellowish material around nares (nasolabial seborrhea)",
+   "nutrition_etiologies": [
+    "Riboflavin deficiency",
+    "Niacin deficiency",
+    "Pyridoxine deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 59
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "nose.inflammation_redness_of_sinus_tract_discharge_ob",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nose",
+   "abnormal_finding": "Inflammation, redness of sinus tract, discharge, obstruction or polyps",
+   "nutrition_etiologies": [
+    "Irritation of skin membranes"
+   ],
+   "nonnutritional_etiologies": [
+    "Need to reconsider if placing nasoenteric feeding tube; evaluate for nonfood allergies"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 60
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "lips_mouth.angular_stomatitis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "lips_mouth",
+   "abnormal_finding": "Angular stomatitis (bilateral cracks, redness of lips)",
+   "nutrition_etiologies": [
+    "Riboflavin deficiency",
+    "Niacin deficiency",
+    "Pyridoxine deficiency",
+    "Dehydration"
+   ],
+   "nonnutritional_etiologies": [
+    "Poor-fitting dentures",
+    "Herpes",
+    "Syphilis",
+    "HIV",
+    "Environmental exposure"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 61
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "lips_mouth.cheilosis",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "lips_mouth",
+   "abnormal_finding": "Cheilosis (vertical cracks of lips or fissuring)",
+   "nutrition_etiologies": [
+    "Riboflavin deficiency",
+    "Niacin deficiency",
+    "Dehydration"
+   ],
+   "nonnutritional_etiologies": [
+    "HIV (Kaposi sarcoma)",
+    "Environmental exposure"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 62
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "lips_mouth.chapped_or_peeling",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "lips_mouth",
+   "abnormal_finding": "Chapped or peeling",
+   "nutrition_etiologies": [
+    "Dehydration"
+   ],
+   "nonnutritional_etiologies": [
+    "Environmental exposure"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 63
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "lips_mouth.general_inflammation",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "lips_mouth",
+   "abnormal_finding": "General inflammation",
+   "nutrition_etiologies": [
+    "Protein, energy, folic acid"
+   ],
+   "nonnutritional_etiologies": [
+    "Xerostomia"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 64
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "tongue.magenta_inflammation_of_the_tongue",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "tongue",
+   "abnormal_finding": "Magenta (purplish-red color), inflammation of the tongue (glossitis)",
+   "nutrition_etiologies": [
+    "Riboflavin deficiency",
+    "Vitamin B6 deficiency",
+    "Niacin deficiency",
+    "Folate deficiency",
+    "Vitamin B12 deficiency",
+    "Iron deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Crohn disease",
+    "Uremia",
+    "Infectious disease state",
+    "Antibiotics",
+    "Malignancy",
+    "Irritants (excess tobacco, alcohol, spices)",
+    "Generalized skin disorder"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072-1073",
+  "notes": null,
+  "sort_order": 65
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "tongue.smooth_slick_loss_of_papillae",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "tongue",
+   "abnormal_finding": "Smooth, slick, loss of papillae (atrophic filiform papillae)",
+   "nutrition_etiologies": [
+    "Folate deficiency",
+    "Niacin deficiency",
+    "Riboflavin deficiency",
+    "Iron deficiency",
+    "Vitamin B12 deficiency",
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072-1073",
+  "notes": null,
+  "sort_order": 66
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "tongue.distorted_taste",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "tongue",
+   "abnormal_finding": "Distorted taste (dysgeusia)",
+   "nutrition_etiologies": [
+    "Zinc deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Cancer therapy",
+    "Medications",
+    "Advanced age",
+    "Trauma",
+    "Syphilis",
+    "Xerostomia",
+    "Poor-fitting dentures",
+    "Poor hygiene"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072-1073",
+  "notes": null,
+  "sort_order": 67
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "tongue.decreased_taste",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "tongue",
+   "abnormal_finding": "Decreased taste (hypogeusia)",
+   "nutrition_etiologies": [
+    "Zinc deficiency",
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Cancer therapy",
+    "Advanced age",
+    "Medications",
+    "Xerostomia"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 68
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "gums.spongy_bleeding_receding",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "gums",
+   "abnormal_finding": "Spongy, bleeding, receding",
+   "nutrition_etiologies": [
+    "Vitamin C deficiency",
+    "Riboflavin deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Dilantin and other medication",
+    "Poor hygiene",
+    "Lymphoma",
+    "Polycythemia",
+    "Thrombocytopenia"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 69
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "gums.red_swollen_interdental_gingival_hypertrophy",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "gums",
+   "abnormal_finding": "Red, swollen interdental gingival hypertrophy",
+   "nutrition_etiologies": [
+    "Vitamin C deficiency",
+    "Folic acid deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Dilantin",
+    "Poor oral hygiene",
+    "Lymphoma",
+    "Vitamin A toxicity"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 70
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "teeth.missing_poor_repair_caries_loose_teeth",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "teeth",
+   "abnormal_finding": "Missing, poor repair, caries, loose teeth",
+   "nutrition_etiologies": [
+    "Excess sugar intake"
+   ],
+   "nonnutritional_etiologies": [
+    "Trauma",
+    "Syphilis",
+    "Aging",
+    "Poor dental hygiene"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 71
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "teeth.white_or_brownish_patches",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "teeth",
+   "abnormal_finding": "White or brownish patches (mottled)",
+   "nutrition_etiologies": [
+    "Excess fluoride"
+   ],
+   "nonnutritional_etiologies": [
+    "Enamel hypoplasia",
+    "Erosion"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 72
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "cranial_nerves.abnormal_cranial_nerve_function",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "cranial_nerves",
+   "abnormal_finding": "Abnormal cranial nerve function",
+   "nutrition_etiologies": [
+    "Feeding route"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 73
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "gag_reflex.absent_gag_reflex",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "gag_reflex",
+   "abnormal_finding": "Absent gag reflex",
+   "nutrition_etiologies": [
+    "Route of feeding"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 74
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "jaw.improper_alignment_and_movement",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "jaw",
+   "abnormal_finding": "Improper alignment and movement",
+   "nutrition_etiologies": [
+    "Ability to chew properly"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 75
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "parotid.bilateral_enlargement",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "parotid",
+   "abnormal_finding": "Bilateral enlargement",
+   "nutrition_etiologies": [
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": [
+    "Bulimia",
+    "Cysts",
+    "Tumors",
+    "Hyperparathyroidism"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 76
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neck.enlarged_thyroid",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neck",
+   "abnormal_finding": "Enlarged thyroid",
+   "nutrition_etiologies": [
+    "Iodine deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Cancer",
+    "Allergy",
+    "Cold infection"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 77
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "chest_lungs.somatic_muscle_and_fat_wasting_labored_respirati",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "chest_lungs",
+   "abnormal_finding": "Somatic muscle- and fat-wasting; labored respirations; breath sounds such as crackles, rhonchi, and wheezing: evaluate for fluid status vs tenacious secretions that may labor breathing and increase energy expenditure; also consider increased rate and depth, decreased rate and depth",
+   "nutrition_etiologies": [
+    "Nonsevere malnutrition",
+    "Severe malnutrition",
+    "Metabolic acidosis",
+    "Metabolic alkalosis"
+   ],
+   "nonnutritional_etiologies": [
+    "Respiratory disease (e.g., COPD)"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 78
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "heart.irregular_rhythm",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "heart",
+   "abnormal_finding": "Irregular rhythm",
+   "nutrition_etiologies": [
+    "Potassium deficiency or excess",
+    "Calcium deficiency",
+    "Magnesium deficiency or excess",
+    "Phosphorus deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Cardiopulmonary disease states",
+    "Stress"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 79
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "heart.enlarged_heart",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "heart",
+   "abnormal_finding": "Enlarged heart",
+   "nutrition_etiologies": [
+    "Thiamin deficiency associated with anemia and beriberi"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 80
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "heart.pitting_edema",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "heart",
+   "abnormal_finding": "Pitting edema",
+   "nutrition_etiologies": [
+    "Retention of sodium chloride, which causes the body to retain water",
+    "Edema-associated disease of heart, liver, kidneys",
+    "Fluid leaking into the interstitial tissue spaces"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 81
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "vascular_access.purulent_drainage_swelling_excessive_redness",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "vascular_access",
+   "abnormal_finding": "Purulent drainage, swelling, excessive redness",
+   "nutrition_etiologies": [
+    "Nutrition effects if device has to be removed"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 82
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "abdomen.generalized_symmetric_distention",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "abdomen",
+   "abnormal_finding": "Generalized symmetric distention",
+   "nutrition_etiologies": [
+    "Obesity"
+   ],
+   "nonnutritional_etiologies": [
+    "Enlarged organs, fluid, or gas",
+    "Ileus from other disease"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 83
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "abdomen.protruding_everted_umbilicus_tight_glistening_ap",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "abdomen",
+   "abnormal_finding": "Protruding, everted umbilicus; tight glistening appearance (ascites)",
+   "nutrition_etiologies": [
+    "Effects on protein, fluid, sodium concerns of feeding"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 84
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "abdomen.scaphoid_appearance",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "abdomen",
+   "abnormal_finding": "Scaphoid appearance",
+   "nutrition_etiologies": [
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 85
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "abdomen.increased_bowel_sounds",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "abdomen",
+   "abnormal_finding": "Increased bowel sounds",
+   "nutrition_etiologies": [
+    "Nutrition effects in gastroenteritis (normal if hunger pains)"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 86
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "abdomen.high_pitched_tinkling",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "abdomen",
+   "abnormal_finding": "High-pitched tinkling",
+   "nutrition_etiologies": [
+    "Nutrition effects if intestinal fluid and air present, indicating early obstruction"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 87
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "abdomen.decreased_bowel_sounds",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "abdomen",
+   "abnormal_finding": "Decreased bowel sounds",
+   "nutrition_etiologies": [
+    "Nutrition effects if peritonitis or paralytic ileus present"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 88
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "urinary.decreased_output_extremely_dark_concentrated",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "urinary",
+   "abnormal_finding": "Decreased output, extremely dark, concentrated",
+   "nutrition_etiologies": [
+    "Dehydration"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 89
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.inability_to_flex_extend_and_rotate_neck_adequat",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Inability to flex, extend, and rotate neck adequately",
+   "nutrition_etiologies": [
+    "Interference with ability to feed or make hand-to-mouth contact"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 90
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.decreased_range_of_motion_swelling_impaired_join",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Decreased range of motion, swelling, impaired joint mobility of upper extremities; muscle wasting on arms, legs; skin folding on buttocks",
+   "nutrition_etiologies": [
+    "Nonsevere malnutrition",
+    "Severe malnutrition"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 91
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.swollen_painful_joints",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Swollen, painful joints",
+   "nutrition_etiologies": [
+    "Vitamin C deficiency",
+    "Vitamin D deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Connective tissue disease"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 92
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.bone_tenderness",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Bone tenderness",
+   "nutrition_etiologies": [
+    "Vitamin A deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 93
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.enlargement_of_epiphyses_at_wrist_ankle_or_knees",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Enlargement of epiphyses at wrist, ankle, or knees",
+   "nutrition_etiologies": [
+    "Vitamin D deficiency",
+    "Vitamin C deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Trauma, deformity, or congenital cause"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 94
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.bowed_legs",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Bowed legs",
+   "nutrition_etiologies": [
+    "Vitamin D deficiency",
+    "Calcium deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 95
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.beading_of_ribs",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Beading of ribs",
+   "nutrition_etiologies": [
+    "Vitamin D deficiency",
+    "Calcium deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Renal rickets",
+    "Malabsorption"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 96
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "musculoskeletal.pain_in_calves_thighs",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "abnormal_finding": "Pain in calves, thighs",
+   "nutrition_etiologies": [
+    "Thiamin deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Deep vein thrombosis",
+    "Other neuropathy"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 97
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.decreased_or_absent_mental_alertness_inadequate_",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Decreased or absent mental alertness; inadequate or absent hand-to-mouth coordination",
+   "nutrition_etiologies": [
+    "Interference with the ability to eat or make hand-to-mouth contact"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 98
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.psychomotor_changes_cognitive_and_sensory_defici",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Psychomotor changes, cognitive and sensory deficits, memory loss, confusion, peripheral neuropathy",
+   "nutrition_etiologies": [
+    "Nonsevere malnutrition",
+    "Severe malnutrition",
+    "Thiamin deficiency",
+    "Pyridoxine deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Trauma",
+    "Neurologic disease",
+    "Brain injury",
+    "Brain tumor",
+    "Chemotherapy"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 99
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.dementia",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Dementia",
+   "nutrition_etiologies": [
+    "Thiamin deficiency",
+    "Niacin deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Trauma",
+    "Neurologic disease",
+    "Vascular disease",
+    "Brain injury",
+    "Brain tumor",
+    "Chemotherapy"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 100
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.tetany",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Tetany",
+   "nutrition_etiologies": [
+    "Calcium deficiency",
+    "Magnesium deficiency"
+   ],
+   "nonnutritional_etiologies": []
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 101
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.paresthesia_or_numbness_in_stocking_glove_distri",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Paresthesia or numbness in stocking-glove distribution",
+   "nutrition_etiologies": [
+    "Vitamin B12 deficiency",
+    "Thiamin deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Diabetic neuropathy"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 102
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.hyperactive_reflexes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Hyperactive reflexes",
+   "nutrition_etiologies": [
+    "Hypocalcemia"
+   ],
+   "nonnutritional_etiologies": [
+    "Tetany",
+    "Upper motor neuron disease"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 103
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.hypoactive_reflexes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Hypoactive reflexes",
+   "nutrition_etiologies": [
+    "Hypokalemia"
+   ],
+   "nonnutritional_etiologies": [
+    "Associated with metabolic diseases such as diabetes mellitus and hypothyroidism"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 104
+ },
+ {
+  "condition": "nfpe",
+  "topic": "findings",
+  "item_key": "neurologic.hypoactive_achilles_patellar_reflex",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "abnormal_finding": "Hypoactive Achilles, patellar reflex",
+   "nutrition_etiologies": [
+    "Thiamin deficiency",
+    "Vitamin B12 deficiency"
+   ],
+   "nonnutritional_etiologies": [
+    "Neurologic disorder"
+   ]
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 105
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "general",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "general",
+   "label": "Body habitus / general survey",
+   "normal_findings": "Weight for height appropriate, well-nourished, alert, and cooperative with good stamina"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070",
+  "notes": null,
+  "sort_order": 106
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "skin",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "skin",
+   "label": "Skin",
+   "normal_findings": "Healthy color, soft, moist turgor with instant recoil, smooth appearance"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1070-1071",
+  "notes": null,
+  "sort_order": 107
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "nails",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nails",
+   "label": "Nails",
+   "normal_findings": "Smooth, translucent, slightly curved surface and firmly attached to nail bed; nail beds with brisk capillary refill"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 108
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "scalp",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "scalp",
+   "label": "Scalp",
+   "normal_findings": "Pink, no lesions, tenderness; fontanels without softening, bulging"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 109
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "hair",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "hair",
+   "label": "Hair",
+   "normal_findings": "Natural shine, consistency in color and quantity, fine to coarse texture"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 110
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "face",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "face",
+   "label": "Face",
+   "normal_findings": "Skin warm, smooth, dry, soft, moist with instant recoil"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071",
+  "notes": null,
+  "sort_order": 111
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "eyes",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "eyes",
+   "label": "Eyes",
+   "normal_findings": "Evenly distributed brows, lids, lashes; conjunctiva pink without discharge; sclerae without spots; cornea clear; skin without cracks or lesions"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1071-1072",
+  "notes": null,
+  "sort_order": 112
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "nose",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "nose",
+   "label": "Nose",
+   "normal_findings": "Uniform shape, septum slightly to left of midline, nares patent bilaterally, mucosa pink and moist, able to identify aromas"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 113
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "lips_mouth",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "lips_mouth",
+   "label": "Oral cavity: lips, mouth",
+   "normal_findings": "Pink, symmetric, smooth intact"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072",
+  "notes": null,
+  "sort_order": 114
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "tongue",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "tongue",
+   "label": "Oral cavity: tongue",
+   "normal_findings": "Pink, moist, midline, symmetric with rough texture"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1072-1073",
+  "notes": null,
+  "sort_order": 115
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "gums",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "gums",
+   "label": "Gums",
+   "normal_findings": "Pink, moist without sponginess"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 116
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "teeth",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "teeth",
+   "label": "Teeth",
+   "normal_findings": "Repaired, no loose teeth; color may be various shades of white"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 117
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "cranial_nerves",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "cranial_nerves",
+   "label": "Cranial nerves",
+   "normal_findings": "Intact"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 118
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "gag_reflex",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "gag_reflex",
+   "label": "Gag reflex",
+   "normal_findings": "Intact"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 119
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "jaw",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "jaw",
+   "label": "Jaw",
+   "normal_findings": "Proper alignment, movement from side to side"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 120
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "parotid",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "parotid",
+   "label": "Parotid gland",
+   "normal_findings": "Located anterior to earlobe, no enlargement"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 121
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "neck",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neck",
+   "label": "Neck nodules",
+   "normal_findings": "Trachea midline, freely movable without enlargement or nodules"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 122
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "chest_lungs",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "chest_lungs",
+   "label": "Cardiopulmonary: chest, lungs",
+   "normal_findings": "Anterior and posterior thorax; adequate muscle and fat stores, respirations even and unlabored, symmetric rise and fall of chest during inspiration and expiration, lung sounds clear"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 123
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "heart",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "heart",
+   "label": "Cardiopulmonary: heart",
+   "normal_findings": "Rhythm regular and rate within normal range; S1 and S2 heart sounds"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 124
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "vascular_access",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "vascular_access",
+   "label": "Vascular access devices",
+   "normal_findings": "No swelling, redness, drainage"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1073",
+  "notes": null,
+  "sort_order": 125
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "abdomen",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "abdomen",
+   "label": "Abdomen",
+   "normal_findings": "Soft, nondistended, symmetric, bilateral without masses, umbilicus in midline, no ascites, bowel sounds present and normoactive; tympanic on percussion; feeding device intact without redness, swelling"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 126
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "urinary",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "urinary",
+   "label": "Kidney, ureter, bladder",
+   "normal_findings": "Urine golden yellow (ranges from pale yellow to deep gold), clear without cloudiness, adequate output"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 127
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "musculoskeletal",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "musculoskeletal",
+   "label": "Musculoskeletal",
+   "normal_findings": "Full range of motion without joint swelling or pain, adequate muscle strength"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1074",
+  "notes": null,
+  "sort_order": 128
+ },
+ {
+  "condition": "nfpe",
+  "topic": "systems",
+  "item_key": "neurologic",
+  "band_min": null,
+  "band_max": null,
+  "min_inclusive": true,
+  "max_inclusive": true,
+  "value": {
+   "system": "neurologic",
+   "label": "Neurologic",
+   "normal_findings": "Alert, oriented, hand-to-mouth coordination; no weakness or tremors. Cranial nerves intact: primary nutritionally focused ones include trigeminal, facial, glossopharyngeal, vagus, and hypoglossal. Reflexes (biceps, brachioradialis, patella, and Achilles common in examination) functioning within normal range of 2+"
+  },
+  "unit": null,
+  "source": "Krause's Food & the Nutrition Care Process, 16th ed., Appendix 11 Nutrition-Focused Physical Assessment (Litchford), p.1075",
+  "notes": null,
+  "sort_order": 129
+ }
+]

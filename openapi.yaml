@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.75.0
+  version: 1.77.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -8773,6 +8773,153 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           description: The stored reference values are missing or unreadable.
+  /nfpe/interpret:
+    post:
+      tags:
+      - Nutrition-focused physical examination
+      summary: Interpret NFPE site gradings, Academy/ASPEN characteristics and observed findings (API key)
+      description: 'Send any of: sites [{site, grade}] (grade well_nourished, mild_moderate or severe), findings [{key} or {system, text} or a plain string], and aspen {energy_intake_pct, energy_intake_days, weight_loss_pct, weight_loss_days, body_fat, muscle_mass, fluid_accumulation (none, mild, moderate, severe), grip_strength_reduced} with context (acute, chronic or social). Returns the printed descriptor for each graded site, the Academy/ASPEN characteristics met for that context (a minimum of two of six is needed for a diagnosis of severe or non-severe malnutrition), and for findings the possible nutrition etiologies ranked by how many findings point to them plus the nonnutritional causes to exclude. Fat, muscle and fluid grades are the examiner''s judgement. Educational aid, not a diagnosis. Reference rows are in clinical_reference_values (condition nfpe, sql/048) from Krause Appendix 11.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context: {type: string, enum: [acute, chronic, social]}
+                sites:
+                  type: array
+                  maxItems: 60
+                  items:
+                    type: object
+                    required: [site, grade]
+                    properties:
+                      site: {type: string, description: 'GET /nfpe/sites lists the keys, e.g. temporalis_muscle'}
+                      grade: {type: string, enum: [well_nourished, mild_moderate, severe, normal, mild, moderate]}
+                findings:
+                  type: array
+                  maxItems: 60
+                  items:
+                    type: object
+                    properties:
+                      key: {type: string, description: 'Exact finding key from GET /nfpe/findings'}
+                      system: {type: string}
+                      text: {type: string}
+                aspen:
+                  type: object
+                  properties:
+                    context: {type: string, enum: [acute, chronic, social]}
+                    energy_intake_pct: {type: number, description: 'Intake as % of estimated requirement'}
+                    energy_intake_days: {type: number}
+                    weight_loss_pct: {type: number, description: '% of usual weight lost'}
+                    weight_loss_days: {type: number, description: 'Over how many days'}
+                    body_fat: {type: string, enum: [none, mild, moderate, severe]}
+                    muscle_mass: {type: string, enum: [none, mild, moderate, severe]}
+                    fluid_accumulation: {type: string, enum: [none, mild, moderate, severe]}
+                    grip_strength_reduced: {type: boolean}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored NFPE reference values are missing or unreadable.
+  /nfpe/sites:
+    get:
+      tags:
+      - Nutrition-focused physical examination
+      summary: How to examine and grade each fat, muscle and fluid site (API key)
+      description: 'Part 1 of the chart: technique tip and the severe, mild-moderate and well-nourished descriptors for each site.'
+      parameters:
+      - name: domain
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [fat, muscle, fluid]
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored NFPE reference values are missing or unreadable.
+  /nfpe/findings:
+    get:
+      tags:
+      - Nutrition-focused physical examination
+      summary: Abnormal findings by body system with possible etiologies (API key)
+      description: 'Part 3 of the chart. Filter by system, by words in the finding (q), or by nutrition etiology (for example etiology=zinc lists every finding linked to zinc deficiency). Each row gives the possible nutrition and metabolic etiologies and the nonnutritional etiologies.'
+      parameters:
+      - name: system
+        in: query
+        required: false
+        schema: {type: string}
+      - name: q
+        in: query
+        required: false
+        schema: {type: string}
+      - name: etiology
+        in: query
+        required: false
+        schema: {type: string}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored NFPE reference values are missing or unreadable.
+  /nfpe/systems:
+    get:
+      tags:
+      - Nutrition-focused physical examination
+      summary: Normal findings for each body system (API key)
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored NFPE reference values are missing or unreadable.
+  /nfpe/aspen:
+    get:
+      tags:
+      - Nutrition-focused physical examination
+      summary: The six Academy/ASPEN malnutrition characteristics (API key)
+      description: 'Part 2 of the chart: energy intake, weight loss, body fat, muscle mass, fluid accumulation and grip strength for malnutrition in the context of acute illness, chronic illness or social/environmental circumstances, and the two-characteristic rule.'
+      parameters:
+      - name: context
+        in: query
+        required: false
+        schema: {type: string, enum: [acute, chronic, social]}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored NFPE reference values are missing or unreadable.
+  /nfpe/reference:
+    get:
+      tags:
+      - Nutrition-focused physical examination
+      summary: The stored NFPE reference rows, summarised (API key)
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: The stored NFPE reference values are missing or unreadable.
   /carb-counting/carbohydrate-content:
     post:
       tags:

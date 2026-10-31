@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.76.0
+ * Version: 1.77.0
+ * v1.77.0 changes: nutrition-focused physical examination (NFPE), src/nfpe.js, sql/048 (reference rows in clinical_reference_values, condition 'nfpe'; Krause Appendix 11).
+ *   POST /nfpe/interpret (site gradings, Academy/ASPEN characteristics for acute, chronic or social/environmental context with the two-characteristic rule, and observed findings -> printed descriptors,
+ *   possible nutrition etiologies ranked by supporting findings, nonnutritional causes to exclude), GET /nfpe/sites, /nfpe/findings[?system=&q=&etiology=], /nfpe/systems, /nfpe/aspen[?context=], /nfpe/reference. Any API key.
  * v1.76.0 changes: developer emails from the maintainer's Gmail (src/welcomeEmail.js). A welcome email when a developer's address is confirmed (POST /hooks/signup, sql/047) and a "key created" email after POST /developer/keys.
  *   The subject and opening are written by Groq (same key and model as memory consolidation); every fact is fixed text, and a fixed message is used if Groq fails. The raw key is never emailed. New secrets: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN.
  * v1.75.0 changes: biochemistry lookup and interpretation (src/biochemistryInterpret.js, no new SQL; reads the rows from sql/045 adult and sql/046 paediatric in clinical_reference_values).
@@ -776,6 +779,7 @@ import { harmonise as harmoniseResearch, convertValues as convertResearchValues,
 import { computeMicronutrientAssessment, micronutrientRequirements, micronutrientReference } from "./micronutrientAssessment.js";
 import { computeEnteralPlan, enteralReferenceCatalog, estimateWaterMlPerL, mapFormulaRow, pickFormulaByName } from "./enteralNutrition.js";
 import { computeHarrisBenedict, computeFever, stressFactorConditions, adjustmentReference, stressReferenceCatalog, loadStressFactorReference } from "./stressFactors.js";
+import { NFPE_GET, NFPE_POST, nfpeReferenceCatalog, loadNfpeReference } from "./nfpe.js";
 import { biochemistryInterpret, biochemistryLookup, biochemistryAnalytes, biochemistryReferenceCatalog, loadBiochemistryReference } from "./biochemistryInterpret.js";
 import { computeCarbContent, computeMealtimeInsulinDose, carbFoodsReference, handyCarbMeasuresReference, insulinTypesReference, doseAdjustmentReference, carbCountingReferenceCatalog, loadCarbCountingReference } from "./carbCounting.js";
 import { computeRefeedingRiskAdult, computeRefeedingRiskPediatric, computeRefeedingSeverity, computeRefeedingInitiation, refeedingReferenceCatalog, loadRefeedingReference } from "./refeedingNutrition.js";
@@ -856,7 +860,7 @@ const BIOCHEMISTRY_POST = { interpret: biochemistryInterpret };
 const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAnalytes };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.76.0";
+const CNR_VERSION = "1.77.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1572,6 +1576,10 @@ function routePolicy(resource, method, param, action) {
   }
   // Enteral nutrition calculator (src/enteralNutrition.js): arithmetic on the request body. calculate may read enteral_formulas (read only) when formula_id or formula_name is sent. Any valid key.
   if (resource === "enteral-nutrition" && ((param === "calculate" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Nutrition-focused physical examination (src/nfpe.js): reference rows read from clinical_reference_values (read only, cached in the Worker), no writes. Any valid key.
+  if (resource === "nfpe" && ((method === "POST" && Object.hasOwn(NFPE_POST, param ?? "")) || (method === "GET" && (Object.hasOwn(NFPE_GET, param ?? "") || param === "reference")))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
   // Biochemistry lookup and interpretation (src/biochemistryInterpret.js): reference rows read from clinical_reference_values (read only, cached in the Worker), no writes. Any valid key.
@@ -8531,6 +8539,14 @@ function handleRoot(env) {
         "GET  /stress-factors/adjustments   (API key) → 24-hour energy adjustment factors (ventilation, body temperature, sedation, activity)",
         "GET  /stress-factors/reference[?section=]   (API key) → the stored reference rows behind the calculators (clinical_reference_values, condition 'stress_factors')",
       ],
+      nfpe: [
+        "POST /nfpe/interpret   (API key) → {context?: acute|chronic|social, sites?: [{site, grade}], findings?: [{key} | {system, text}], aspen?: {energy_intake_pct, energy_intake_days, weight_loss_pct, weight_loss_days, body_fat, muscle_mass, fluid_accumulation, grip_strength_reduced}} → printed descriptors per site, Academy/ASPEN characteristics met (minimum 2), possible nutrition etiologies ranked, nonnutritional causes to exclude",
+        "GET  /nfpe/sites[?domain=fat|muscle|fluid]   (API key) → how to examine and grade each site",
+        "GET  /nfpe/findings[?system=&q=&etiology=]   (API key) → abnormal findings by body system with possible etiologies",
+        "GET  /nfpe/systems   (API key) → normal findings per system",
+        "GET  /nfpe/aspen[?context=acute|chronic|social]   (API key) → the six Academy/ASPEN characteristics",
+        "GET  /nfpe/reference   (API key) → stored rows summary (clinical_reference_values, condition 'nfpe')",
+      ],
       biochemistry: [
         "POST /biochemistry/interpret   (API key) → {age_years | age_months | age_days, sex?, results: [{analyte, value, unit}] (or analyte, value, unit for one), altitude?, method?, sample?, cvd_risk?, diabetes_target?, elderly?, premature?} → low / normal / high (or a category) per analyte against the stored adult (18+) or paediatric range, with the range used, unit conversion, possible causes, and `needs` when stored ranges disagree",
         "GET  /biochemistry/lookup?analyte=&age_years=|age_months=|age_days=&sex=[&unit=&altitude=&method=&sample=&cvd_risk=&diabetes_target=&elderly=&premature=]   (API key) → the reference range(s) that apply to that patient, optionally converted to another unit",
@@ -10738,6 +10754,30 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       else result = post(body, loaded.ref);
       if (!result.ok) return err(result.error, result.status ?? 400);
       return success(result.data, { message: isReference ? "Stress factor reference values (stored in clinical_reference_values)" : `Stress factors: ${param}` });
+    }
+
+    case "nfpe": {
+      // Reference rows come from clinical_reference_values (condition 'nfpe'); the logic is in src/nfpe.js.
+      const isReference = param === "reference";
+      const post = param && Object.hasOwn(NFPE_POST, param) ? NFPE_POST[param] : null;
+      const get = param && Object.hasOwn(NFPE_GET, param) ? NFPE_GET[param] : null;
+      if (!isReference && !post && !get) return notFound();
+      if (post && request.method !== "POST") return err("Method not allowed", 405);
+      if ((isReference || get) && request.method !== "GET") return err("Method not allowed", 405);
+      let body = null;
+      if (post) {
+        body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+      }
+      const loaded = await loadNfpeReference(db);
+      if (!loaded.ok) return err(loaded.error, loaded.status);
+      const query = Object.fromEntries(url.searchParams);
+      let result;
+      if (isReference) result = nfpeReferenceCatalog(loaded.ref);
+      else if (get) result = get(query, loaded.ref);
+      else result = post(body, loaded.ref);
+      if (!result.ok) return err(result.error, result.status ?? 400);
+      return success(result.data, { message: isReference ? "NFPE reference values (stored in clinical_reference_values)" : `NFPE: ${param}` });
     }
 
     case "biochemistry": {
