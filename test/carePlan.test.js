@@ -3,6 +3,11 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { parseCarePlanRequest, buildCarePlan, carePlanReference } from "../src/carePlan.js";
 import { computeEnergyRequirements } from "../src/energyEngine.js";
+import { readFileSync } from "node:fs";
+import { indexReference, computeRefeedingInitiation } from "../src/refeedingNutrition.js";
+
+const refSeed = indexReference(JSON.parse(readFileSync(new URL("../scripts/refeeding_reference_seed.json", import.meta.url), "utf8")));
+const initFor = (population, weight_kg) => computeRefeedingInitiation({ population, weight_kg, at_risk_for_rs: true }, refSeed).data;
 
 const parse = (b) => { const r = parseCarePlanRequest(b); assert.ok(r.ok, r.error); return r.data; };
 const energyFor = (p, a, pal = "sedentary") => computeEnergyRequirements({ sex: p.sex, age_months: p.age_years * 12, weight_kg: a.weight_kg, height_cm: a.height_cm, pal_category: pal }).data;
@@ -115,6 +120,78 @@ describe("buildCarePlan, children", () => {
     const plan = buildCarePlan(req, { energy: computeEnergyRequirements({ sex: "male", age_years: 8, weight_kg: 25, height_cm: 128, pal_category: "sedentary" }).data, errors: { growth: "WHO tables unreachable" } });
     assert.ok(plan.sections_unavailable.some((x) => x.section === "growth"));
     assert.ok(plan.adime.intervention.prescription.energy_kcal > 1000);
+  });
+});
+
+describe("energy: REE, total estimate, provisional figures, refeeding", () => {
+  const patient = { sex: "female", age_years: 34, setting: "hospital" };
+  const a = { weight_kg: 41, height_cm: 160, usual_weight_kg: 50, weight_loss_days: 91 };
+  test("REE and the total estimate are separate, and an equation-based total is not marked provisional", () => {
+    const b = { weight_kg: 64, height_cm: 168 };
+    const req = parse({ patient: { sex: "male", age_years: 30 }, anthropometry: b, activity: { pal_category: "active" } });
+    const e = computeEnergyRequirements({ sex: "male", age_years: 30, weight_kg: 64, height_cm: 168, pal_category: "active" }).data;
+    const en = buildCarePlan(req, { energy: e, errors: {} }).adime.assessment.requirements.energy;
+    assert.equal(en.resting_energy_expenditure.kcal, Math.round(e.ree.kcal));
+    assert.equal(en.total_energy_estimate.kcal, e.recommended.kcal);
+    assert.equal(en.total_energy_estimate.provisional, false);
+    assert.equal(en.total_energy_estimate.kind, "equation_based");
+    assert.ok(en.total_energy_estimate.kcal > en.resting_energy_expenditure.kcal);
+    assert.match(en.total_energy_estimate.includes, /not REE/);
+    assert.deepEqual(en.recommended, e.recommended); // existing field unchanged
+  });
+  test("a weight-based figure is provisional, shows REE beside it, and gets no allowance stacked on it", () => {
+    const req = parse({ patient: { sex: "female", age_years: 34, setting: "outpatient" }, anthropometry: { weight_kg: 44, height_cm: 160 }, clinical: { goal: "weight_gain" } });
+    const plan = buildCarePlan(req, { energy: energyFor({ sex: "female", age_years: 34 }, { weight_kg: 44, height_cm: 160 }), errors: {} });
+    const rx = plan.adime.intervention.prescription;
+    const en = plan.adime.assessment.requirements.energy;
+    assert.equal(en.total_energy_estimate.kind, "provisional_weight_based");
+    assert.equal(en.total_energy_estimate.provisional, true);
+    assert.equal(rx.energy_is_provisional, true);
+    assert.equal(rx.energy_status, "provisional_weight_based_estimate");
+    assert.equal(rx.energy_kcal, rx.estimated_needs_kcal); // no +500 on a guess
+    assert.match(rx.energy_basis, /not a prescription|No weight-gain/i);
+    assert.match(rx.energy_basis, /resting energy expenditure \(REE\) is \d+ kcal/);
+    assert.match(plan.note.text, /PROVISIONAL weight-based figure/);
+    assert.ok(plan.warnings.some((w) => /provisional weight-based estimate, not a prescription/.test(w)));
+  });
+  test("refeeding risk: a separate initial target (from the stored ASPEN reference) and an eventual goal", () => {
+    const req = parse({ patient, anthropometry: a, clinical: { conditions: ["advanced HIV"] } });
+    const plan = buildCarePlan(req, { energy: energyFor(patient, a), refeedingInit: initFor("adult", 41), errors: {} });
+    const rx = plan.adime.intervention.prescription;
+    assert.deepEqual(rx.refeeding.initial.energy_kcal_range, [410, 820]);
+    assert.deepEqual(rx.initial_energy_kcal_range, [410, 820]);
+    assert.deepEqual(rx.refeeding.initial.kcal_per_kg_range, [10, 20]);
+    assert.equal(rx.refeeding.goal.energy_kcal, rx.energy_kcal);
+    assert.ok(rx.energy_kcal > rx.refeeding.initial.energy_kcal_range[1]);
+    assert.match(rx.energy_basis, /where feeding is advanced to, not where it starts/);
+    assert.match(rx.refeeding.advancement, /33% of goal every 1-2 days/);
+    const goals = plan.adime.intervention.goals.map((g) => g.indicator);
+    assert.ok(goals.includes("Initial energy (starting target)") && goals.includes("Eventual energy goal"));
+    assert.doesNotMatch(JSON.stringify(plan), /4 to 7 days|at least 75%/);
+    assert.match(plan.note.text, /Initial feeding target \(refeeding risk\):\*\* 410 to 820 kcal\/day/);
+  });
+  test("refeeding risk with the reference unavailable: no invented starting number, and it says so", () => {
+    const req = parse({ patient, anthropometry: a });
+    const plan = buildCarePlan(req, { energy: energyFor(patient, a), errors: { refeedingInit: "no refeeding rows" } });
+    const rx = plan.adime.intervention.prescription;
+    assert.equal(rx.refeeding.initial, null);
+    assert.equal(rx.initial_energy_kcal_range, null);
+    assert.match(rx.refeeding.unavailable_reason, /no refeeding rows/);
+    assert.match(plan.adime.assessment.refeeding_risk.advice, /POST \/refeeding\/initiation/);
+    assert.ok(plan.sections_unavailable.some((x) => x.section === "refeedingInit"));
+  });
+  test("no refeeding block when there is no refeeding risk", () => {
+    const b = { weight_kg: 64, height_cm: 168 };
+    const plan = buildCarePlan(parse({ patient: { sex: "male", age_years: 30 }, anthropometry: b, activity: { pal_category: "active" } }), { energy: energyFor({ sex: "male", age_years: 30 }, b, "active"), errors: {} });
+    assert.equal(plan.adime.intervention.prescription.refeeding, undefined);
+  });
+  test("paediatric refeeding start is a share of the goal, from the reference", () => {
+    const req = parse({ patient: { sex: "male", age_years: 12, setting: "hospital" }, anthropometry: { weight_kg: 25, height_cm: 140 }, clinical: { prefeeding_electrolytes_severely_low: true } });
+    const labs = { summary: {}, results: [{ analyte: "phosphate", status: "low", value: 0.4, unit: "mmol/L" }] };
+    const e = computeEnergyRequirements({ sex: "male", age_years: 12, weight_kg: 25, height_cm: 140, pal_category: "sedentary" }).data;
+    const plan = buildCarePlan(req, { energy: e, biochem: labs, refeedingInit: initFor("pediatric", 25), errors: {} });
+    const ini = plan.adime.intervention.prescription.refeeding.initial;
+    assert.ok(ini.max_percent_of_goal && ini.energy_kcal_range[1] < plan.adime.intervention.prescription.energy_kcal);
   });
 });
 

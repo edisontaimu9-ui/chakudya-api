@@ -5659,6 +5659,18 @@ async function handleCarePlan(request, db, env) {
 
   // 3. Assemble. A meal plan needs the prescription, so build once, plan, then build again with the plan attached.
   let plan = buildCarePlan(req, parts);
+  // Refeeding risk: the starting target and the eventual goal are separate. The starting target comes from the stored ASPEN refeeding reference
+  // (the same calculator as POST /refeeding/initiation), not from this module.
+  if (plan.adime.assessment.refeeding_risk && !(patient.child && plan.adime.intervention.prescription.energy_status === "by_protocol")) {
+    await attempt("refeedingInit", async () => {
+      const loaded = await loadRefeedingReference(db);
+      if (!loaded.ok) throw new Error(loaded.error);
+      const r = computeRefeedingInitiation({ population: patient.ageYears >= 18 ? "adult" : "pediatric", weight_kg: anthro.weightKg, at_risk_for_rs: true, ...(clinical.electrolytesSeverelyLow ? { prefeeding_electrolytes_severely_low: true } : {}) }, loaded.ref);
+      if (!r.ok) throw new Error(r.error);
+      return r.data;
+    });
+    plan = buildCarePlan(req, parts);
+  }
   if (req.mealPlan) {
     const rx = plan.adime.intervention.prescription;
     if (patient.ageMonths < 24) errors.meal_plan = "the meal plan generator is for ages 2 and over";

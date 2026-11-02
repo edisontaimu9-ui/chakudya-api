@@ -63,6 +63,15 @@ describe("/care-plan", () => {
     assert.equal(r.status, 200);
     assert.ok(r.body.data.sections_unavailable.some((x) => x.section === "meal_plan"));
   });
+  test("refeeding risk with no refeeding rows readable: the note still returns, initial target is reported unavailable", async () => {
+    const r = await read(await call("POST", "/care-plan/adime", { patient: { sex: "female", age_years: 34, setting: "hospital" }, anthropometry: { weight_kg: 41, height_cm: 160, usual_weight_kg: 50, weight_loss_days: 91 }, meal_plan: true }));
+    assert.equal(r.status, 200);
+    const rx = r.body.data.adime.intervention.prescription;
+    assert.equal(rx.energy_is_provisional, true);
+    assert.equal(rx.refeeding.initial, null);
+    assert.ok(r.body.data.sections_unavailable.some((x) => x.section === "refeedingInit"));
+    assert.ok(r.body.data.sections_unavailable.some((x) => x.section === "meal_plan"));
+  });
   test("reference", async () => {
     const r = await read(await call("GET", "/care-plan/reference"));
     assert.equal(r.status, 200);

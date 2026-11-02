@@ -22,6 +22,7 @@ const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
 const num = (v) => { if (typeof v === "number") return Number.isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { const n = Number(v); return Number.isFinite(n) ? n : null; } return null; };
 const present = (v) => v !== undefined && v !== null && v !== "";
 const bad = (error) => ({ ok: false, error });
+const firstSentence = (t) => (typeof t === "string" ? t.split(/(?<=\.)\s/)[0] : null);
 const str = (v, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export const SETTINGS = ["hospital", "outpatient", "community"];
@@ -107,7 +108,7 @@ export function parseCarePlanRequest(body) {
     data: {
       patient: { name: str(p.name, 80) || null, id: str(p.id, 60) || null, sex, ageMonths, ageYears: ageMonths / 12, child: ageMonths <= 228, setting, pregnancy: isObj(p.pregnancy) ? p.pregnancy : null, lactation: isObj(p.lactation) ? p.lactation : null },
       anthro: { weightKg, heightCm, usualKg, lossPct, lossDays, muacMm, waistCm, oedema: a.oedema === true, intentional: a.weight_loss_intentional === true },
-      clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], author: str(c.author, 80) || null },
+      clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], author: str(c.author, 80) || null, electrolytesSeverelyLow: c.prefeeding_electrolytes_severely_low === true },
       activity: { pal_category: act.pal_category, pal: act.pal, activity_factor: act.activity_factor, activity_position: act.activity_position, activities: act.activities },
       biochem, nfpe: body.nfpe ?? null, diet: isObj(body.diet) ? body.diet : null, intake, mealPlan,
     },
@@ -208,11 +209,17 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   // — Energy and protein —
   const eng = parts.energy;
   let rec = eng?.recommended ?? null;
+  // Total energy requirement (TEE) is kept apart from resting energy expenditure (REE): REE is only the resting part.
+  let energyKind = rec ? "equation_based" : null;
   if (!rec && !patient.child && patient.ageYears >= 18) {
-    // The IOM equations do not cover BMI under 18.5, and the REE route needs an activity factor: fall back to a weight-based estimate.
-    rec = { id: "weight_based_30_kcal_per_kg", kcal: round(30 * anthro.weightKg), reason: "Weight-based estimate of 30 kcal/kg/day (the usual clinical range is 25 to 35), used because no equation-based estimate applied" };
-    warnings.push("Energy is a weight-based estimate (30 kcal/kg/day): no IOM or REE-based figure applied to this patient. Measure REE if it is available.");
+    // The IOM equations do not cover BMI under 18.5, and the REE route needs an activity factor: fall back to the existing weight-based estimate,
+    // labelled provisional so it is never read as a prescription.
+    rec = { id: "weight_based_30_kcal_per_kg", kcal: round(30 * anthro.weightKg), reason: "Provisional weight-based estimate of 30 kcal/kg/day (the usual clinical range is 25 to 35), used because no equation-based total energy estimate applied" };
+    energyKind = "provisional_weight_based";
+    warnings.push("The total energy figure is a provisional weight-based estimate, not a prescription: no IOM or REE-based total applied to this patient. Confirm it with a measured REE or an equation chosen by the clinician.");
   }
+  const reeKcal = eng?.ree?.kcal ?? null;
+  const energyIncludes = !rec ? null : energyKind === "provisional_weight_based" ? "A whole-day estimate from body weight. It is not built from REE, so it carries no activity or stress factor." : /^ree_/.test(rec.id) ? "Resting energy expenditure multiplied by the stress and activity factors supplied." : "An IOM equation for total energy: it already includes physical activity at the PAL used (and any pregnancy or lactation add-on). It is not REE.";
   if (!rec) unavailable.push({ section: "requirements.energy", reason: parts.errors?.energy || "energy could not be calculated (adults need height_cm; children need height_cm and activity)" });
   if (eng?.activity && !req.activity.pal_category && !req.activity.pal && !req.activity.activities && !req.activity.activity_factor && patient.ageMonths >= 36) assumptions.push("No activity level supplied, so a sedentary PAL was assumed for the energy estimate.");
   for (const w of eng?.warnings ?? []) if (!warnings.includes(w)) warnings.push(w);
@@ -227,9 +234,12 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
 
   const energyPct = parts.diet?.energy?.percent_of_target ?? (req.intake?.energy_kcal != null && rec ? round((req.intake.energy_kcal / rec.kcal) * 100, 0) : null);
   const refeeding = refeedingScreen({ req, bmi, lossPct, flags, parts, energyPct });
+  const init = parts.refeedingInit ?? null;
   const refeedingRisk = refeeding ? {
     possible: true, reasons: refeeding,
-    advice: "ASPEN 2020 consensus: for patients at risk, start with about 10 to 20 kcal/kg for the first 24 hours and advance by about a third of the goal every 1 to 2 days, give thiamin before feeding, and check potassium, phosphate and magnesium daily at first. Confirm with POST /refeeding/risk-adult and POST /refeeding/initiation.",
+    advice: init
+      ? `Do not start at the goal. ${init.initialCalories ? `Starting target ${init.initialCalories.rangeTotalKcalFirst24h[0]} to ${init.initialCalories.rangeTotalKcalFirst24h[1]} kcal/day for the first 24 hours (${init.initialCalories.rangeKcalPerKgPerDay[0]} to ${init.initialCalories.rangeKcalPerKgPerDay[1]} kcal/kg). ${firstSentence(init.advancement) ?? ""}` : `Starting nutrition is limited to ${init.initialNutrition.maxPercentOfGoal[0]} to ${init.initialNutrition.maxPercentOfGoal[1]}% of the goal at first.`} (ASPEN 2020 consensus, from the stored refeeding reference.)`.replace(/\s+/g, " ").trim()
+      : "Do not start at the goal. The refeeding reference could not be read here, so the starting target and advancement are not set: use POST /refeeding/initiation before feeding.",
   } : null;
 
   // goal: explicit, else derived
@@ -237,19 +247,40 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   if (!goal) goal = malnourished ? "weight_gain" : !patient.child && bmi !== null && bmi >= 30 && !illness ? "weight_loss" : "maintenance";
   const prescription = { energy_kcal: null, energy_basis: null, protein_g: null, protein_g_per_kg: null, protein_basis: null };
   if (rec) {
+    const provisional = energyKind === "provisional_weight_based";
     let kcal = rec.kcal;
-    let basis = `Estimated needs ${rec.kcal} kcal/day (${rec.id}). ${rec.reason}`;
+    let basis = `Estimated total energy needs ${rec.kcal} kcal/day (${rec.id}). ${rec.reason}.${reeKcal ? ` For comparison, resting energy expenditure (REE) is ${round(reeKcal)} kcal/day; REE is not the total requirement.` : ""}`;
+    let status = provisional ? "provisional_weight_based_estimate" : "equation_based_estimate";
     if (patient.child) {
-      if (childAcute) { kcal = null; basis = `Estimated maintenance ${rec.kcal} kcal/day is not the target: acute malnutrition is treated by protocol (RUTF/F-75/F-100 under the Malawi CMAM guidelines and WHO), not by an adult-style kcal figure.`; }
-      else if (goal === "weight_gain") basis += ". Weight gain wanted: add a catch-up allowance set by the clinician.";
+      if (childAcute) { kcal = null; status = "by_protocol"; basis = `Estimated maintenance ${rec.kcal} kcal/day is not the target: acute malnutrition is treated by protocol (RUTF/F-75/F-100 under the Malawi CMAM guidelines and WHO), not by an adult-style kcal figure.`; }
+      else if (goal === "weight_gain") basis += " Weight gain wanted: add a catch-up allowance set by the clinician.";
     } else if (patient.pregnancy || patient.lactation) {
-      basis += ". Pregnancy/lactation add-ons are included.";
+      basis += " Pregnancy/lactation add-ons are included.";
     } else if (refeedingRisk) {
-      kcal = rec.kcal; basis += ". Refeeding risk: do not start at this figure. Start low and advance (see refeeding_risk).";
-    } else if (goal === "weight_gain") { kcal = rec.kcal + 500; basis += `, plus 500 kcal/day for weight gain (starting allowance, about 0.45 kg a week)`; }
-    else if (goal === "weight_loss") { kcal = rec.kcal - 500; basis += `, minus 500 kcal/day for weight loss (starting deficit, about 0.45 kg a week)`; if (kcal < (patient.sex === "male" ? 1500 : 1200)) warnings.push(`The weight-loss energy target (${kcal} kcal) is below the usual floor of ${patient.sex === "male" ? 1500 : 1200} kcal for unsupervised plans.`); }
+      kcal = rec.kcal; basis = `Eventual goal: ${rec.kcal} kcal/day, the estimated total energy need (${rec.id}). This is where feeding is advanced to, not where it starts: see refeeding for the starting target.${provisional ? " The goal itself is provisional (weight-based)." : ""}${reeKcal ? ` Resting energy expenditure (REE) is ${round(reeKcal)} kcal/day, shown for comparison.` : ""} No repletion allowance is added here: the clinician sets that after the starting phase.`;
+    } else if (provisional) {
+      basis += " No weight-gain or weight-loss allowance was added to a provisional figure.";
+    } else if (goal === "weight_gain") { kcal = rec.kcal + 500; basis += ` Plus 500 kcal/day for weight gain (starting allowance, about 0.45 kg a week).`; }
+    else if (goal === "weight_loss") { kcal = rec.kcal - 500; basis += ` Minus 500 kcal/day for weight loss (starting deficit, about 0.45 kg a week).`; if (kcal < (patient.sex === "male" ? 1500 : 1200)) warnings.push(`The weight-loss energy target (${kcal} kcal) is below the usual floor of ${patient.sex === "male" ? 1500 : 1200} kcal for unsupervised plans.`); }
     prescription.energy_kcal = kcal; prescription.energy_basis = basis;
     prescription.estimated_needs_kcal = rec.kcal;
+    prescription.energy_status = status;
+    prescription.energy_is_provisional = provisional;
+    if (refeedingRisk && !childAcute) {
+      const ini = init?.initialCalories ? { energy_kcal_range: init.initialCalories.rangeTotalKcalFirst24h, kcal_per_kg_range: init.initialCalories.rangeKcalPerKgPerDay, window: "first 24 hours", alternative_dextrose_g_first_24h: init.initialCalories.alternativeAbsoluteDextroseGramsFirst24h, note: init.initialCalories.note }
+        : init?.initialNutrition ? { energy_kcal_range: kcal ? [round(kcal * init.initialNutrition.maxPercentOfGoal[0] / 100), round(kcal * init.initialNutrition.maxPercentOfGoal[1] / 100)] : null, max_percent_of_goal: init.initialNutrition.maxPercentOfGoal, window: "at the start of feeding", glucose_infusion_rate_mg_kg_min: init.initialNutrition.glucoseInfusionRateMgKgMin, note: init.initialNutrition.note } : null;
+      prescription.refeeding = {
+        initial: ini,
+        goal: { energy_kcal: kcal, provisional },
+        advancement: init?.advancement ?? null,
+        thiamin: init?.thiamin ?? null,
+        electrolytes: init?.electrolytes ?? null,
+        delay_initiation_note: init?.delayInitiationNote ?? null,
+        reference: init?.citation ?? null,
+        ...(ini ? {} : { unavailable_reason: parts.errors?.refeedingInit || "the refeeding reference could not be read; use POST /refeeding/initiation" }),
+      };
+      prescription.initial_energy_kcal_range = ini?.energy_kcal_range ?? null;
+    }
   }
   const pt = proteinTarget(req, illness, malnourished);
   if (pt.perKg !== null) {
@@ -318,6 +349,8 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   if (dx.length > 6) warnings.push(`${dx.length - 6} lower-priority diagnoses were left out (top 6 kept).`);
   const noDx = diagnoses.length === 0;
 
+  if (parts.mealPlan && energyKind === "provisional_weight_based") warnings.push("The meal plan is sized to a provisional energy estimate. Resize it once total energy needs are confirmed.");
+
   // — Intervention —
   const intervention = buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan: parts.mealPlan, gaps: [...minerals, ...vitamins], bmi, lossPct });
   if (specialist.length) intervention.specialist_modules = specialist;
@@ -334,7 +367,11 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
         anthropometric, weight_history: weightHistory, biochemical, clinical: clinicalAssessment,
         client_history: { conditions: clinical.conditions, symptoms: clinical.symptoms, appetite: clinical.appetite },
         dietary,
-        requirements: { energy: rec ? { recommended: rec, ree: eng?.ree ?? null, estimates: eng?.estimates ?? [], stress: eng?.stress ?? null } : null, protein: { g_per_kg: pt.perKg, range_g_per_kg: pt.range ?? null, basis: pt.basis }, prescription_goal: goal },
+        requirements: { energy: rec ? {
+          recommended: rec, ree: eng?.ree ?? null, estimates: eng?.estimates ?? [], stress: eng?.stress ?? null,
+          resting_energy_expenditure: { kcal: reeKcal === null ? null : round(reeKcal), method: eng?.ree?.method ?? null, note: reeKcal === null ? "REE could not be calculated (needs height for an adult, or a measured value)." : "Energy at rest only. It is not the total energy requirement." },
+          total_energy_estimate: { kcal: rec.kcal, kind: energyKind, provisional: energyKind === "provisional_weight_based", basis: rec.id, includes: energyIncludes, ratio_to_ree: reeKcal ? round(rec.kcal / reeKcal, 2) : null },
+        } : null, protein: { g_per_kg: pt.perKg, range_g_per_kg: pt.range ?? null, basis: pt.basis }, prescription_goal: goal },
         refeeding_risk: refeedingRisk,
       },
       diagnosis: { statements: diagnoses, none_identified: noDx, note: noDx ? "The data supplied do not support a nutrition diagnosis. Reassess if the picture changes." : "Provisional, from rules over the supplied evidence. The 'related to' part is only what was supplied under clinical.conditions." },
@@ -400,7 +437,11 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
     add(strategies, "Food and/or nutrient delivery", "Energy- and protein-dense meals and snacks, small and frequent (about 6 eating times a day).");
     add(strategies, "Food and/or nutrient delivery", "Fortify nsima porridge, phala and relishes with groundnut flour, soya flour, milk and cooking oil.");
     add(strategies, "Food and/or nutrient delivery", "Add oral nutritional supplements or a locally available fortified blended food when food alone does not meet the target.");
-    if (prescription.energy_kcal) goals.push({ indicator: "Energy intake", target: `${prescription.energy_kcal} kcal/day`, timeframe: refeedingRisk ? "reach over 4 to 7 days, advancing stepwise" : "within 1 week" });
+    if (prescription.energy_kcal && prescription.refeeding) {
+      const ini = prescription.refeeding.initial;
+      goals.push({ indicator: "Initial energy (starting target)", target: ini?.energy_kcal_range ? `${ini.energy_kcal_range[0]} to ${ini.energy_kcal_range[1]} kcal/day` : "not set here: use POST /refeeding/initiation", timeframe: ini?.window ?? "before feeding starts" });
+      goals.push({ indicator: "Eventual energy goal", target: `${prescription.energy_kcal} kcal/day${prescription.energy_is_provisional ? " (provisional estimate)" : ""}`, timeframe: firstSentence(prescription.refeeding.advancement) ?? "reached stepwise, as the clinician directs" });
+    } else if (prescription.energy_kcal) goals.push({ indicator: "Energy intake", target: `${prescription.energy_kcal} kcal/day${prescription.energy_is_provisional ? " (provisional estimate, confirm before relying on it)" : ""}`, timeframe: "within 1 week" });
     if (prescription.protein_g) goals.push({ indicator: "Protein intake", target: `${prescription.protein_g} g/day`, timeframe: "within 1 week" });
     if (!patient.child) goals.push({ indicator: "Weight", target: "Stop the loss, then gain about 0.25 to 0.5 kg a week", timeframe: "4 to 8 weeks" });
     add(education, "Nutrition education", "Explain why small frequent meals and fortified foods matter, and how to fortify home meals.");
@@ -445,7 +486,7 @@ function buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRi
   const rows = [];
   rows.push({ domain: "Anthropometric", indicator: "Weight", target: prescription.energy_kcal ? "Trend in the direction of the goal, none lost" : "Stable or as set by the clinician", frequency: inpatient ? (high ? "daily to 3 times a week" : "weekly") : (high ? "every visit" : "every visit or monthly") });
   if (patient.child) rows.push({ domain: "Anthropometric", indicator: childAcute ? "MUAC, weight-for-height z-score, oedema" : "Weight-for-age, length/height-for-age, BMI-for-age", target: childAcute ? "Per CMAM discharge criteria" : "Tracking the child's own centile or z-score", frequency: childAcute ? "weekly or fortnightly at the CMAM site" : "monthly under 2 years, then every 3 months" });
-  rows.push({ domain: "Food and nutrient intake", indicator: "Energy and protein intake against the prescription", target: prescription.energy_kcal ? `at least 75% of ${prescription.energy_kcal} kcal at first, then 100%` : "meeting the prescription", frequency: inpatient ? "daily intake record" : "3-day food record or 24-hour recall at each review" });
+  rows.push({ domain: "Food and nutrient intake", indicator: "Energy and protein intake against the prescription", target: prescription.refeeding ? "within the initial target at first, then advancing toward the goal as set in the refeeding plan" : prescription.energy_kcal ? `${prescription.energy_kcal} kcal/day` : "meeting the prescription", frequency: inpatient ? "daily intake record" : "3-day food record or 24-hour recall at each review" });
   if (flags.length) rows.push({ domain: "Biochemical", indicator: flags.map((f) => f.analyte).join(", "), target: "Within the reference range", frequency: "repeat in 4 to 12 weeks, or sooner if the clinician asks" });
   if (refeedingRisk) rows.push({ domain: "Biochemical", indicator: "Potassium, phosphate, magnesium", target: "Within the reference range", frequency: "daily for the first 3 days of feeding, then as the clinician directs" });
   rows.push({ domain: "Nutrition-focused physical findings", indicator: "Muscle and fat loss, oedema, appetite, GI symptoms", target: "No worsening", frequency: "each review" });
@@ -478,7 +519,17 @@ function renderNote(plan, req) {
     L.push(`- **Diet:** ${bits.join(" ")}`);
   }
   const p = plan.adime.intervention.prescription;
-  if (p.energy_kcal || p.protein_g) L.push(`- **Requirements:** ${p.energy_kcal ? `${p.energy_kcal} kcal/day` : "energy by protocol"}${p.protein_g ? `, protein ${p.protein_g} g/day (${p.protein_g_per_kg} g/kg)` : ""}.`);
+  const en = a.requirements.energy;
+  if (en?.resting_energy_expenditure?.kcal) L.push(`- **Resting energy (REE):** ${en.resting_energy_expenditure.kcal} kcal/day (${(en.resting_energy_expenditure.method ?? "").replace(/_/g, " ")}). Resting only, not the total requirement.`);
+  if (en) L.push(`- **Total energy requirement (estimate):** ${en.total_energy_estimate.kcal} kcal/day${en.total_energy_estimate.provisional ? ", PROVISIONAL weight-based figure: confirm with a measured REE or the clinician's equation before using it as a prescription" : ", equation-based"}.`);
+  else if (p.energy_status === "by_protocol") L.push("- **Energy:** set by the malnutrition treatment protocol, not by a kcal figure.");
+  if (p.refeeding) {
+    const ini = p.refeeding.initial;
+    L.push(`- **Initial feeding target (refeeding risk):** ${ini?.energy_kcal_range ? `${ini.energy_kcal_range[0]} to ${ini.energy_kcal_range[1]} kcal/day, ${ini.window}` : "not set here, use POST /refeeding/initiation"}.`);
+    L.push(`- **Eventual goal:** ${p.energy_kcal} kcal/day${p.energy_is_provisional ? " (provisional)" : ""}, reached stepwise${p.refeeding.advancement ? `. ${firstSentence(p.refeeding.advancement)}` : ""}`);
+  } else if (p.energy_kcal && p.energy_kcal !== en?.total_energy_estimate.kcal) L.push(`- **Energy prescription:** ${p.energy_kcal} kcal/day (total estimate adjusted for the goal).`);
+  else if (p.energy_kcal && en?.total_energy_estimate.provisional) L.push(`- **Energy prescription:** none set yet: the total above is provisional.`);
+  if (p.protein_g) L.push(`- **Protein:** ${p.protein_g} g/day (${p.protein_g_per_kg} g/kg).`);
   if (a.refeeding_risk) L.push(`- **Refeeding risk possible:** ${a.refeeding_risk.reasons.join("; ")}.`);
   L.push("");
   L.push("## D. Nutrition diagnosis");
@@ -514,7 +565,7 @@ export function carePlanReference() {
       sections: {
         patient: "{name?, id?, sex, age_years|age_months, setting?: hospital|outpatient|community, pregnancy?: {trimester}, lactation?: {months_postpartum}}",
         anthropometry: "{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, weight_loss_intentional?, muac_mm?, waist_cm?, oedema?}",
-        clinical: "{conditions?: [text], symptoms?: [text], appetite?: good|fair|poor, context?: acute|chronic|social (for the malnutrition criteria), goal?: maintenance|weight_loss|weight_gain, stress?: [{id}], author?}",
+        clinical: "{conditions?: [text], symptoms?: [text], appetite?: good|fair|poor, context?: acute|chronic|social (for the malnutrition criteria), goal?: maintenance|weight_loss|weight_gain, stress?: [{id}], prefeeding_electrolytes_severely_low?: boolean (delays refeeding per ASPEN), author?}",
         activity: "{pal_category?: sedentary|low_active|active|very_active, pal?, activity_factor?, activities?}",
         biochemistry: "[{analyte, value, unit}] (up to 40), as for POST /biochemistry/interpret",
         nfpe: "{sites?, findings?, aspen?} as for POST /nfpe/interpret",
@@ -525,6 +576,8 @@ export function carePlanReference() {
       limits: [
         "Diagnoses are provisional and rule-based. The 'related to' part is only what is supplied under clinical.conditions.",
         "Condition-specific targets (kidney, diabetes, critical care, burns, pregnancy) come from their own endpoints; this note points to them.",
+        "Energy: resting energy expenditure (REE) and the total energy requirement are reported separately (requirements.energy.resting_energy_expenditure, total_energy_estimate). When no equation-based total applies, the weight-based estimate is marked provisional (energy_is_provisional) and no weight-gain or weight-loss allowance is added to it.",
+        "Refeeding risk: prescription.refeeding gives the starting target (initial) and the eventual goal separately. The starting target comes from the stored ASPEN refeeding reference (the same calculator as POST /refeeding/initiation); if that reference cannot be read, no starting number is invented.",
         "Children up to 19 years use the WHO growth references. Acute malnutrition is managed by protocol, with no kcal figure set.",
       ],
       source: CARE_PLAN_SOURCE,
