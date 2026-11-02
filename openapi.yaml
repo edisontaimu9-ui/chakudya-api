@@ -9343,9 +9343,16 @@ paths:
                     conditions: {type: array, items: {type: string}, maxItems: 20}
                     symptoms: {type: array, items: {type: string}, maxItems: 20}
                     appetite: {type: string, enum: [good, fair, poor]}
-                    context: {type: string, enum: [acute, chronic, social], description: Used for the Academy/ASPEN malnutrition criteria when nfpe is sent.}
+                    context: {type: string, enum: [acute, chronic, social], description: "Used for the Academy/ASPEN malnutrition criteria when nfpe is sent, and for the percent-of-requirement intake rows of the ASPEN refeeding screen (acute or chronic needed)."}
                     goal: {type: string, enum: [maintenance, weight_loss, weight_gain]}
-                    prefeeding_electrolytes_severely_low: {type: boolean, description: Delays the start of refeeding per ASPEN (shown in prescription.refeeding.delay_initiation_note).}
+                    intake:
+                      type: object
+                      description: "Days of inadequate intake, for the adult ASPEN refeeding screen (Table 3). Not supplied means not graded, and it is listed under assessment.refeeding_screen.missing_information."
+                      properties:
+                        days_negligible: {type: number, minimum: 0, maximum: 365, description: "Days of little or no intake. 5 to 6 = moderate, 7 or more = significant."}
+                        days_below_75pct: {type: number, minimum: 0, maximum: 365, description: "Days below 75% of requirement. Moderate when more than 7 (acute) or more than 30 (chronic)."}
+                        days_below_50pct: {type: number, minimum: 0, maximum: 365, description: "Days below 50% of requirement. Significant when more than 5 (acute) or more than 30 (chronic)."}
+                    prefeeding_electrolytes_severely_low: {type: boolean, description: Delays the start of refeeding per ASPEN (shown in prescription.refeeding.delay_initiation_note). Also scores the electrolyte criterion as significant.}
                     stress: {type: array, items: {type: object}, description: Stress factors as for POST /energy/requirements.}
                 activity:
                   type: object

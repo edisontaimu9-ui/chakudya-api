@@ -72,6 +72,18 @@ describe("/care-plan", () => {
     assert.ok(r.body.data.sections_unavailable.some((x) => x.section === "refeedingInit"));
     assert.ok(r.body.data.sections_unavailable.some((x) => x.section === "meal_plan"));
   });
+  test("refeeding screen: missing baseline electrolytes are flagged explicitly end to end, and intake history is validated", async () => {
+    const body = { patient: { sex: "female", age_years: 34, setting: "hospital" }, anthropometry: { weight_kg: 41, height_cm: 160, usual_weight_kg: 50, weight_loss_days: 91 }, clinical: { intake: { days_negligible: 8 } } };
+    const r = await read(await call("POST", "/care-plan/adime", body));
+    assert.equal(r.status, 200);
+    const a = r.body.data.adime.assessment;
+    assert.equal(a.refeeding_risk.level, "significant");
+    assert.deepEqual(a.refeeding_screen.missing_information.filter((m) => m.item.startsWith("baseline_")).map((m) => m.item), ["baseline_potassium", "baseline_phosphate", "baseline_magnesium"]);
+    assert.ok(r.body.data.warnings.some((w) => /missing/.test(w)));
+    const bad = await read(await call("POST", "/care-plan/adime", { ...body, clinical: { intake: { days_negligible: "lots" } } }));
+    assert.equal(bad.status, 400);
+    assert.match(bad.body.message ?? bad.body.error ?? "", /days_negligible/);
+  });
   test("reference", async () => {
     const r = await read(await call("GET", "/care-plan/reference"));
     assert.equal(r.status, 200);

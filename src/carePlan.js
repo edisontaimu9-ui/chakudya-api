@@ -12,6 +12,7 @@
 // (never invented), every assumption is listed, and the note says it needs a clinician's review.
 
 import { whoAdultBmiClass, weightLossSignificance } from "./fhirNcp.js";
+import { screenAdultRefeedingRisk, electrolyteStatus } from "./refeedingRiskScreen.js";
 import { normalizeSexMF } from "./energyEngine.js";
 
 export const CARE_PLAN_SOURCE = "Composed from the API's own engines: WHO growth references, IOM/Mifflin-St Jeor energy (Krause 16th ed. ch. 2), biochemistry and NFPE references (clinical_reference_values), DRI dietary assessment, Academy/ASPEN malnutrition characteristics, NCP terminology (2006 edition)";
@@ -76,6 +77,17 @@ export function parseCarePlanRequest(body) {
   if (context && !CONTEXTS.includes(context)) return bad(`'clinical.context' must be one of: ${CONTEXTS.join(", ")}`);
   const goal = present(c.goal) ? String(c.goal).toLowerCase() : null;
   if (goal && !GOALS.includes(goal)) return bad(`'clinical.goal' must be one of: ${GOALS.join(", ")}`);
+  let intakeHistory = null;
+  if (c.intake !== undefined) {
+    if (!isObj(c.intake)) return bad("'clinical.intake' must be an object: {days_negligible?, days_below_75pct?, days_below_50pct?}");
+    intakeHistory = { days_negligible: null, days_below_75pct: null, days_below_50pct: null };
+    for (const k of Object.keys(intakeHistory)) {
+      if (!present(c.intake[k])) continue;
+      const d = num(c.intake[k]);
+      if (d === null || d < 0 || d > 365) return bad(`'clinical.intake.${k}' must be a number of days, 0 to 365`);
+      intakeHistory[k] = d;
+    }
+  }
   if (c.stress !== undefined && (!Array.isArray(c.stress) || c.stress.length > 10)) return bad("'clinical.stress' must be a list of up to 10 {id, ...} stress factors (see GET /energy/factors)");
 
   const setting = present(p.setting) ? String(p.setting).toLowerCase() : "outpatient";
@@ -108,7 +120,7 @@ export function parseCarePlanRequest(body) {
     data: {
       patient: { name: str(p.name, 80) || null, id: str(p.id, 60) || null, sex, ageMonths, ageYears: ageMonths / 12, child: ageMonths <= 228, setting, pregnancy: isObj(p.pregnancy) ? p.pregnancy : null, lactation: isObj(p.lactation) ? p.lactation : null },
       anthro: { weightKg, heightCm, usualKg, lossPct, lossDays, muacMm, waistCm, oedema: a.oedema === true, intentional: a.weight_loss_intentional === true },
-      clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], author: str(c.author, 80) || null, electrolytesSeverelyLow: c.prefeeding_electrolytes_severely_low === true },
+      clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], author: str(c.author, 80) || null, intake: intakeHistory, electrolytesSeverelyLow: c.prefeeding_electrolytes_severely_low === true },
       activity: { pal_category: act.pal_category, pal: act.pal, activity_factor: act.activity_factor, activity_position: act.activity_position, activities: act.activities },
       biochem, nfpe: body.nfpe ?? null, diet: isObj(body.diet) ? body.diet : null, intake, mealPlan,
     },
@@ -233,14 +245,36 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   const illness = clinical.conditions.length > 0 || (clinical.stress?.length ?? 0) > 0;
 
   const energyPct = parts.diet?.energy?.percent_of_target ?? (req.intake?.energy_kcal != null && rec ? round((req.intake.energy_kcal / rec.kcal) * 100, 0) : null);
-  const refeeding = refeedingScreen({ req, bmi, lossPct, flags, parts, energyPct });
+  // — Refeeding risk —
+  // Adults (18 and over) are screened against ASPEN 2020 Table 3 (src/refeedingRiskScreen.js): BMI, weight loss over its timeframe, how long intake has
+  // been inadequate, and pre-feeding potassium, phosphate and magnesium. Missing information is listed, never assumed normal. Under 18 keeps the
+  // earlier paediatric rules. The starting target and advancement come from the stored ASPEN reference (parts.refeedingInit).
+  const labsError = parts.errors?.biochem ?? null;
+  const screen = patient.ageYears >= 18
+    ? screenAdultRefeedingRisk(
+      { ageYears: patient.ageYears, context: clinical.context, appetite: clinical.appetite, intake: clinical.intake, severelyLow: clinical.electrolytesSeverelyLow },
+      { bmi, lossPct, lossDays: anthro.lossDays, energyPct, malnourished, results: parts.biochem?.results ?? null, labsError })
+    : null;
+  const childReasons = patient.ageYears < 18 ? refeedingScreen({ req, bmi, lossPct, flags, parts, energyPct }) : null;
+  const refeeding = screen ? (screen.status === "at_risk" ? screen.reasons : null) : childReasons;
   const init = parts.refeedingInit ?? null;
+  const missingLytes = screen
+    ? screen.missing_information.filter((m) => m.item.startsWith("baseline_"))
+    : childReasons ? electrolyteStatus(parts.biochem?.results, labsError).filter((e) => e.state === "not_supplied" || e.state === "not_usable").map((e) => ({ item: `baseline_${e.id}`, message: `Baseline ${e.label} is not available (${e.reason}). It is not assumed to be normal.`, action: "Obtain it before nutrition starts (ASPEN)." })) : [];
+  const severelyLow = clinical.electrolytesSeverelyLow;
   const refeedingRisk = refeeding ? {
-    possible: true, reasons: refeeding,
-    advice: init
-      ? `Do not start at the goal. ${init.initialCalories ? `Starting target ${init.initialCalories.rangeTotalKcalFirst24h[0]} to ${init.initialCalories.rangeTotalKcalFirst24h[1]} kcal/day for the first 24 hours (${init.initialCalories.rangeKcalPerKgPerDay[0]} to ${init.initialCalories.rangeKcalPerKgPerDay[1]} kcal/kg). ${firstSentence(init.advancement) ?? ""}` : `Starting nutrition is limited to ${init.initialNutrition.maxPercentOfGoal[0]} to ${init.initialNutrition.maxPercentOfGoal[1]}% of the goal at first.`} (ASPEN 2020 consensus, from the stored refeeding reference.)`.replace(/\s+/g, " ").trim()
-      : "Do not start at the goal. The refeeding reference could not be read here, so the starting target and advancement are not set: use POST /refeeding/initiation before feeding.",
+    possible: true,
+    ...(screen ? { level: screen.level, method: screen.method } : {}),
+    reasons: refeeding,
+    missing_information: screen ? screen.missing_information : missingLytes,
+    advice: refeedingAdvice({ init, missingLytes, severelyLow }),
   } : null;
+  const refeedingScreenOut = screen ? { ...screen } : null;
+  if (screen && screen.status === "cannot_exclude") {
+    warnings.push(`Refeeding risk could not be excluded: ${[...screen.missing_information.map((m) => m.item.replace(/^baseline_/, "baseline ").replace(/_/g, " ")), ...screen.not_graded.map((n) => n.criterion.replace(/_/g, " "))].join(", ")} not available or not gradable. Check potassium, phosphate and magnesium and the intake history before feeding starts.`);
+  } else if (refeedingRisk && missingLytes.length) {
+    warnings.push(`Refeeding risk is flagged and baseline ${missingLytes.map((m) => m.item.replace("baseline_", "")).join(", ")} ${missingLytes.length > 1 ? "are" : "is"} missing. Obtain ${missingLytes.length > 1 ? "them" : "it"} before nutrition starts; not assumed normal.`);
+  }
 
   // goal: explicit, else derived
   let goal = clinical.goal;
@@ -265,6 +299,10 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
     prescription.energy_kcal = kcal; prescription.energy_basis = basis;
     prescription.estimated_needs_kcal = rec.kcal;
     prescription.energy_status = status;
+    if (screen?.status === "cannot_exclude" && !patient.child) {
+      prescription.refeeding_check_before_feeding = true;
+      prescription.energy_basis += " Refeeding risk could not be excluded (see assessment.refeeding_screen): confirm potassium, phosphate and magnesium and the intake history before feeding at this figure.";
+    }
     prescription.energy_is_provisional = provisional;
     if (refeedingRisk && !childAcute) {
       const ini = init?.initialCalories ? { energy_kcal_range: init.initialCalories.rangeTotalKcalFirst24h, kcal_per_kg_range: init.initialCalories.rangeKcalPerKgPerDay, window: "first 24 hours", alternative_dextrose_g_first_24h: init.initialCalories.alternativeAbsoluteDextroseGramsFirst24h, note: init.initialCalories.note }
@@ -275,6 +313,9 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
         advancement: init?.advancement ?? null,
         thiamin: init?.thiamin ?? null,
         electrolytes: init?.electrolytes ?? null,
+        monitoring: init?.monitoring ?? null,
+        fluid_sodium_protein_restriction: init?.fluidSodiumProteinRestriction ?? null,
+        missing_baseline_electrolytes: missingLytes.map((m) => m.item.replace("baseline_", "")),
         delay_initiation_note: init?.delayInitiationNote ?? null,
         reference: init?.citation ?? null,
         ...(ini ? {} : { unavailable_reason: parts.errors?.refeedingInit || "the refeeding reference could not be read; use POST /refeeding/initiation" }),
@@ -352,11 +393,11 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   if (parts.mealPlan && energyKind === "provisional_weight_based") warnings.push("The meal plan is sized to a provisional energy estimate. Resize it once total energy needs are confirmed.");
 
   // — Intervention —
-  const intervention = buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan: parts.mealPlan, gaps: [...minerals, ...vitamins], bmi, lossPct });
+  const intervention = buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan: parts.mealPlan, gaps: [...minerals, ...vitamins], bmi, lossPct, screen });
   if (specialist.length) intervention.specialist_modules = specialist;
 
   // — Monitoring and evaluation —
-  const monitoring = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags });
+  const monitoring = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init });
 
   const plan = {
     subject: { name: patient.name, id: patient.id, sex: patient.sex, age_years: round(patient.ageYears, 2), age_months: patient.ageMonths, setting: patient.setting, group: patient.child ? "child_or_adolescent" : "adult" },
@@ -373,6 +414,7 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
           total_energy_estimate: { kcal: rec.kcal, kind: energyKind, provisional: energyKind === "provisional_weight_based", basis: rec.id, includes: energyIncludes, ratio_to_ree: reeKcal ? round(rec.kcal / reeKcal, 2) : null },
         } : null, protein: { g_per_kg: pt.perKg, range_g_per_kg: pt.range ?? null, basis: pt.basis }, prescription_goal: goal },
         refeeding_risk: refeedingRisk,
+        refeeding_screen: refeedingScreenOut,
       },
       diagnosis: { statements: diagnoses, none_identified: noDx, note: noDx ? "The data supplied do not support a nutrition diagnosis. Reassess if the picture changes." : "Provisional, from rules over the supplied evidence. The 'related to' part is only what was supplied under clinical.conditions." },
       intervention,
@@ -385,9 +427,21 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   return plan;
 }
 
+/** The starting-nutrition advice. Every figure and sentence about the start and advancement comes from the stored ASPEN reference (parts.refeedingInit). */
+function refeedingAdvice({ init, missingLytes, severelyLow }) {
+  const lead = [];
+  if (missingLytes.length) lead.push(`Baseline ${missingLytes.map((m) => m.item.replace("baseline_", "")).join(", ")} ${missingLytes.length > 1 ? "are" : "is"} missing: check potassium, magnesium and phosphorus before nutrition starts (ASPEN). They are not assumed normal.`);
+  if (severelyLow) lead.push(init?.delayInitiationNote ?? "Pre-feeding phosphorus, potassium or magnesium is severely low: delay starting or increasing calories until corrected (ASPEN).");
+  if (!init) return [...lead, "Do not start at the goal. The refeeding reference could not be read here, so the starting target and advancement are not set: use POST /refeeding/initiation before feeding."].join(" ");
+  const start = init.initialCalories
+    ? `Starting target ${init.initialCalories.rangeTotalKcalFirst24h[0]} to ${init.initialCalories.rangeTotalKcalFirst24h[1]} kcal/day for the first 24 hours (${init.initialCalories.rangeKcalPerKgPerDay[0]} to ${init.initialCalories.rangeKcalPerKgPerDay[1]} kcal/kg). ${firstSentence(init.advancement) ?? ""}`
+    : `Starting nutrition is limited to ${init.initialNutrition.maxPercentOfGoal[0]} to ${init.initialNutrition.maxPercentOfGoal[1]}% of the goal at first.`;
+  return [...lead, `Do not start at the goal. ${severelyLow ? "Once the electrolytes are corrected: " : ""}${start} (ASPEN 2020 consensus, from the stored refeeding reference.)`].join(" ").replace(/\s+/g, " ").trim();
+}
+
 function refeedingScreen({ req, bmi, lossPct, flags, parts, energyPct }) {
+  // Under 18 only: adults are screened by screenAdultRefeedingRisk() (src/refeedingRiskScreen.js).
   const r = [];
-  if (bmi !== null && !req.patient.child && bmi < 16) r.push(`BMI ${round(bmi, 1)} (below 16)`);
   if (lossPct !== null && lossPct >= 15) r.push(`weight loss ${lossPct}%`);
   if (energyPct !== null && energyPct !== undefined && energyPct < 50) r.push("very little recent intake");
   for (const f of flags) if (f.status === "low" && /potass|phosph|magnes/i.test(f.analyte)) r.push(`low ${f.analyte}`);
@@ -417,7 +471,7 @@ function foodFirstFor(gaps) {
   return out;
 }
 
-function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan, gaps, bmi, lossPct }) {
+function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan, gaps, bmi, lossPct, screen }) {
   const { patient } = req;
   const codes = new Set(diagnoses.map((d) => d.code));
   const goals = [];
@@ -442,7 +496,7 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
       goals.push({ indicator: "Initial energy (starting target)", target: ini?.energy_kcal_range ? `${ini.energy_kcal_range[0]} to ${ini.energy_kcal_range[1]} kcal/day` : "not set here: use POST /refeeding/initiation", timeframe: ini?.window ?? "before feeding starts" });
       goals.push({ indicator: "Eventual energy goal", target: `${prescription.energy_kcal} kcal/day${prescription.energy_is_provisional ? " (provisional estimate)" : ""}`, timeframe: firstSentence(prescription.refeeding.advancement) ?? "reached stepwise, as the clinician directs" });
     } else if (prescription.energy_kcal) goals.push({ indicator: "Energy intake", target: `${prescription.energy_kcal} kcal/day${prescription.energy_is_provisional ? " (provisional estimate, confirm before relying on it)" : ""}`, timeframe: "within 1 week" });
-    if (prescription.protein_g) goals.push({ indicator: "Protein intake", target: `${prescription.protein_g} g/day`, timeframe: "within 1 week" });
+    if (prescription.protein_g) goals.push({ indicator: "Protein intake", target: `${prescription.protein_g} g/day`, timeframe: prescription.refeeding ? "reached as energy is advanced, not started in full" : "within 1 week" });
     if (!patient.child) goals.push({ indicator: "Weight", target: "Stop the loss, then gain about 0.25 to 0.5 kg a week", timeframe: "4 to 8 weeks" });
     add(education, "Nutrition education", "Explain why small frequent meals and fortified foods matter, and how to fortify home meals.");
     add(coordination, "Coordination of nutrition care", "Look for and treat the cause with the clinical team (infection, HIV/TB, GI symptoms, depression, food access).");
@@ -466,6 +520,11 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
   if (refeedingRisk) {
     add(strategies, "Food and/or nutrient delivery", `Refeeding precautions. ${refeedingRisk.advice}`);
     add(coordination, "Coordination of nutrition care", "Tell the medical team about the refeeding risk before feeding starts.");
+    const th = prescription.refeeding?.thiamin;
+    if (Array.isArray(th) && th[0]) add(strategies, "Food and/or nutrient delivery", `Thiamin (ASPEN): ${th[0]}`);
+    for (const m of refeedingRisk.missing_information.filter((x) => x.item.startsWith("baseline_"))) add(coordination, "Coordination of nutrition care", `Request ${m.item.replace("baseline_", "baseline ")} before nutrition starts. ${m.action}`);
+  } else if (screen?.status === "cannot_exclude") {
+    add(coordination, "Coordination of nutrition care", `Refeeding risk could not be excluded. ${[...screen.missing_information.map((m) => m.action)].filter(Boolean).join(" ")}`.trim());
   }
   if (!diagnoses.length) add(strategies, "Food and/or nutrient delivery", "No nutrition problem found. Give healthy-eating advice for age and life stage, and rescreen if the situation changes.");
   if (patient.pregnancy || patient.lactation) add(coordination, "Coordination of nutrition care", "For pregnancy and lactation targets and weight-gain advice use POST /pregnancy/plan.");
@@ -478,7 +537,7 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
   return out;
 }
 
-function buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags }) {
+function buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init }) {
   const { patient } = req;
   const inpatient = patient.setting === "hospital";
   const high = childAcute || refeedingRisk || diagnoses.some((d) => d.severity === "severe");
@@ -488,7 +547,15 @@ function buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRi
   if (patient.child) rows.push({ domain: "Anthropometric", indicator: childAcute ? "MUAC, weight-for-height z-score, oedema" : "Weight-for-age, length/height-for-age, BMI-for-age", target: childAcute ? "Per CMAM discharge criteria" : "Tracking the child's own centile or z-score", frequency: childAcute ? "weekly or fortnightly at the CMAM site" : "monthly under 2 years, then every 3 months" });
   rows.push({ domain: "Food and nutrient intake", indicator: "Energy and protein intake against the prescription", target: prescription.refeeding ? "within the initial target at first, then advancing toward the goal as set in the refeeding plan" : prescription.energy_kcal ? `${prescription.energy_kcal} kcal/day` : "meeting the prescription", frequency: inpatient ? "daily intake record" : "3-day food record or 24-hour recall at each review" });
   if (flags.length) rows.push({ domain: "Biochemical", indicator: flags.map((f) => f.analyte).join(", "), target: "Within the reference range", frequency: "repeat in 4 to 12 weeks, or sooner if the clinician asks" });
-  if (refeedingRisk) rows.push({ domain: "Biochemical", indicator: "Potassium, phosphate, magnesium", target: "Within the reference range", frequency: "daily for the first 3 days of feeding, then as the clinician directs" });
+  if (refeedingRisk) {
+    // The schedule is the stored ASPEN wording (parts.refeedingInit.electrolytes), not a figure set here.
+    const lines = Array.isArray(init?.electrolytes) ? init.electrolytes : [];
+    const check = lines.find((l) => /before initiation/i.test(l));
+    const every = lines.find((l) => /monitor/i.test(l));
+    rows.push({ domain: "Biochemical", indicator: "Potassium, phosphate, magnesium", target: "Checked before feeding starts; low values replete per standard of care (ASPEN)", frequency: [check, every].filter(Boolean).join(" ") || "before feeding starts, then at the frequency in POST /refeeding/initiation (the reference could not be read here)" });
+  } else if (screen?.status === "cannot_exclude") {
+    rows.push({ domain: "Biochemical", indicator: "Potassium, phosphate, magnesium", target: "Baseline obtained before feeding starts (refeeding risk could not be excluded)", frequency: "once now, before nutrition starts; then as the clinician directs" });
+  }
   rows.push({ domain: "Nutrition-focused physical findings", indicator: "Muscle and fat loss, oedema, appetite, GI symptoms", target: "No worsening", frequency: "each review" });
   return { next_review: review, indicators: rows, note: "Frequencies are suggestions. Set them to local protocol and the patient's risk." };
 }
@@ -530,7 +597,9 @@ function renderNote(plan, req) {
   } else if (p.energy_kcal && p.energy_kcal !== en?.total_energy_estimate.kcal) L.push(`- **Energy prescription:** ${p.energy_kcal} kcal/day (total estimate adjusted for the goal).`);
   else if (p.energy_kcal && en?.total_energy_estimate.provisional) L.push(`- **Energy prescription:** none set yet: the total above is provisional.`);
   if (p.protein_g) L.push(`- **Protein:** ${p.protein_g} g/day (${p.protein_g_per_kg} g/kg).`);
-  if (a.refeeding_risk) L.push(`- **Refeeding risk possible:** ${a.refeeding_risk.reasons.join("; ")}.`);
+  if (a.refeeding_risk) L.push(`- **Refeeding risk${a.refeeding_risk.level ? ` (${a.refeeding_risk.level})` : " possible"}:** ${a.refeeding_risk.reasons.join("; ")}.`);
+  else if (a.refeeding_screen?.status === "cannot_exclude") L.push("- **Refeeding risk not excluded:** " + a.refeeding_screen.note);
+  for (const m of a.refeeding_screen?.missing_information ?? []) L.push(`- **Missing for the refeeding screen:** ${m.message}`);
   L.push("");
   L.push("## D. Nutrition diagnosis");
   if (plan.adime.diagnosis.none_identified) L.push("No nutrition diagnosis identified from the data supplied.");
@@ -565,7 +634,7 @@ export function carePlanReference() {
       sections: {
         patient: "{name?, id?, sex, age_years|age_months, setting?: hospital|outpatient|community, pregnancy?: {trimester}, lactation?: {months_postpartum}}",
         anthropometry: "{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, weight_loss_intentional?, muac_mm?, waist_cm?, oedema?}",
-        clinical: "{conditions?: [text], symptoms?: [text], appetite?: good|fair|poor, context?: acute|chronic|social (for the malnutrition criteria), goal?: maintenance|weight_loss|weight_gain, stress?: [{id}], prefeeding_electrolytes_severely_low?: boolean (delays refeeding per ASPEN), author?}",
+        clinical: "{conditions?: [text], symptoms?: [text], appetite?: good|fair|poor, context?: acute|chronic|social (for the malnutrition criteria), goal?: maintenance|weight_loss|weight_gain, stress?: [{id}], intake?: {days_negligible?, days_below_75pct?, days_below_50pct?} (days of inadequate intake, for the ASPEN refeeding screen; the 75% and 50% rows also need context acute|chronic), prefeeding_electrolytes_severely_low?: boolean (delays refeeding per ASPEN), author?}",
         activity: "{pal_category?: sedentary|low_active|active|very_active, pal?, activity_factor?, activities?}",
         biochemistry: "[{analyte, value, unit}] (up to 40), as for POST /biochemistry/interpret",
         nfpe: "{sites?, findings?, aspen?} as for POST /nfpe/interpret",
@@ -577,6 +646,7 @@ export function carePlanReference() {
         "Diagnoses are provisional and rule-based. The 'related to' part is only what is supplied under clinical.conditions.",
         "Condition-specific targets (kidney, diabetes, critical care, burns, pregnancy) come from their own endpoints; this note points to them.",
         "Energy: resting energy expenditure (REE) and the total energy requirement are reported separately (requirements.energy.resting_energy_expenditure, total_energy_estimate). When no equation-based total applies, the weight-based estimate is marked provisional (energy_is_provisional) and no weight-gain or weight-loss allowance is added to it.",
+        "Refeeding risk, adults (18 and over): screened against ASPEN 2020 Table 3 (assessment.refeeding_screen): BMI, weight loss over its timeframe (needs weight_loss_days), duration of inadequate intake (clinical.intake) and pre-feeding potassium, phosphate and magnesium (biochemistry). Anything not supplied is listed under missing_information and never assumed normal; status 'cannot_exclude' means risk was not found but could not be ruled out. Muscle loss, fat loss and comorbidity severity are not scored. Electrolyte monitoring and thiamin text come from the stored ASPEN reference.",
         "Refeeding risk: prescription.refeeding gives the starting target (initial) and the eventual goal separately. The starting target comes from the stored ASPEN refeeding reference (the same calculator as POST /refeeding/initiation); if that reference cannot be read, no starting number is invented.",
         "Children up to 19 years use the WHO growth references. Acute malnutrition is managed by protocol, with no kcal figure set.",
       ],

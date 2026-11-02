@@ -8742,7 +8742,7 @@ function handleRoot(env) {
         "GET  /dietary-assessment/reference   (API key) → assessable nutrients, status definitions, accepted input, method notes",
       ],
       "care-plan": [
-        "POST /care-plan/adime   (API key) → body {patient:{sex, age_years|age_months, setting?, name?, id?, pregnancy?, lactation?}, anthropometry:{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, muac_mm?, oedema?}, clinical?:{conditions?, symptoms?, appetite?, context?, goal?, stress?}, activity?, biochemistry?:[{analyte,value,unit}], nfpe?, diet?:{days}|{energy_kcal,protein_g}, meal_plan?: true|{...}} → a finished ADIME note: assessment, provisional PES diagnoses, energy and protein prescription, goals and strategies, optional meal plan, monitoring and evaluation, plus the note as Markdown. Draft for clinician review.",
+        "POST /care-plan/adime   (API key) → body {patient:{sex, age_years|age_months, setting?, name?, id?, pregnancy?, lactation?}, anthropometry:{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, muac_mm?, oedema?}, clinical?:{conditions?, symptoms?, appetite?, context?, goal?, stress?, intake?:{days_negligible?, days_below_75pct?, days_below_50pct?}, prefeeding_electrolytes_severely_low?}, activity?, biochemistry?:[{analyte,value,unit}], nfpe?, diet?:{days}|{energy_kcal,protein_g}, meal_plan?: true|{...}} → a finished ADIME note: assessment, provisional PES diagnoses, energy and protein prescription, goals and strategies, optional meal plan, monitoring and evaluation, plus the note as Markdown. Draft for clinician review.",
         "GET  /care-plan/reference   (API key) → inputs, outputs and limits",
       ],
       "meal-plan": [
