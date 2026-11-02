@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.80.0
+ * Version: 1.81.0
+ * v1.81.0 changes: meal plan generator is now seasonal and culturally aware (src/mealPlanContext.js, no SQL). Month or start_date picks the seasonal
+ *   calendar (a few short-season foods left out, peak foods first, lean-season advice); region/staple_preference/staple_pattern, dietary_rules (halal, no_pork,
+ *   no_beef), meatless_days, ramadan, budget and language (Chichewa meal names, local food names) shape the plan. The calendar is compiled from published sources.
  * v1.80.0 changes: meal plan generator (src/mealPlan.js, no SQL). POST /meal-plan/generate builds a 1 to 7 day Malawian meal plan (nsima, porridge,
  *   relishes, snacks) sized to energy, protein, fat and carbohydrate targets from the foods table, with a shopping list and a payload for
  *   /dietary-assessment. GET /meal-plan/reference. Read only (one select of foods, cached 5 minutes per isolate). Any valid key.
@@ -870,7 +873,7 @@ const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAna
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
 let mealFoodsCache = { at: 0, rows: null };
-const CNR_VERSION = "1.80.0";
+const CNR_VERSION = "1.81.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -8606,7 +8609,7 @@ function handleRoot(env) {
         "GET  /dietary-assessment/reference   (API key) → assessable nutrients, status definitions, accepted input, method notes",
       ],
       "meal-plan": [
-        "POST /meal-plan/generate   (API key) → body {energy_kcal | sex+age_years+weight_kg+height_cm+pal_category, days?: 1-7, meals_per_day?: 3|4|5, diet?: omnivore|vegetarian|vegan, avoid?: [words], protein_g|protein_g_per_kg|protein_pct?, fat_pct?, carb_g_per_day?, energy_adjust_kcal?, max_sodium_mg?} → Malawian meal plan in grams per meal, versus targets, nutrients per day, shopping list and a /dietary-assessment payload. Read only. Ages 2 and over.",
+        "POST /meal-plan/generate   (API key) → body {energy_kcal | sex+age_years+weight_kg+height_cm+pal_category, days?: 1-7, meals_per_day?: 3|4|5, diet?: omnivore|vegetarian|vegan, avoid?: [words], protein_g|protein_g_per_kg|protein_pct?, fat_pct?, carb_g_per_day?, energy_adjust_kcal?, max_sodium_mg?, month|start_date?, seasonal?, region?: north|central|south|lakeshore, staple_preference?, staple_pattern?, dietary_rules?: [halal|no_pork|no_beef], meatless_days?, ramadan?, budget?: low, language?: en|ny} → Malawian meal plan in grams per meal, versus targets, nutrients per day, shopping list and a /dietary-assessment payload. Read only. Ages 2 and over.",
         "GET  /meal-plan/reference   (API key) → inputs, portion limits, meal patterns and how foods are chosen",
       ],
       meals: [
@@ -10285,7 +10288,7 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
           if (!fr.ok || !Array.isArray(fr.body)) return err("The foods table could not be read", 502);
           mealFoodsCache = { at: now, rows: fr.body };
         }
-        const result = generateMealPlan(body, mealFoodsCache.rows);
+        const result = generateMealPlan(body, mealFoodsCache.rows, { now: new Date() });
         if (!result.ok) return err(result.error);
         return success(result.data, { message: "Meal plan generated" });
       }

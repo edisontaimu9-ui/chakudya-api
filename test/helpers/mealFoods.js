@@ -47,4 +47,9 @@ export const MEAL_FOODS = [
   r(130, "Infant cereal, maize-soya, prepared", "Baby foods", 80, 2, 15, 1),
   r(131, "Bread, white, (Buledi)", "Staples", 265, 9, 49, 3.2),
   r(132, "Bad row, cassava, boiled", "Staples", 300, 0.5, 5, 0.1),
+  r(33, "Sorghum thick porridge, whole flour, (Nsima ya mapira)", "Staples", 78, 2.3, 16.5, 0.6),
+  r(140, "Pork, stewed, (Nkhumba yophika)", "Animal", 242, 27, 0, 14),
+  r(141, "Mushroom, boiled, (Bowa wowilitsa)", "Vegetables", 28, 3.1, 3.3, 0.4),
+  r(142, "Leaves, amaranth, dried, Amaranthus thunbergii, (Bonongwe wouma)", "Vegetables", 290, 30, 35, 3, { fiber_g: 4 }),
+  r(143, "Maize, green, boiled, (Chimanga chophika)", "Staples", 96, 3.4, 21, 1.5),
 ];

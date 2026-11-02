@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.80.0
+  version: 1.81.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -9328,6 +9328,17 @@ paths:
                 max_sodium_mg: {type: number}
                 max_potassium_mg: {type: number}
                 max_phosphorus_mg: {type: number}
+                start_date: {type: string, format: date, description: Sets the month for the seasonal calendar and labels each day with its weekday.}
+                month: {description: 1 to 12 or a month name. Default is the current month in Malawi., oneOf: [{type: integer, minimum: 1, maximum: 12}, {type: string}]}
+                seasonal: {type: boolean, default: true}
+                region: {type: string, enum: [north, central, south, lakeshore], description: A broad tendency for the usual staple and relish; staple_preference overrides it.}
+                staple_preference: {type: string, enum: [maize, cassava, sorghum_millet, mixed]}
+                staple_pattern: {type: string, enum: [nsima_twice, varied], default: nsima_twice}
+                dietary_rules: {type: array, items: {type: string, enum: [halal, no_pork, no_beef]}}
+                meatless_days: {type: array, items: {type: string, enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]}, description: Needs start_date.}
+                ramadan: {type: boolean, description: Builds the day as suhoor, iftar, dinner and a late snack.}
+                budget: {type: string, enum: [standard, low], default: standard}
+                language: {type: string, enum: [en, ny], default: en, description: ny gives meal names in Chichewa.}
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'

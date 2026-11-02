@@ -19,6 +19,7 @@
 // (/renal-nutrition/food-plan, /diabetes/exchange-plan) and a dietitian.
 
 import { computeEnergyRequirements } from "./energyEngine.js";
+import { availability, parseMonth, seasonOfMonth, REGIONS, STAPLE_PREFERENCES, STAPLE_PATTERNS, DIETARY_RULES, WEEKDAYS, MEAL_LABELS, localName, ASK_THE_PERSON, CULTURE_NOTES, SEASONAL_RULES, MONTH_NAMES } from "./mealPlanContext.js";
 
 export const FOOD_SELECT = "id,food_name,category,kcal,protein_g,carbs_g,fat_g,fiber_g,iron_mg,zinc_mg,calcium_mg,vita_rae_mcg,vitc_mg,folate_mcg,vitb12_mcg,potassium_mg,sodium_mg,phosphorus_mg";
 
@@ -78,7 +79,7 @@ export function classifyFood(row) {
     if (FISH.test(n)) return "fish";
     return "meat";
   }
-  if (/\b(leaves|leaf)\b/.test(n)) return READY.test(n) && !/\b(raw|uncooked)\b/.test(n) ? "veg" : null;
+  if (/\b(leaves|leaf)\b/.test(n)) return (READY.test(n) || /\bdried\b/.test(n)) && !/\b(raw|uncooked)\b/.test(n) ? "veg" : null;
   if (/^legume/.test(cat) || LEGUME.test(n)) return READY.test(n) && !NOT_READY.test(base) ? "legume" : null;
   if (BAKED.test(n)) return /\b(raw|uncooked|powder|mix)\b/.test(n) ? null : "baked";
   if (ROOT.test(n)) return READY.test(n) && !NOT_READY.test(base) && /^(staples|vegetables)/.test(cat) ? "root" : null;
@@ -104,8 +105,10 @@ export function buildPool(rows, opts = {}) {
   const diet = opts.diet || "omnivore";
   const avoid = (opts.avoid || []).map(norm).filter(Boolean);
   const skipIds = new Set((opts.exclude_ids || []).map(String));
+  const rules = (opts.rules || []).map((r) => DIETARY_RULES[r]).filter(Boolean);
+  const month = opts.seasonal ? opts.month || null : null;
   const pool = Object.fromEntries(ROLES.map((r) => [r, []]));
-  const excluded = { not_ready_or_unknown: 0, energy_mismatch: 0, diet_or_avoid: 0 };
+  const excluded = { not_ready_or_unknown: 0, energy_mismatch: 0, diet_or_avoid: 0, out_of_season: 0 };
   const seen = new Set();
   for (const row of Array.isArray(rows) ? rows : []) {
     const role = classifyFood(row);
@@ -113,7 +116,10 @@ export function buildPool(rows, opts = {}) {
     if (!energyConsistent(row)) { excluded.energy_mismatch++; continue; }
     const name = norm(row.food_name);
     const dietOut = (diet !== "omnivore" && (role === "fish" || role === "meat")) || (diet === "vegan" && (role === "egg" || role === "milk"));
-    if (dietOut || skipIds.has(String(row.id)) || avoid.some((a) => name.includes(a))) { excluded.diet_or_avoid++; continue; }
+    const lower = String(row.food_name).toLowerCase();
+    if (dietOut || rules.some((r) => r.re.test(lower)) || skipIds.has(String(row.id)) || avoid.some((a) => name.includes(a))) { excluded.diet_or_avoid++; continue; }
+    const av = month ? availability(row.food_name, month) : null;
+    if (av && av.status === "out_of_season") { excluded.out_of_season++; continue; }
     if (seen.has(row.id)) continue;
     seen.add(row.id);
     pool[role].push({
@@ -121,12 +127,20 @@ export function buildPool(rows, opts = {}) {
       name: String(row.food_name).replace(/^\{+|\}+\*?$/g, "").trim(),
       role,
       leafy: /\b(leaves|leaf)\b/i.test(row.food_name),
+      avail: av ? av.status : null,
+      peak: !!av && av.status === "peak",
       per100: Object.fromEntries(NUTRIENTS.map((k) => [k, rowValue(row, k)])),
     });
   }
   pool.oil.sort((a, b) => Number(/\boil\b/i.test(b.name)) - Number(/\boil\b/i.test(a.name))); // cooking oil before margarine
-  for (const r of ROLES.filter((x) => x !== "oil")) pool[r].sort((a, b) => (r === "veg" ? Number(b.leafy) - Number(a.leafy) : 0) || (Number(a.id) - Number(b.id)) || String(a.id).localeCompare(String(b.id)));
-  return { pool, excluded };
+  for (const r of ROLES.filter((x) => x !== "oil")) pool[r].sort((a, b) => (Number(b.peak) - Number(a.peak)) || (r === "veg" ? Number(b.leafy) - Number(a.leafy) : 0) || (Number(a.id) - Number(b.id)) || String(a.id).localeCompare(String(b.id)));
+  let stapleFound = null;
+  if (opts.staple && STAPLE_PATTERNS[opts.staple]) {
+    const matching = pool.nsima.filter((f) => STAPLE_PATTERNS[opts.staple].test(f.name));
+    stapleFound = matching.length > 0;
+    if (matching.length) pool.nsima = matching;
+  }
+  return { pool, excluded, staple_found: stapleFound };
 }
 
 // ── Targets ───────────────────────────────────────────────────────────────────────────────────────
@@ -134,7 +148,7 @@ export function buildPool(rows, opts = {}) {
 const DIETS = ["omnivore", "vegetarian", "vegan"];
 
 /** Validates the request and resolves energy, protein, fat and carbohydrate targets. */
-export function parseMealPlanRequest(body) {
+export function parseMealPlanRequest(body, opts = {}) {
   if (!isObj(body)) return bad("body must be a JSON object");
   const warnings = [], notes = [];
 
@@ -227,7 +241,48 @@ export function parseMealPlanRequest(body) {
     }
   }
 
-  return { ok: true, data: { days, meals, diet, avoid, excludeIds, ageYears, targets: { energy_kcal: energy, protein_g: protein, fat_g: fat, carbs_g: carbs, energy_source: energySource, protein_source: proteinSource, fat_source: `${fatPct}% of energy`, carbs_source: carbSource }, carbMode, limits, warnings, notes } };
+  // Season and culture
+  let startDate = null;
+  if (body.start_date !== undefined) {
+    if (typeof body.start_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.start_date) || Number.isNaN(Date.parse(`${body.start_date}T00:00:00Z`))) return bad("'start_date' must be a date like 2026-11-09");
+    startDate = body.start_date;
+  }
+  let month = null;
+  if (startDate) month = Number(startDate.slice(5, 7));
+  else if (body.month !== undefined) { month = parseMonth(body.month); if (!month) return bad("'month' must be 1 to 12 or a month name such as November"); }
+  else if (opts.now instanceof Date) month = new Date(opts.now.getTime() + 2 * 3600000).getUTCMonth() + 1; // Malawi time
+  if (body.seasonal !== undefined && typeof body.seasonal !== "boolean") return bad("'seasonal' must be true or false");
+  const seasonalRequested = body.seasonal !== false;
+  let region = null;
+  if (body.region !== undefined) { region = String(body.region).toLowerCase(); if (!REGIONS[region]) return bad(`'region' must be one of: ${Object.keys(REGIONS).join(", ")}`); }
+  let staple = null, stapleSource = null;
+  if (body.staple_preference !== undefined) {
+    const sp = String(body.staple_preference).toLowerCase();
+    if (!STAPLE_PREFERENCES.includes(sp)) return bad(`'staple_preference' must be one of: ${STAPLE_PREFERENCES.join(", ")}`);
+    staple = sp === "mixed" ? null : sp; stapleSource = "supplied";
+  } else if (region) { staple = REGIONS[region].staples[0]; stapleSource = `regional tendency (${region}); confirm with the person`; }
+  let rules = [];
+  if (body.dietary_rules !== undefined) {
+    if (!Array.isArray(body.dietary_rules) || body.dietary_rules.some((r) => !DIETARY_RULES[String(r).toLowerCase()])) return bad(`'dietary_rules' must be a list from: ${Object.keys(DIETARY_RULES).join(", ")}`);
+    rules = [...new Set(body.dietary_rules.map((r) => String(r).toLowerCase()))];
+  }
+  let meatlessDays = [];
+  if (body.meatless_days !== undefined) {
+    if (!Array.isArray(body.meatless_days) || body.meatless_days.some((d) => !WEEKDAYS.includes(String(d).toLowerCase()))) return bad(`'meatless_days' must be a list of weekday names such as ["wednesday","friday"]`);
+    if (!startDate) return bad("'meatless_days' needs start_date so the days of the week are known");
+    meatlessDays = [...new Set(body.meatless_days.map((d) => String(d).toLowerCase()))];
+  }
+  if (body.ramadan !== undefined && typeof body.ramadan !== "boolean") return bad("'ramadan' must be true or false");
+  const ramadan = body.ramadan === true;
+  if (ramadan && body.meals_per_day !== undefined) notes.push("meals_per_day is ignored in Ramadan mode: the day has suhoor, iftar, dinner and a late snack.");
+  const language = body.language === undefined ? "en" : String(body.language).toLowerCase();
+  if (!MEAL_LABELS[language]) return bad("'language' must be en or ny (Chichewa meal names)");
+  const budget = body.budget === undefined ? "standard" : String(body.budget).toLowerCase();
+  if (!["standard", "low"].includes(budget)) return bad("'budget' must be standard or low");
+  const staplePattern = body.staple_pattern === undefined ? "nsima_twice" : String(body.staple_pattern).toLowerCase();
+  if (!["nsima_twice", "varied"].includes(staplePattern)) return bad("'staple_pattern' must be nsima_twice (default) or varied");
+
+  return { ok: true, data: { days, meals, diet, avoid, excludeIds, ageYears, context: { startDate, month, seasonal: seasonalRequested && month !== null, seasonalRequested, region, staple, stapleSource, rules, meatlessDays, ramadan, language, budget, staplePattern }, targets: { energy_kcal: energy, protein_g: protein, fat_g: fat, carbs_g: carbs, energy_source: energySource, protein_source: proteinSource, fat_source: `${fatPct}% of energy`, carbs_source: carbSource }, carbMode, limits, warnings, notes } };
 }
 
 // ── Day construction ──────────────────────────────────────────────────────────────────────────────
@@ -237,7 +292,13 @@ const SLOTS = {
   4: [["breakfast", 0.25], ["lunch", 0.35], ["afternoon_snack", 0.1], ["dinner", 0.3]],
   5: [["breakfast", 0.2], ["morning_snack", 0.1], ["lunch", 0.3], ["afternoon_snack", 0.1], ["dinner", 0.3]],
 };
+const RAMADAN_SLOTS = [["suhoor", 0.3], ["iftar", 0.25], ["dinner", 0.35], ["late_snack", 0.1]];
 const PROTEIN_CYCLE = ["legume", "fish", "legume", "meat", "egg", "fish", "legume", "meat"];
+const proteinCycleFor = (ctx) => {
+  const fishFirst = ctx.region && REGIONS[ctx.region]?.fish_first;
+  if (ctx.budget === "low") return fishFirst ? ["fish", "legume", "fish", "legume", "egg", "fish", "legume"] : ["legume", "fish", "legume", "egg", "legume", "fish", "legume"];
+  return fishFirst ? ["fish", "legume", "fish", "egg", "legume", "fish", "meat"] : PROTEIN_CYCLE;
+};
 const DINNER_STAPLE = ["nsima", "nsima", "grain", "root", "nsima", "grain", "nsima"];
 const STAPLE_FALLBACK = ["nsima", "porridge", "root", "grain", "baked"];
 
@@ -280,7 +341,9 @@ function newItem(slot, slotKcal, food, share, kind, role) {
 }
 
 /** The foods for one day, before portion sizing. */
-function composeDay(pool, d, slots, energy) {
+function composeDay(pool, d, slots, energy, ctx = {}) {
+  const cycle = ctx.cycle || PROTEIN_CYCLE;
+  const dinnerStaple = ctx.dinnerStaple || DINNER_STAPLE;
   const used = new Set();
   const usedRoles = new Set();
   const items = [];
@@ -296,23 +359,24 @@ function composeDay(pool, d, slots, energy) {
     items.push(it);
     return it;
   };
-  let lunchProtein = null;
+  let firstMainProtein = null;
   for (const [slot, share] of slots) {
     const kcal = energy * share;
-    if (slot === "breakfast") {
-      for (const [r, k, s] of BREAKFAST[d % BREAKFAST.length]) add(slot, kcal, chainFor(r, k), kindOf(k), s, d, Array.isArray(r) ? d : 0);
+    if (slot === "breakfast" || slot === "iftar") {
+      for (const [r, k, s] of BREAKFAST[(d + (slot === "iftar" ? 2 : 0)) % BREAKFAST.length]) add(slot, kcal, chainFor(r, k), kindOf(k), s, d, Array.isArray(r) ? d : 0);
       add(slot, kcal, "nut", "boost", 0, d);
-    } else if (slot === "lunch" || slot === "dinner") {
-      const staple = slot === "lunch" ? "nsima" : DINNER_STAPLE[d % DINNER_STAPLE.length];
-      add(slot, kcal, [staple, ...STAPLE_FALLBACK], "filler", 0.52, d + (slot === "dinner" ? 1 : 0));
-      let proteinRole = firstRole(pool, PROTEIN_CYCLE, (d + (slot === "dinner" ? 3 : 0)) % PROTEIN_CYCLE.length);
-      if (slot === "dinner" && proteinRole === lunchProtein) {
-        const other = PROTEIN_CYCLE.filter((r) => r !== lunchProtein && pool[r]?.length);
+    } else if (slot === "lunch" || slot === "dinner" || slot === "suhoor") {
+      const laterMeal = slot === "dinner";
+      const staple = laterMeal ? dinnerStaple[d % dinnerStaple.length] : "nsima";
+      add(slot, kcal, [staple, ...STAPLE_FALLBACK], "filler", 0.52, d + (laterMeal ? 1 : 0));
+      let proteinRole = firstRole(pool, cycle, (d + (laterMeal ? 3 : slot === "suhoor" ? 5 : 0)) % cycle.length);
+      if (laterMeal && proteinRole === firstMainProtein) {
+        const other = cycle.filter((r) => r !== firstMainProtein && pool[r]?.length);
         if (other.length) proteinRole = other[(d + 1) % other.length];
       }
-      const p = add(slot, kcal, [proteinRole || "legume", "fish", "meat", "egg", "milk", "nut"], "protein", 0.26, d + (slot === "dinner" ? 2 : 0));
-      if (slot === "lunch" && p) lunchProtein = p.role;
-      add(slot, kcal, "veg", "fixed", 0.15, d + (slot === "dinner" ? 3 : 0));
+      const p = add(slot, kcal, [proteinRole || "legume", "fish", "legume", "meat", "egg", "milk", "nut"], "protein", 0.26, d + (laterMeal ? 2 : 0));
+      if (!laterMeal && p && !firstMainProtein) firstMainProtein = p.role;
+      add(slot, kcal, "veg", "fixed", 0.15, d + (laterMeal ? 3 : 0));
       add(slot, kcal, "oil", "fat", 0.07, 0);
     } else {
       for (const [r, k, s] of SNACK[(d + (slot === "afternoon_snack" ? 1 : 3)) % SNACK.length]) add(slot, kcal, chainFor(r, k), kindOf(k), s, d + 2, Array.isArray(r) ? d : 0);
@@ -394,13 +458,66 @@ const pctOf = (cur, target) => (target ? round(((cur - target) / target) * 100, 
 
 // ── Generate ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Builds the plan. Returns { ok, data } or { ok: false, error }. */
-export function generateMealPlan(body, foodRows) {
-  const req = parseMealPlanRequest(body);
-  if (!req.ok) return req;
-  const { days, meals, diet, avoid, excludeIds, targets, carbMode, limits, warnings, notes } = req.data;
+const SEASON_SOURCES = ["FEWS NET Malawi seasonal calendar and outlooks", "Starfish Malawi, Everyday food in Malawi", "IITA Bulletin 2012 (rainy-season vegetables)", "The Nation Malawi (mango season)", "CorpsAfrica Malawi (insects)"];
 
-  const { pool, excluded } = buildPool(foodRows, { diet, avoid, exclude_ids: excludeIds });
+function seasonBlock(ctx, pools, poolFor, monthOfDay, days) {
+  if (!ctx.month) return { applied: false, reason: "No month was given and none could be worked out. Send month (1 to 12 or a name) or start_date to use the seasonal calendar." };
+  const months = [...new Set(Array.from({ length: days }, (_, d) => monthOfDay(d)))];
+  const lean = months.some((m) => [11, 12, 1, 2, 3].includes(m));
+  return {
+    applied: ctx.seasonal,
+    months: months.map((m) => {
+      const b = ctx.seasonal ? poolFor(m) : null;
+      return { ...seasonOfMonth(m), ...(b ? { foods_left_out_as_out_of_season: b.excluded.out_of_season, foods_in_peak_season: Object.values(b.pool).flat().filter((f) => f.peak).length } : {}) };
+    }),
+    ...(ctx.seasonal ? {} : { note: "seasonal is false, so the calendar was not used to choose foods." }),
+    advice: lean ? "This is within the usual lean season: household stores of maize and protein foods are often low and prices high. If meat and eggs are out of reach, set budget to low (beans, groundnuts, small dried fish, leafy vegetables) and favour what the household grows or finds." : "Stocks are usually better at this time of year, so a wider range of staples and relishes should be available.",
+    how_it_works: "A few foods with a clearly short season (such as mango, masuku, rainy-season amaranth and green maize) are left out of season unless dried. Others are listed first in the months they are at their peak. Foods with no seasonal rule are treated as available all year.",
+    limits: "This calendar is compiled from published sources, not measured data. Availability varies by district, altitude, irrigation and year. Confirm with the household and local markets.",
+    sources: SEASON_SOURCES,
+  };
+}
+
+function cultureBlock(ctx, stapleFound) {
+  const notes = [...CULTURE_NOTES];
+  if (ctx.region) notes.push(REGIONS[ctx.region].note);
+  for (const r of ctx.rules) notes.push(DIETARY_RULES[r].note);
+  if (ctx.meatlessDays.length) notes.push(`Meat is left out on ${ctx.meatlessDays.join(" and ")}. Fish, eggs and milk are still used; add them to 'avoid' if they are also set aside.`);
+  if (ctx.ramadan) notes.push("Ramadan pattern: suhoor before dawn, iftar at sunset, dinner, and a late snack. Fluids are not planned here. People with diabetes, pregnant or breastfeeding women, children, and anyone taking regular medicines should ask their clinician about fasting.");
+  if (ctx.budget === "low") notes.push("Low budget: meat is left out of the relish rotation in favour of beans, small fish, eggs, groundnuts and leafy vegetables.");
+  if (ctx.language === "ny") notes.push("Meal names are in Chichewa and local food names come from the foods table. Have a Chichewa speaker check the labels before they reach patients.");
+  return {
+    region: ctx.region,
+    staple_preference: ctx.staple || "mixed",
+    staple_preference_source: ctx.stapleSource,
+    staple_found_in_foods_table: stapleFound,
+    staple_pattern: ctx.staplePattern,
+    dietary_rules: ctx.rules,
+    meatless_days: ctx.meatlessDays,
+    ramadan: ctx.ramadan,
+    language: ctx.language,
+    budget: ctx.budget,
+    notes,
+    ask_the_person: ASK_THE_PERSON,
+  };
+}
+
+/** Builds the plan. Returns { ok, data } or { ok: false, error }. */
+export function generateMealPlan(body, foodRows, opts = {}) {
+  const req = parseMealPlanRequest(body, opts);
+  if (!req.ok) return req;
+  const { days, meals, diet, avoid, excludeIds, targets, carbMode, limits, warnings, notes, context: ctx } = req.data;
+
+  // One pool per month: a plan that starts late in a month can cross into the next season.
+  const monthOfDay = (d) => (!ctx.month ? null : !ctx.startDate ? ctx.month : new Date(Date.parse(`${ctx.startDate}T00:00:00Z`) + d * 86400000).getUTCMonth() + 1);
+  const dateOfDay = (d) => (ctx.startDate ? new Date(Date.parse(`${ctx.startDate}T00:00:00Z`) + d * 86400000).toISOString().slice(0, 10) : null);
+  const pools = new Map();
+  const poolFor = (month) => {
+    const key = ctx.seasonal ? month : 0;
+    if (!pools.has(key)) pools.set(key, buildPool(foodRows, { diet, avoid, exclude_ids: excludeIds, rules: ctx.rules, month, seasonal: ctx.seasonal, staple: ctx.staple }));
+    return pools.get(key);
+  };
+  const { pool, excluded, staple_found: stapleFound } = poolFor(monthOfDay(0));
   const staples = ["nsima", "porridge", "root", "grain", "baked"].filter((r) => pool[r].length);
   const proteins = ["legume", "fish", "meat", "egg", "milk", "nut"].filter((r) => pool[r].length);
   if (!staples.length || !proteins.length || !(pool.veg.length || pool.fruit.length)) {
@@ -409,14 +526,22 @@ export function generateMealPlan(body, foodRows) {
   const missingRoles = ["nsima", "legume", "veg", "fruit", "oil"].filter((r) => !pool[r].length);
   if (missingRoles.length) warnings.push(`No usable ${missingRoles.join(", ")} foods were found${avoid.length || diet !== "omnivore" ? " with these restrictions" : ""}, so other foods stand in for them.`);
 
-  const slots = SLOTS[meals];
+  if (ctx.staple && stapleFound === false) warnings.push(`No ${ctx.staple.replace("_", " or ")} nsima was found in the foods table, so other nsima foods are used. Check the foods table or ask the person what they eat.`);
+  const slots = ctx.ramadan ? RAMADAN_SLOTS : SLOTS[meals];
+  const cycle = proteinCycleFor(ctx);
+  const dinnerStaple = ctx.staplePattern === "varied" ? DINNER_STAPLE : ["nsima"];
   const planDays = [];
   const grocery = new Map();
   const dataGaps = {};
   const dayTotals = [];
 
   for (let d = 0; d < days; d++) {
-    const { items: raw } = composeDay(pool, d, slots, targets.energy_kcal);
+    const month = monthOfDay(d), date = dateOfDay(d);
+    const weekday = date ? WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()] : null;
+    const meatFree = !!weekday && ctx.meatlessDays.includes(weekday);
+    const built = poolFor(month);
+    const dayPool = meatFree ? { ...built.pool, meat: [] } : built.pool;
+    const { items: raw } = composeDay(dayPool, d, slots, targets.energy_kcal, { cycle, dinnerStaple });
     solveDay(raw, targets, carbMode);
     const items = finaliseGrams(raw);
     const dayT = totals(items);
@@ -436,9 +561,11 @@ export function generateMealPlan(body, foodRows) {
       const mi = items.filter((i) => i.slot === slot);
       return {
         meal: slot,
+        label: MEAL_LABELS[ctx.language][slot] || slot,
         target_kcal: round(targets.energy_kcal * share),
         items: mi.map((i) => ({
-          food_id: i.food.id, food: i.food.name, role: i.role, grams: i.g, ...(household(i) ? { household: household(i) } : {}),
+          food_id: i.food.id, food: i.food.name, ...(localName(i.food.name) ? { local_name: localName(i.food.name) } : {}), role: i.role, grams: i.g, ...(household(i) ? { household: household(i) } : {}),
+          ...(i.food.avail === "peak" ? { availability: "peak season" } : i.food.avail === "in_season" ? { availability: "in season" } : {}),
           kcal: round(amount(i, "kcal")), protein_g: round(amount(i, "protein_g"), 1), carbs_g: round(amount(i, "carbs_g"), 1), fat_g: round(amount(i, "fat_g"), 1),
         })),
         totals: { kcal: round(sumOf(mi, "kcal")), protein_g: round(sumOf(mi, "protein_g"), 1), carbs_g: round(sumOf(mi, "carbs_g"), 1), fat_g: round(sumOf(mi, "fat_g"), 1), fiber_g: round(sumOf(mi, "fiber_g"), 1) },
@@ -454,6 +581,9 @@ export function generateMealPlan(body, foodRows) {
     const kcalTotal = Math.max(dayT.kcal, 1);
     planDays.push({
       day: d + 1,
+      ...(date ? { date, weekday } : {}),
+      ...(month ? { month: MONTH_NAMES[month - 1], season: seasonOfMonth(month).season } : {}),
+      ...(meatFree ? { meat_free_day: true } : {}),
       meals: mealOut,
       totals: dayT,
       macro_percent_of_energy: { protein: round((dayT.protein_g * 400) / kcalTotal), carbohydrate: round((dayT.carbs_g * 400) / kcalTotal), fat: round((dayT.fat_g * 900) / kcalTotal) },
@@ -473,7 +603,7 @@ export function generateMealPlan(body, foodRows) {
     ok: true,
     data: {
       targets,
-      options: { days, meals_per_day: meals, diet, avoid, carbohydrate_target_followed: carbMode },
+      options: { days, meals_per_day: ctx.ramadan ? slots.length : meals, diet, avoid, carbohydrate_target_followed: carbMode, start_date: ctx.startDate, language: ctx.language, budget: ctx.budget, staple_pattern: ctx.staplePattern },
       plan: planDays,
       week: {
         average_per_day: Object.fromEntries(NUTRIENTS.map((k) => [k, avg(k)])),
@@ -481,7 +611,9 @@ export function generateMealPlan(body, foodRows) {
         shopping_list: [...grocery.values()].sort((a, b) => b.grams - a.grams).map((g) => ({ ...g, grams: round(g.grams) })),
       },
       data_gaps: Object.fromEntries(Object.entries(dataGaps).map(([k, set]) => [k, { foods_without_value: [...set].slice(0, 8), note: "The food table has no value for these foods, so the day's total for this nutrient is a minimum." }])),
-      dietary_assessment_payload: { days: dayTotals.map((t, i) => ({ date: null, label: `Day ${i + 1}`, intake: Object.fromEntries(Object.entries(t)) })), note: "POST this to /dietary-assessment with the person's age, sex and life stage for a DRI check (remove 'date' and 'label' if your client is strict)." },
+      dietary_assessment_payload: { days: dayTotals.map((t, i) => ({ date: dateOfDay(i), label: `Day ${i + 1}`, intake: Object.fromEntries(Object.entries(t)) })), note: "POST this to /dietary-assessment with the person's age, sex and life stage for a DRI check (remove 'date' and 'label' if your client is strict)." },
+      season: seasonBlock(ctx, pools, poolFor, monthOfDay, days),
+      culture: cultureBlock(ctx, stapleFound),
       foods_used: { pool_size: Object.fromEntries(ROLES.map((r) => [r, pool[r].length])), rows_left_out: excluded },
       warnings: allWarnings,
       notes: [...notes, "Foods are used as the Malawi Food Composition Table lists them (cooked or ready to eat). Nsima, porridge and relishes are sized by weight, so the gram amounts matter more than the household measures, which are approximate.", "Limits for sodium, potassium and phosphorus are checked, not enforced. For kidney disease use /renal-nutrition/food-plan; for diabetes use /diabetes/exchange-plan with a dietitian."],
@@ -510,7 +642,21 @@ export function mealPlanReference() {
         avoid: "Up to 20 words; any food whose name contains one is left out (for example [\"fish\", \"groundnut\"] for allergies).",
         exclude_ids: "Up to 100 food ids to leave out.",
         max_sodium_mg: "Optional limits (also max_potassium_mg, max_phosphorus_mg). Checked and flagged, not enforced.",
+        start_date: "Optional YYYY-MM-DD. Sets the month for the seasonal calendar, labels each day with its date and weekday, and moves the season on if the plan crosses into a new month.",
+        month: "Optional, 1 to 12 or a name (November). Used when there is no start_date. If neither is sent, the current month in Malawi is used.",
+        seasonal: "Optional boolean (default true). false ignores the seasonal calendar.",
+        region: "Optional: " + Object.keys(REGIONS).join(", ") + ". A broad tendency that sets the usual staple (cassava or maize) and, on the lake, puts fish first in the relish rotation. staple_preference overrides it.",
+        staple_preference: "Optional: " + STAPLE_PREFERENCES.join(", ") + ". Chooses which kind of nsima is used when the foods table has it.",
+        staple_pattern: "nsima_twice (default: nsima at lunch and dinner, the usual Malawian pattern) or varied (rice or a root at some dinners).",
+        dietary_rules: "Optional list from " + Object.keys(DIETARY_RULES).join(", ") + ". halal and no_pork leave out pork and pig products; halal also leaves out alcohol, gelatine and blood. no_beef leaves out beef.",
+        meatless_days: "Optional list of weekdays with no meat (fish, eggs and milk still used). Needs start_date.",
+        ramadan: "Optional boolean. Builds the day as suhoor, iftar, dinner and a late snack instead of regular meals.",
+        language: "en (default) or ny: meal names in Chichewa. Local food names from the foods table are always shown as local_name.",
+        budget: "standard (default) or low (no meat in the relish rotation; beans, small fish, eggs, groundnuts and leafy vegetables).",
       },
+      seasonal_calendar: SEASONAL_RULES.map((r) => ({ id: r.id, left_out_outside_months: r.hard ? r.hard.map((m) => MONTH_NAMES[m - 1]) : null, peak_months: r.peak ? r.peak.map((m) => MONTH_NAMES[m - 1]) : null, all_year: !!r.yearRound, confidence: r.confidence })),
+      seasonal_sources: SEASON_SOURCES,
+      seasonal_limits: "Compiled from published sources, not measured data; availability varies by district, altitude, irrigation and year.",
       age: "People aged 2 years and over. Infants and toddlers are refused: use /paediatric/plan and complementary feeding guidance.",
       roles: ROLES.map((r) => ({ role: r, group: GROUP_OF[r], portion_limits_g: r === "oil" ? { min: 3, max: 30 } : LIMITS[r] ? { min: LIMITS[r][0], max: LIMITS[r][1] } : null, household: HOUSEHOLD[r] || null })),
       meal_patterns: { breakfast: "porridge, root or bread/fritter, with egg, milk or groundnuts, and fruit", lunch_and_dinner: "nsima (or rice or root at dinner) with a vegetable relish, a protein relish (beans, fish, meat or insects, egg) and a little oil", snacks: "fruit, milk, groundnuts, bread or a root", energy_shares: SLOTS },
