@@ -454,6 +454,15 @@ const totals = (items) => {
   return out;
 };
 
+// Share of energy from each macronutrient (Atwater 4/4/9). All three use the same denominator, the sum of
+// the macronutrient energy, so the percentages add up to about 100 whatever the food table's own kcal says.
+export const macroPercentOfEnergy = ({ protein_g = 0, carbs_g = 0, fat_g = 0 }) => {
+  const protein = protein_g * 4, carbohydrate = carbs_g * 4, fat = fat_g * 9;
+  const total = protein + carbohydrate + fat;
+  if (!(total > 0)) return { protein: 0, carbohydrate: 0, fat: 0 };
+  return { protein: round((protein / total) * 100, 1), carbohydrate: round((carbohydrate / total) * 100, 1), fat: round((fat / total) * 100, 1) };
+};
+
 const pctOf = (cur, target) => (target ? round(((cur - target) / target) * 100, 1) : null);
 
 // ── Generate ──────────────────────────────────────────────────────────────────────────────────────
@@ -578,7 +587,6 @@ export function generateMealPlan(body, foodRows, opts = {}) {
       for (const k of NUTRIENTS) if (!MACROS.has(k) && i.food.per100[k] === null) (dataGaps[k] ||= new Set()).add(i.food.name);
     }
 
-    const kcalTotal = Math.max(dayT.kcal, 1);
     planDays.push({
       day: d + 1,
       ...(date ? { date, weekday } : {}),
@@ -586,7 +594,7 @@ export function generateMealPlan(body, foodRows, opts = {}) {
       ...(meatFree ? { meat_free_day: true } : {}),
       meals: mealOut,
       totals: dayT,
-      macro_percent_of_energy: { protein: round((dayT.protein_g * 400) / kcalTotal), carbohydrate: round((dayT.carbs_g * 400) / kcalTotal), fat: round((dayT.fat_g * 900) / kcalTotal) },
+      macro_percent_of_energy: macroPercentOfEnergy(dayT),
       versus_target: { energy_kcal: { target: targets.energy_kcal, day: dayT.kcal, difference_percent: eDiff }, protein_g: { target: targets.protein_g, day: dayT.protein_g, difference_percent: pDiff }, carbs_g: { target: targets.carbs_g, day: dayT.carbs_g, difference_percent: cDiff }, fat_g: { target: targets.fat_g, day: dayT.fat_g, difference_percent: fDiff } },
       food_groups: [...new Set(items.map((i) => GROUP_OF[i.role]))],
       ...(Object.keys(checks).length ? { limit_checks: checks } : {}),

@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { classifyFood, energyConsistent, buildPool, parseMealPlanRequest, generateMealPlan, mealPlanReference, ROLES, NUTRIENTS } from "../src/mealPlan.js";
+import { classifyFood, energyConsistent, buildPool, parseMealPlanRequest, generateMealPlan, macroPercentOfEnergy, mealPlanReference, ROLES, NUTRIENTS } from "../src/mealPlan.js";
 import { MEAL_FOODS } from "./helpers/mealFoods.js";
 
 const row = (food_name, category, kcal = 100, p = 3, c = 15, f = 2) => ({ id: 1, food_name, category, kcal, protein_g: p, carbs_g: c, fat_g: f });
@@ -213,5 +213,27 @@ describe("generateMealPlan", () => {
     assert.ok(d.disclaimer && d.sources.length);
     const ref = mealPlanReference().data;
     assert.equal(ref.roles.length, ROLES.length);
+  });
+});
+
+describe("macroPercentOfEnergy", () => {
+  test("uses 4/4/9 with one shared denominator", () => {
+    // 100 g protein = 400, 250 g carbohydrate = 1000, 70 g fat = 630, total 2030 kcal
+    const m = macroPercentOfEnergy({ protein_g: 100, carbs_g: 250, fat_g: 70 });
+    assert.equal(m.protein, 19.7);
+    assert.equal(m.carbohydrate, 49.3);
+    assert.equal(m.fat, 31);
+    assert.ok(Math.abs(m.protein + m.carbohydrate + m.fat - 100) <= 0.2);
+  });
+  test("zero or missing macros give zeros, not NaN", () => {
+    assert.deepEqual(macroPercentOfEnergy({}), { protein: 0, carbohydrate: 0, fat: 0 });
+  });
+  test("every day of a generated plan sums to about 100", () => {
+    const r = generateMealPlan({ energy_kcal: 2000, days: 3 }, MEAL_FOODS);
+    assert.equal(r.ok, true);
+    for (const day of r.data.plan) {
+      const m = day.macro_percent_of_energy;
+      assert.ok(Math.abs(m.protein + m.carbohydrate + m.fat - 100) <= 0.3, JSON.stringify(m));
+    }
   });
 });
