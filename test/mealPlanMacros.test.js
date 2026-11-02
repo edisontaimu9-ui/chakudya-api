@@ -127,3 +127,56 @@ describe("macro_percent_of_energy in a generated 2000 kcal plan", () => {
     }
   });
 });
+
+// Day 1 and Day 2 from the live /meal-plan/generate response (2000 kcal target, 2 days, lakeshore, November) that
+// showed percentages adding up to well under 100. The old code divided by the food table's kcal (1974 and 2002)
+// instead of the energy the three macronutrients supply.
+describe("macro_percent_of_energy: Day 1 and Day 2 from the live response", () => {
+  const day1 = { kcal: 1974, protein_g: 73.7, carbs_g: 272.6, fat_g: 53.5 };
+  const day2 = { kcal: 2002, protein_g: 67.1, carbs_g: 261.6, fat_g: 56.2 };
+  const oldFormula = (d) => ({ protein: Math.round((d.protein_g * 400) / d.kcal), carbohydrate: Math.round((d.carbs_g * 400) / d.kcal), fat: Math.round((d.fat_g * 900) / d.kcal) });
+  const sum = (m) => m.protein + m.carbohydrate + m.fat;
+
+  test("Day 1: 294.8 + 1090.4 + 481.5 = 1866.7 kcal of macronutrient energy", () => {
+    assert.equal(Math.round(energyOf(day1.protein_g, day1.carbs_g, day1.fat_g) * 10) / 10, 1866.7);
+    assert.deepEqual(macroPercentOfEnergy(day1), { protein: 15.8, carbohydrate: 58.4, fat: 25.8 });
+  });
+  test("Day 2: 268.4 + 1046.4 + 505.8 = 1820.6 kcal of macronutrient energy", () => {
+    assert.equal(Math.round(energyOf(day2.protein_g, day2.carbs_g, day2.fat_g) * 10) / 10, 1820.6);
+    assert.deepEqual(macroPercentOfEnergy(day2), { protein: 14.7, carbohydrate: 57.5, fat: 27.8 });
+  });
+  test("each day's three percentages total about 100", () => {
+    for (const d of [day1, day2]) near(sum(macroPercentOfEnergy(d)), 100, SUM_TOL, "total");
+  });
+  test("each percentage is that macronutrient's kcal over the summed macronutrient kcal", () => {
+    for (const d of [day1, day2]) {
+      const total = energyOf(d.protein_g, d.carbs_g, d.fat_g);
+      const m = macroPercentOfEnergy(d);
+      near(m.protein, ((d.protein_g * 4) / total) * 100, PCT_TOL, "protein");
+      near(m.carbohydrate, ((d.carbs_g * 4) / total) * 100, PCT_TOL, "carbohydrate");
+      near(m.fat, ((d.fat_g * 9) / total) * 100, PCT_TOL, "fat");
+    }
+  });
+  test("the reported kcal and any target energy are not used as the denominator", () => {
+    for (const d of [day1, day2]) {
+      const { kcal, ...macros } = d;
+      assert.deepEqual(macroPercentOfEnergy(d), macroPercentOfEnergy(macros));
+      assert.deepEqual(macroPercentOfEnergy({ ...d, energy_kcal: 2000, target_kcal: 500 }), macroPercentOfEnergy(macros));
+    }
+  });
+  test("the old formula really did miss 100 on these days, so the fixtures catch the bug", () => {
+    assert.ok(Math.abs(sum(oldFormula(day1)) - 100) > 5, JSON.stringify(oldFormula(day1)));
+    assert.ok(Math.abs(sum(oldFormula(day2)) - 100) > 5, JSON.stringify(oldFormula(day2)));
+  });
+});
+
+describe("/meal-plan/generate output uses each day's own totals", () => {
+  test("percentages equal the helper applied to that day's totals, whatever the day's kcal says", () => {
+    const r = generateMealPlan({ energy_kcal: 2000, days: 2 }, MEAL_FOODS);
+    assert.equal(r.ok, true);
+    for (const day of r.data.plan) {
+      assert.deepEqual(day.macro_percent_of_energy, macroPercentOfEnergy(day.totals));
+      near(day.macro_percent_of_energy.protein + day.macro_percent_of_energy.carbohydrate + day.macro_percent_of_energy.fat, 100, SUM_TOL, `day ${day.day}`);
+    }
+  });
+});
