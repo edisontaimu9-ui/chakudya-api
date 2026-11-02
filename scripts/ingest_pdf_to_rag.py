@@ -54,7 +54,7 @@ try:
 except ImportError:
     pytesseract = None  # only required when --ocr is passed
 
-DEFAULT_BASE_URL = "https://chakudya-api.edisontaimu9.workers.dev"
+DEFAULT_BASE_URL = "https://api.chakudya.xyz"
 MIN_CHUNK_WORDS = 60
 TARGET_CHUNK_WORDS = 180
 MAX_CHUNK_WORDS = 260

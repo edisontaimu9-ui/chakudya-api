@@ -8,7 +8,7 @@
 // Optional: CNR_BASE=https://your-worker-url (defaults to the production Worker)
 import { readFileSync } from "node:fs";
 
-const BASE = (process.env.CNR_BASE || "https://chakudya-api.edisontaimu9.workers.dev").replace(/\/$/, "");
+const BASE = (process.env.CNR_BASE || "https://api.chakudya.xyz").replace(/\/$/, "");
 const KEY = process.env.CNR_KEY;
 const file = process.argv[2];
 const dryRun = process.argv.includes("--dry-run");

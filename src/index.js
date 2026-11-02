@@ -5802,7 +5802,7 @@ async function fetchFromOpenFoodFacts(barcode, env) {
   const res = await fetch(url, {
     headers: {
       // Required by Open Food Facts terms of use — identify your app.
-      "User-Agent": "ChakudyaAPI/1.0 (chakudya-api.edisontaimu9.workers.dev)",
+      "User-Agent": "ChakudyaAPI/1.0 (api.chakudya.xyz)",
     },
   });
   if (!res.ok) return null;
@@ -8157,7 +8157,7 @@ async function checkOpenFoodFacts() {
   // "not found" body — that's enough to confirm the service itself is up,
   // we don't need real product data for a liveness check.
   const res = await pingWithTimeout("https://world.openfoodfacts.org/api/v2/product/0000000000000.json", {
-    headers: { "User-Agent": "ChakudyaAPI/1.0 (chakudya-api.edisontaimu9.workers.dev)" },
+    headers: { "User-Agent": "ChakudyaAPI/1.0 (api.chakudya.xyz)" },
   });
   return res.ok ? { status: "ok" } : { status: "error", detail: res.error || `HTTP ${res.httpStatus}` };
 }

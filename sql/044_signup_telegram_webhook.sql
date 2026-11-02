@@ -20,7 +20,7 @@ as $$
 begin
   begin
     perform net.http_post(
-      url     := 'https://chakudya-api.edisontaimu9.workers.dev/hooks/signup',
+      url     := 'https://api.chakudya.xyz/hooks/signup',
       headers := jsonb_build_object(
                    'Content-Type', 'application/json',
                    'x-webhook-secret', '<SIGNUP_WEBHOOK_SECRET>'),

@@ -170,7 +170,7 @@ async function send(url, key, batch) {
 async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes("--dry-run");
-  const url = (process.env.CHAKUDYA_API_URL || "https://chakudya-api.edisontaimu9.workers.dev").replace(/\/+$/, "");
+  const url = (process.env.CHAKUDYA_API_URL || "https://api.chakudya.xyz").replace(/\/+$/, "");
   const key = process.env.CHAKUDYA_API_KEY;
   const records = generateDemoRecords(new Date());
 

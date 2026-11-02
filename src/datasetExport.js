@@ -547,7 +547,7 @@ export async function exportDataset(body, ctx = {}) {
   if (roles.has("python")) await add("python", `${prefix}_load.py`, "text/x-python", pythonScript(common));
   if (roles.has("stata")) await add("stata", `${prefix}_load.do`, "text/plain", stataScript(common));
   if (roles.has("datapackage")) {
-    const pkg = dataPackage({ name: dataset.id, title: dataset.title, description: dataset.description, version: dataset.version, licences: dataset.licence ? [dataset.licence] : [], dataFile: dataName, bytes: files[0].bytes, sha256: dataHash, cols: specs, keywords: dataset.keywords, sources: [{ title: "Chakudya Nutrition Registry research dataset export", path: "https://chakudya-api.edisontaimu9.workers.dev" }] });
+    const pkg = dataPackage({ name: dataset.id, title: dataset.title, description: dataset.description, version: dataset.version, licences: dataset.licence ? [dataset.licence] : [], dataFile: dataName, bytes: files[0].bytes, sha256: dataHash, cols: specs, keywords: dataset.keywords, sources: [{ title: "Chakudya Nutrition Registry research dataset export", path: "https://api.chakudya.xyz" }] });
     await add("datapackage", "datapackage.json", "application/json", `${JSON.stringify(pkg, null, 2)}\n`);
   }
 

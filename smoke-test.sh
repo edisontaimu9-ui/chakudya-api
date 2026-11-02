@@ -8,7 +8,7 @@
 # renal food-plan link to the exchange list (POST /renal-nutrition/food-plan), and diabetes nutrition (/diabetes).
 #
 # Usage: CNR_API_KEY=cnr_... bash smoke-test.sh [base-url]
-# Default base URL: https://chakudya-api.edisontaimu9.workers.dev
+# Default base URL: https://api.chakudya.xyz
 #
 # Every route except GET /, GET /health and the FHIR conformance reads needs an
 # API key, so set CNR_API_KEY (a consumer key from the developer console, or an
@@ -17,7 +17,7 @@
 # key gets 3x (60/min), so run it with RATE_REQUESTS=70 for a consumer key.
 # ──────────────────────────────────────────────────────────────
 
-BASE="${1:-https://chakudya-api.edisontaimu9.workers.dev}"
+BASE="${1:-https://api.chakudya.xyz}"
 PASS=0
 FAIL=0
 RATE_REQUESTS="${RATE_REQUESTS:-25}"

@@ -10,7 +10,7 @@
 //   CHAKUDYA_ADMIN_KEY=chakudya_admin_xxx node scripts/reload_foods_from_mfct.js mfct.csv
 //
 // Optional:
-//   CHAKUDYA_API_URL=https://chakudya-api.edisontaimu9.workers.dev  (default)
+//   CHAKUDYA_API_URL=https://api.chakudya.xyz  (default)
 //   --yes     skip the interactive confirmation prompt
 //
 // Requires Node 18+ (built-in fetch). No npm install needed.
@@ -18,7 +18,7 @@
 const fs = require("fs");
 const readline = require("readline");
 
-const API_URL = (process.env.CHAKUDYA_API_URL || "https://chakudya-api.edisontaimu9.workers.dev").replace(/\/$/, "");
+const API_URL = (process.env.CHAKUDYA_API_URL || "https://api.chakudya.xyz").replace(/\/$/, "");
 const ADMIN_KEY = process.env.CHAKUDYA_ADMIN_KEY;
 const args = process.argv.slice(2);
 const csvPath = args.find((a) => !a.startsWith("--"));

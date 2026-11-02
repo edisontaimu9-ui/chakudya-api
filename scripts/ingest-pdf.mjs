@@ -30,7 +30,7 @@
  * Env
  *   ADMIN_KEY     admin key for the Worker (sent as "Authorization: Bearer <key>";
  *                 set AUTH_HEADER=x-admin-key (or similar) to send it raw in that header)
- *   API_URL       default https://chakudya-api.edisontaimu9.workers.dev
+ *   API_URL       default https://api.chakudya.xyz
  *
  * Ingest is resumable: progress is saved beside the PDF's slug in the current
  * folder, so if the connection drops, run the same command again.
@@ -56,7 +56,7 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const API_URL = (process.env.API_URL || "https://chakudya-api.edisontaimu9.workers.dev").replace(/\/$/, "");
+const API_URL = (process.env.API_URL || "https://api.chakudya.xyz").replace(/\/$/, "");
 const KEY = process.env.ADMIN_KEY || "";
 const source = typeof args.source === "string" ? args.source : "";
 const context = args.context || "both";

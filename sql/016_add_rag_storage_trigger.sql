@@ -23,7 +23,7 @@ as $$
 begin
   if new.bucket_id = 'rag-uploads' and new.name not like 'api/%' then
     perform net.http_post(
-      url     := 'https://chakudya-api.edisontaimu9.workers.dev/rag/webhook',
+      url     := 'https://api.chakudya.xyz/rag/webhook',
       headers := jsonb_build_object(
                    'Content-Type', 'application/json',
                    'x-webhook-secret', '<WEBHOOK_SECRET>'),
