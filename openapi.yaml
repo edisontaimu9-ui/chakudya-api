@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.79.0
+  version: 1.80.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -77,6 +77,7 @@ tags:
 - name: Recipes
 - name: Meals
 - name: Dietary assessment
+- name: Meal plan
 - name: Paediatric nutrition
 - name: Critical care nutrition
 - name: Burn nutrition
@@ -9286,6 +9287,59 @@ paths:
       tags:
       - Dietary assessment
       summary: Assessable nutrients, status definitions, accepted input and method notes (API key)
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+  /meal-plan/generate:
+    post:
+      tags:
+      - Meal plan
+      summary: Generate a Malawian meal plan sized to energy and macronutrient targets (API key)
+      description: Builds 1 to 7 days of meals (porridge or root for breakfast; nsima with vegetable and protein relishes for lunch and dinner;
+        snacks) from cooked and ready-to-eat rows of the foods table, then sizes the grams so protein, fat and energy (or carbohydrate) meet the
+        targets. Returns each day versus its targets, nutrients per day, a weekly shopping list and a payload for POST /dietary-assessment. Read only.
+        Ages 2 years and over. A planning aid, not a prescription.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                energy_kcal: {type: number, minimum: 800, maximum: 6000}
+                sex: {type: string, enum: [male, female]}
+                age_years: {type: number, minimum: 2}
+                weight_kg: {type: number}
+                height_cm: {type: number}
+                pal_category: {type: string, enum: [sedentary, low_active, active, very_active]}
+                energy_adjust_kcal: {type: number, minimum: -1500, maximum: 1500}
+                protein_g: {type: number}
+                protein_g_per_kg: {type: number}
+                protein_pct: {type: number}
+                fat_pct: {type: number}
+                carb_g_per_day: {type: number}
+                days: {type: integer, minimum: 1, maximum: 7, default: 7}
+                meals_per_day: {type: integer, enum: [3, 4, 5], default: 4}
+                diet: {type: string, enum: [omnivore, vegetarian, vegan], default: omnivore}
+                avoid: {type: array, items: {type: string}, maxItems: 20}
+                exclude_ids: {type: array, items: {type: integer}, maxItems: 100}
+                max_sodium_mg: {type: number}
+                max_potassium_mg: {type: number}
+                max_phosphorus_mg: {type: number}
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          description: Invalid input or not enough usable foods
+  /meal-plan/reference:
+    get:
+      tags:
+      - Meal plan
+      summary: Meal plan inputs, portion limits, meal patterns and food selection rules (API key)
+      security:
+      - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'

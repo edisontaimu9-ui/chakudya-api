@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.79.0
+ * Version: 1.80.0
+ * v1.80.0 changes: meal plan generator (src/mealPlan.js, no SQL). POST /meal-plan/generate builds a 1 to 7 day Malawian meal plan (nsima, porridge,
+ *   relishes, snacks) sized to energy, protein, fat and carbohydrate targets from the foods table, with a shopping list and a payload for
+ *   /dietary-assessment. GET /meal-plan/reference. Read only (one select of foods, cached 5 minutes per isolate). Any valid key.
  * v1.79.0 changes: daily and weekly system summary emails (src/summaryEmail.js, no SQL). 06:00 Malawi time every day (previous day) and Mondays (previous 7 days) to SUMMARY_EMAIL_TO (default edisontaimu3@gmail.com) through the existing Gmail sender, driven by the existing 5-minute cron. GET /admin/summary previews, POST /admin/summary?send=true sends now (root key).
  * v1.78.0 changes: dietary method and misreporting screen on POST /dietary-assessment (src/dietaryAssessment.js, no SQL, any API key; Dao et al. 2018 toolkits review, DanoneDAT / NCI Primer).
  *   New optional body field assessment_method (24h_recall, food_record_weighed, food_record_estimated, ffq, diet_history, other) echoed with what it represents and its limits. New "misreporting" block: Schofield (1985) BMR,
@@ -769,6 +772,7 @@ import { notifyKeyEvent } from "./keyNotify.js";
 import { handleSignupWebhook } from "./signupNotify.js";
 import { sendDeveloperEmail } from "./welcomeEmail.js";
 import { handleAdminSummary, runScheduledSummaries } from "./summaryEmail.js";
+import { generateMealPlan, mealPlanReference, FOOD_SELECT as MEAL_FOOD_SELECT } from "./mealPlan.js";
 import { notifyApiError } from "./errorNotify.js";
 import { notifyAuthFailure, notifyAdminDenied, notifyRateLimited } from "./securityNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
@@ -865,7 +869,8 @@ const BIOCHEMISTRY_POST = { interpret: biochemistryInterpret };
 const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAnalytes };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.79.0";
+let mealFoodsCache = { at: 0, rows: null };
+const CNR_VERSION = "1.80.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1221,7 +1226,7 @@ function cachePolicy(resource, param) {
   if (resource === "foods" && param === "search") {
     return { ttl: 3600 }; // 1 hour — same reference-data reasoning as autocomplete
   }
-  if (["foods", "exchange", "renal", "formulas", "glycaemic-index", "bmi-for-age", "hc-velocity", "length-velocity", "weight-velocity", "muac-for-age", "muac", "length-height-for-age", "weight-for-age", "weight-for-length-height", "bmi-for-age-under-5", "hc-for-age", "growth", "fenton-preterm", "energy", "activity-energy", "sports", "weight-management", "pregnancy", "renal-nutrition", "diabetes", "critical-care"].includes(resource) && param !== "lookup") {
+  if (["foods", "exchange", "renal", "formulas", "glycaemic-index", "bmi-for-age", "hc-velocity", "length-velocity", "weight-velocity", "muac-for-age", "muac", "length-height-for-age", "weight-for-age", "weight-for-length-height", "bmi-for-age-under-5", "hc-for-age", "growth", "fenton-preterm", "energy", "activity-energy", "sports", "weight-management", "pregnancy", "renal-nutrition", "diabetes", "critical-care", "meal-plan"].includes(resource) && param !== "lookup") {
     return { ttl: 3600 }; // 1 hour — static reference data (includes GET /foods/compare)
   }
   if (resource === "foods" && param === "lookup") {
@@ -1615,6 +1620,10 @@ function routePolicy(resource, method, param, action) {
   // so POST is a calculation. Any valid key. (The renal food list stays at /renal.) food-plan also reads exchange_lists and renal_foods (read only).
   if (resource === "renal-nutrition" && ((["stage", "requirements", "labs", "adequacy", "plan", "food-plan"].includes(param) && method === "POST") || ((param === "reference" || param === "emergency-diet") && method === "GET"))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Meal plan generator (src/mealPlan.js): arithmetic on the request body plus one read of the foods table. No writes. Any valid key.
+  if (resource === "meal-plan" && ((param === "generate" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 60, windowSeconds: 60, scope: "ip" } };
   }
   // /diabetes: POST calculators and GET reference. exchange-plan and glycemic-load also read exchange_lists and glycaemic_index_data (read only). Any valid key.
   if (resource === "diabetes" && ((["status", "glucose-targets", "carb-plan", "carb-count", "exchange-plan", "glycemic-load", "insulin", "hypoglycemia", "exercise", "plan"].includes(param) && method === "POST") || (param === "reference" && method === "GET"))) {
@@ -8596,6 +8605,10 @@ function handleRoot(env) {
         "POST /dietary-assessment   (API key, rate-limited) → body {age|life_stage, sex?, life_stage_type?, weight_kg?, height_cm?, pal_category?, trimester?, months_postpartum?, energy_target_kcal?, suggest_foods?, assessment_method?, days:[{date?, meals:[{meal_type?, ingredients}] | ingredients | intake:{totals}}]} (1-7 days, max 40 ingredients; one day may be sent at the top level) → average intake vs DRI (EAR/RDA/AI/UL, sodium CDRR) per nutrient incl. 11 extra nutrients, energy vs IOM EER, macro % vs AMDR, food-group coverage, ranked gaps (likely_inadequate / borderline / possibly_low) and excesses, confidence from data coverage, the foods richest in the top gaps, the assessment_method with its limits, and a misreporting screen (Schofield BMR, EI:BMR vs PAL); screening only, not a diagnosis",
         "GET  /dietary-assessment/reference   (API key) → assessable nutrients, status definitions, accepted input, method notes",
       ],
+      "meal-plan": [
+        "POST /meal-plan/generate   (API key) → body {energy_kcal | sex+age_years+weight_kg+height_cm+pal_category, days?: 1-7, meals_per_day?: 3|4|5, diet?: omnivore|vegetarian|vegan, avoid?: [words], protein_g|protein_g_per_kg|protein_pct?, fat_pct?, carb_g_per_day?, energy_adjust_kcal?, max_sodium_mg?} → Malawian meal plan in grams per meal, versus targets, nutrients per day, shopping list and a /dietary-assessment payload. Read only. Ages 2 and over.",
+        "GET  /meal-plan/reference   (API key) → inputs, portion limits, meal patterns and how foods are chosen",
+      ],
       meals: [
         "POST /meals/analyze   (API key, rate-limited) → body {meal_type?, ingredients:[{food_id?|food_name, quantity, unit?}], daily_targets?:{kcal,protein_g,carbs_g,fat_g}}; same ingredient resolution as /recipes/calculate, no servings — returns total_nutrients, macronutrient_breakdown (kcal + % from protein/carbs/fat, Atwater 4/4/9, compared against the standard adult AMDR range), food_groups_present/food_groups_missing (from the core Grains/Legumes/Protein/Vegetables/Fruits/Dairy set), and — only if daily_targets was supplied — daily_target_comparison; purely descriptive, never invents a personalized target itself",
       ],
@@ -10252,6 +10265,29 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         }
         if (!result.ok) return err(result.error);
         return success(result.data, { message: `Diabetes nutrition: ${param}` });
+      }
+      return notFound();
+    }
+
+    case "meal-plan": {
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        return success(mealPlanReference().data, { message: "Meal plan generator reference" });
+      }
+      if (param === "generate") {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        const body = await parseBody(request);
+        if (body === null) return err("Invalid JSON body");
+        // Read only: one select of the foods table (about 320 rows), kept for 5 minutes in this isolate.
+        const now = Date.now();
+        if (!mealFoodsCache.rows || now - mealFoodsCache.at > 300000) {
+          const fr = await db.select("foods", { select: MEAL_FOOD_SELECT, limit: 1000, offset: 0 });
+          if (!fr.ok || !Array.isArray(fr.body)) return err("The foods table could not be read", 502);
+          mealFoodsCache = { at: now, rows: fr.body };
+        }
+        const result = generateMealPlan(body, mealFoodsCache.rows);
+        if (!result.ok) return err(result.error);
+        return success(result.data, { message: "Meal plan generated" });
       }
       return notFound();
     }
