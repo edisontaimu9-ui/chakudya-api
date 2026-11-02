@@ -65,11 +65,12 @@ export function classifyFood(row) {
   const n = name.toLowerCase();
   const cat = String(row?.category ?? "").toLowerCase();
   if (!n || /baby|infant/.test(cat)) return null;
+  const base = n.replace(/\bwith\b.*$/, ""); // "with groundnut flour" is an ingredient, not a reason to call the dish raw
   if (/\b(thick porridge|nsima)\b/.test(n)) return "nsima";
   if (/\b(porridge|phala)\b/.test(n)) return /\b(raw|powder|dry)\b/.test(n) ? null : "porridge";
   if (/fats/.test(cat) || /\b(cooking oil|margarine)\b/.test(n)) return /\b(oil|margarine)\b/.test(n) && !/\b(fish|cod liver)\b/.test(n) ? "oil" : null;
   if (/^fruit/.test(cat)) return /\b(dried|juice|jam|syrup|canned|powder|flour|concentrate)\b/.test(n) ? null : "fruit";
-  if (/\b(groundnuts?|peanuts?|sesame|cashew|macadamia)\b/.test(n)) return /\b(roasted|boiled|cooked|paste|butter)\b/.test(n) ? "nut" : null;
+  if (/^\W*(groundnuts?|peanuts?|sesame|cashew|macadamia)\b/.test(n)) return /\b(roasted|boiled|cooked|paste|butter)\b/.test(n) ? "nut" : null;
   if (/\b(milk|yoghurt|yogurt|chambiko)\b/.test(n)) return /\b(powder|formula|breast|infant|condensed|evaporated|flour)\b/.test(n) ? null : "milk";
   if (/\begg\b/.test(n)) return /\b(boiled|fried|omelette|scrambled|cooked)\b/.test(n) ? "egg" : null;
   if (/^animal/.test(cat)) {
@@ -78,11 +79,11 @@ export function classifyFood(row) {
     return "meat";
   }
   if (/\b(leaves|leaf)\b/.test(n)) return READY.test(n) && !/\b(raw|uncooked)\b/.test(n) ? "veg" : null;
-  if (/^legume/.test(cat) || LEGUME.test(n)) return READY.test(n) && !NOT_READY.test(n) ? "legume" : null;
+  if (/^legume/.test(cat) || LEGUME.test(n)) return READY.test(n) && !NOT_READY.test(base) ? "legume" : null;
   if (BAKED.test(n)) return /\b(raw|uncooked|powder|mix)\b/.test(n) ? null : "baked";
-  if (ROOT.test(n)) return READY.test(n) && !NOT_READY.test(n) && /^(staples|vegetables)/.test(cat) ? "root" : null;
-  if (/^vegetables/.test(cat)) return READY.test(n) && !NOT_READY.test(n) ? "veg" : null;
-  if (GRAIN.test(n)) return READY.test(n) && !NOT_READY.test(n) ? "grain" : null;
+  if (ROOT.test(n)) return READY.test(n) && !NOT_READY.test(base) && /^(staples|vegetables)/.test(cat) ? "root" : null;
+  if (/^vegetables/.test(cat)) return READY.test(n) && !NOT_READY.test(base) ? "veg" : null;
+  if (GRAIN.test(n)) return READY.test(n) && !NOT_READY.test(base) ? "grain" : null;
   return null;
 }
 
@@ -123,7 +124,8 @@ export function buildPool(rows, opts = {}) {
       per100: Object.fromEntries(NUTRIENTS.map((k) => [k, rowValue(row, k)])),
     });
   }
-  for (const r of ROLES) pool[r].sort((a, b) => (r === "veg" ? Number(b.leafy) - Number(a.leafy) : 0) || (Number(a.id) - Number(b.id)) || String(a.id).localeCompare(String(b.id)));
+  pool.oil.sort((a, b) => Number(/\boil\b/i.test(b.name)) - Number(/\boil\b/i.test(a.name))); // cooking oil before margarine
+  for (const r of ROLES.filter((x) => x !== "oil")) pool[r].sort((a, b) => (r === "veg" ? Number(b.leafy) - Number(a.leafy) : 0) || (Number(a.id) - Number(b.id)) || String(a.id).localeCompare(String(b.id)));
   return { pool, excluded };
 }
 

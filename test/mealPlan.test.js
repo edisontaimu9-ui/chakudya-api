@@ -32,6 +32,9 @@ describe("classifyFood", () => {
     ["Cooking oil, vegetable, (Mafuta)", "Fats and Oils", "oil"],
     ["Rice, white, cooked, (Mpunga)", "Staples", "grain"],
     ["Banana fritters, (Zitumbuwa)", "Staples", "baked"],
+    ["Sweet potatoes, boiled, with groundnut flour, (Futali wa mbatata yakholowa)", "Staples", "root"],
+    ["Maize soft porridge, whole flour, with groundnut flour, (Phala la mgaiwa lothila nsinjilo)", "Staples", "porridge"],
+    ["Groundnut flour, raw", "Legume", null],
     ["Infant cereal, maize-soya, prepared", "Baby foods", null],
     ["Something unknown", "Miscellaneous", null],
   ];
@@ -56,6 +59,10 @@ describe("buildPool", () => {
     assert.equal(pool.nsima.some((f) => f.name.startsWith("{")), false);
     assert.equal(excluded.energy_mismatch, 1);
     assert.ok(excluded.not_ready_or_unknown >= 5);
+  });
+  test("cooking oil is chosen before margarine", () => {
+    const rows = [{ id: 1, food_name: "Margarine, brick", category: "Fats and Oils", kcal: 717, protein_g: 0.2, carbs_g: 0.7, fat_g: 81 }, { id: 2, food_name: "Cooking oil, vegetable", category: "Fats and Oils", kcal: 884, protein_g: 0, carbs_g: 0, fat_g: 100 }];
+    assert.equal(buildPool(rows).pool.oil[0].id, 2);
   });
   test("vegetarian, vegan, avoid and exclude_ids", () => {
     assert.equal(buildPool(MEAL_FOODS, { diet: "vegetarian" }).pool.fish.length, 0);
