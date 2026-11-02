@@ -2791,6 +2791,8 @@ Setup: run `sql/037_add_surveillance.sql` in Supabase and keep `SURVEILLANCE_STO
 | `GET /surveillance/trends` | admin key | Monthly series, trend test, change against the same month last year |
 | `GET /surveillance/alerts` | admin key | Early warning: recent months against the baseline, per district |
 | `GET /surveillance/insights` | admin key | All of the above as prioritised, actionable findings |
+| `GET /surveillance/report` | admin key | Preview the weekly surveillance report email (subject, text, data) |
+| `POST /surveillance/report?send=true` | admin key | Send the surveillance report email now. It also goes out automatically every Monday 07:00 Malawi time (needs `SURVEILLANCE_STORE=true` and the `GMAIL_*` secrets) |
 
 ### Sending records
 

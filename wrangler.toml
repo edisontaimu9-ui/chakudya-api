@@ -109,6 +109,9 @@ NCP_TERMINOLOGY_VERSION = "2006"
 # SURVEILLANCE_MIN_CELL hides any district or month with fewer records than this (default 10, lowest allowed 5).
 SURVEILLANCE_STORE = "true"
 SURVEILLANCE_MIN_CELL = "10"
+# Weekly surveillance report email (src/surveillanceEmail.js): Mondays 07:00 Malawi time, sent to SURVEILLANCE_REPORT_TO
+# (default: SUMMARY_EMAIL_TO). Optional: SURVEILLANCE_REPORT_HOUR_CAT (0-23), SURVEILLANCE_REPORT_MONTHS (1-36, default 12).
+# Off with SURVEILLANCE_REPORT_EMAIL = "false". Uses the existing */5 cron and the GMAIL_* secrets.
 
 # Telegram notifications (src/notify.js). TELEGRAM_MAX_PER_HOUR (optional [var], default 30) caps non-critical alerts per hour.
 # Health flips (healthy <-> degraded) go to Telegram as well as ALERT_WEBHOOK_URL, using the same ALERT_CONFIRM_CHECKS rule.
