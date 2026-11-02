@@ -445,12 +445,77 @@ function finaliseGrams(items) {
   return items.filter((it) => it.g >= (it.kind === "boost" ? 10 : 1));
 }
 
-const household = (it) => {
-  const h = HOUSEHOLD[it.role];
-  if (!h) return null;
-  const approx = Math.max(round((it.g / h.g) * 2) / 2, 0.5);
-  return `about ${approx} x ${h.unit} (${h.g} g)`;
+// A household amount is shown only as a rounded multiple of one measure, so it is checked against the grams it stands for.
+// Halves are tried first, then quarters, thirds and tenths, and a tablespoon of oil or groundnuts drops to teaspoons
+// (a third of a tablespoon, as in /measures) for small amounts. The first that lands within the tolerance is used.
+export const HOUSEHOLD_TOLERANCE_PERCENT = 10;
+const HOUSEHOLD_STEPS = [0.5, 0.25, 1 / 3, 0.1];
+export function householdMeasure(role, grams) {
+  const h = HOUSEHOLD[role];
+  if (!h || !(grams > 0)) return null;
+  const options = h.unit === "tablespoon"
+    ? [[h.unit, h.g, 0.5], [h.unit, h.g, 0.25], ["teaspoon", h.g / 3, 1], ["teaspoon", h.g / 3, 0.5], [h.unit, h.g, 1 / 3], ["teaspoon", h.g / 3, 0.25], ["teaspoon", h.g / 3, 0.1]]
+    : HOUSEHOLD_STEPS.map((step) => [h.unit, h.g, step]);
+  let best = null;
+  for (const [unit, unitG, step] of options) {
+    const quantity = Math.max(Math.round(grams / unitG / step) * step, step);
+    const error = ((quantity * unitG - grams) / grams) * 100;
+    const candidate = { quantity, unit, unit_g: unitG, approx_g: round(quantity * unitG, 1), error_percent: round(error, 1) };
+    if (Math.abs(error) <= HOUSEHOLD_TOLERANCE_PERCENT) return candidate;
+    if (!best || Math.abs(error) < Math.abs(best.error_percent)) best = candidate;
+  }
+  return best;
+}
+const quantityText = (q) => {
+  const whole = Math.floor(q + 1e-9), thirds = Math.round((q - whole) * 3);
+  if (Math.abs((q - whole) * 3 - thirds) < 1e-6 && (thirds === 1 || thirds === 2)) return `${whole ? `${whole} ` : ""}${thirds}/3`;
+  return String(round(q, 2));
 };
+const household = (it) => {
+  const m = householdMeasure(it.role, it.g);
+  return m ? `about ${quantityText(m.quantity)} x ${m.unit} (${round(m.unit_g, 1)} g)` : null;
+};
+
+// Tolerances (% of target) used for the day warnings and for target_check.
+const TARGET_TOLERANCE = { energy_kcal: 7, protein_g: 10, carbs_g: 10, fat_g: 20 };
+
+const PROTEIN_ROLES = ["legume", "fish", "meat", "egg", "milk", "nut"];
+// The most worth suggesting as an extra portion (grams): well under the day's own portion limit, so a suggestion stays practical.
+const EXTRA_PORTION_MAX = { nsima: 350, porridge: 300, root: 225, grain: 175, baked: 100, legume: 125, fish: 90, meat: 90, egg: 100, milk: 250, nut: 40, fruit: 150 };
+const CARB_ROLES = ["root", "fruit", "baked", "nsima", "grain", "porridge"];
+
+/**
+ * Practical additions that would close a protein or carbohydrate gap, from the foods already available to this day
+ * (diet, avoid list, season and meat-free days are respected because the pool is). One portion per role, sized to cover
+ * the gap within the role's normal portion limits, ranked by how much of the nutrient each kcal brings.
+ */
+function suggestAdditions(pool, items, key, shortfall, max = 3) {
+  const roles = key === "protein_g" ? PROTEIN_ROLES : CARB_ROLES;
+  const inDay = new Set(items.map((i) => i.food.id));
+  const picks = [];
+  for (const role of roles) {
+    const lo = LIMITS[role][0], hi = EXTRA_PORTION_MAX[role] ?? LIMITS[role][1];
+    const step = role === "egg" ? 50 : 5;
+    let best = null;
+    for (const f of pool[role] || []) {
+      const per = f.per100[key], kcal100 = f.per100.kcal;
+      if (!(per > 0) || !(kcal100 > 0)) continue;
+      const g = clamp(Math.round((shortfall / per) * 100 / step) * step, lo, hi);
+      const gain = (per * g) / 100;
+      if (gain < shortfall * 0.5) continue; // would not close at least half of the gap
+      const cand = { f, role, g, gain, kcal: (kcal100 * g) / 100, density: per / kcal100, fresh: !inDay.has(f.id) };
+      if (!best || (cand.fresh && !best.fresh) || (cand.fresh === best.fresh && cand.density > best.density)) best = cand;
+    }
+    if (best) picks.push(best);
+  }
+  picks.sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.density - a.density);
+  return picks.slice(0, max).map((c) => ({
+    food_id: c.f.id, food: c.f.name, role: c.role, grams: c.g,
+    ...(household({ role: c.role, g: c.g }) ? { household: household({ role: c.role, g: c.g }) } : {}),
+    adds: { [key]: round(c.gain, 1), kcal: round(c.kcal) },
+  }));
+}
+const suggestionText = (list, key) => list.map((o) => `about ${o.grams} g of ${o.food} (+${o.adds[key]} g ${key === "protein_g" ? "protein" : "carbohydrate"}, +${o.adds.kcal} kcal)`).join("; or ");
 
 const totals = (items) => {
   const out = {};
@@ -563,8 +628,25 @@ export function generateMealPlan(body, foodRows, opts = {}) {
     const dayWarn = [];
     const eDiff = pctOf(dayT.kcal, targets.energy_kcal), pDiff = pctOf(dayT.protein_g, targets.protein_g), cDiff = pctOf(dayT.carbs_g, targets.carbs_g);
     if (!carbMode && Math.abs(eDiff) > 7) dayWarn.push(`Energy is ${eDiff > 0 ? "above" : "below"} the target by ${Math.abs(eDiff)}%: ${eDiff < 0 ? "portions of these foods are at their limits. Add oil, groundnuts, bread or milk, or raise the number of meals." : "the smallest sensible portions already supply more than the target."}`);
-    if (carbMode && Math.abs(cDiff) > 10) dayWarn.push(`Carbohydrate is ${cDiff > 0 ? "above" : "below"} the target by ${Math.abs(cDiff)}%.`);
-    if (Math.abs(pDiff) > 10) dayWarn.push(`Protein is ${pDiff > 0 ? "above" : "below"} the target by ${Math.abs(pDiff)}%${pDiff < 0 ? ": the protein foods are at their portion limits. Add another protein dish." : "."}`);
+    const atEnergyTarget = !carbMode && eDiff !== null && eDiff >= -3;
+    const energyNote = atEnergyTarget ? " The day already meets its energy target, so these would take energy above it: swap one of the day's foods for one of these, or accept the shortfall." : "";
+    const suggested = [];
+    if (cDiff !== null && cDiff > TARGET_TOLERANCE.carbs_g && carbMode) dayWarn.push(`Carbohydrate is above the target by ${cDiff}%.`);
+    if (cDiff !== null && cDiff < -TARGET_TOLERANCE.carbs_g) {
+      const gap = round(targets.carbs_g - dayT.carbs_g, 1);
+      const opts = suggestAdditions(dayPool, items, "carbs_g", gap);
+      suggested.push(...opts.map((o) => ({ for: "carbs_g", ...o })));
+      dayWarn.push(`Carbohydrate is below the target by ${Math.abs(cDiff)}% (${dayT.carbs_g} g of ${targets.carbs_g} g).${opts.length ? ` Practical additions from the foods available for this plan (gap ${gap} g): ${suggestionText(opts, "carbs_g")}.${energyNote}` : " No single available food could cover at least half of this gap within normal portion sizes."}`);
+    }
+    if (pDiff !== null && pDiff > TARGET_TOLERANCE.protein_g) dayWarn.push(`Protein is above the target by ${pDiff}%.`);
+    if (pDiff !== null && pDiff < -TARGET_TOLERANCE.protein_g) {
+      const gap = round(targets.protein_g - dayT.protein_g, 1);
+      const proteinItems = items.filter((i) => i.kind === "protein");
+      const atLimits = proteinItems.length > 0 && proteinItems.every((i) => i.g >= i.max - 2.5);
+      const opts = suggestAdditions(dayPool, items, "protein_g", gap);
+      suggested.push(...opts.map((o) => ({ for: "protein_g", ...o })));
+      dayWarn.push(`Protein is below the target by ${Math.abs(pDiff)}% (${dayT.protein_g} g of ${targets.protein_g} g).${atLimits ? " The protein foods are already at their portion limits." : ""}${opts.length ? ` Practical additions from the foods available for this plan (gap ${gap} g): ${suggestionText(opts, "protein_g")}.${energyNote}` : " No single available food could cover at least half of this gap within normal portion sizes."}`);
+    }
     const fDiff = pctOf(dayT.fat_g, targets.fat_g);
     if (Math.abs(fDiff) > 20) dayWarn.push(`Fat is ${fDiff > 0 ? "above" : "below"} the target by ${Math.abs(fDiff)}%: the foods chosen carry ${fDiff > 0 ? "more" : "less"} fat than the oil portion can offset.`);
     const checks = {};
@@ -599,6 +681,8 @@ export function generateMealPlan(body, foodRows, opts = {}) {
       meals: mealOut,
       totals: dayT,
       macro_percent_of_energy: macroPercentOfEnergy(dayT),
+      macro_energy_kcal: round(dayT.protein_g * 4 + dayT.carbs_g * 4 + dayT.fat_g * 9),
+      ...(suggested.length ? { suggested_adjustments: suggested } : {}),
       versus_target: { energy_kcal: { target: targets.energy_kcal, day: dayT.kcal, difference_percent: eDiff }, protein_g: { target: targets.protein_g, day: dayT.protein_g, difference_percent: pDiff }, carbs_g: { target: targets.carbs_g, day: dayT.carbs_g, difference_percent: cDiff }, fat_g: { target: targets.fat_g, day: dayT.fat_g, difference_percent: fDiff } },
       food_groups: [...new Set(items.map((i) => GROUP_OF[i.role]))],
       ...(Object.keys(checks).length ? { limit_checks: checks } : {}),
@@ -609,27 +693,69 @@ export function generateMealPlan(body, foodRows, opts = {}) {
   const avg = (k) => round(dayTotals.reduce((a, t) => a + t[k], 0) / dayTotals.length, k === "kcal" ? 0 : 1);
   const distinct = new Set([...grocery.keys()]).size;
   const allWarnings = [...warnings, ...new Set(planDays.flatMap((d) => d.warnings.map((w) => `Day ${d.day}: ${w}`)))];
-  if (distinct < 12) allWarnings.push(`Only ${distinct} different foods were available for the week, so variety is limited.`);
+  if (distinct < 12) allWarnings.push(`Only ${distinct} different foods were available for the ${planDays.length}-day plan, so variety is limited.`);
+
+  // How each target fared across the days, using the same tolerances as the day warnings.
+  const NAMES = { energy_kcal: "energy", protein_g: "protein", carbs_g: "carbohydrate", fat_g: "fat" };
+  const checked = Object.keys(TARGET_TOLERANCE).filter((k) => !(carbMode && k === "energy_kcal")); // with a carbohydrate target, energy is a result
+  const mean = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null);
+  const byNutrient = Object.fromEntries(checked.map((k) => {
+    const diffs = planDays.map((d) => d.versus_target[k].difference_percent).filter((x) => x !== null);
+    const avgDiff = mean(diffs);
+    return [k, { tolerance_percent: TARGET_TOLERANCE[k], average_difference_percent: avgDiff === null ? null : round(avgDiff, 1), days_outside_tolerance: diffs.filter((x) => Math.abs(x) > TARGET_TOLERANCE[k]).length }];
+  }));
+  const allWithin = checked.every((k) => byNutrient[k].days_outside_tolerance === 0);
+  const misses = checked.filter((k) => byNutrient[k].days_outside_tolerance > 0).map((k) => `${NAMES[k]} was more than ${TARGET_TOLERANCE[k]}% from its target on ${byNutrient[k].days_outside_tolerance} of ${planDays.length} days (average ${byNutrient[k].average_difference_percent > 0 ? "+" : ""}${byNutrient[k].average_difference_percent}%)`);
+  const outcome = misses.length ? `In this plan, ${misses.join("; ")}.` : `In this plan, every target was within its tolerance on every day.`;
+
+  // Carbohydrate: was it a target the plan was built to, and did the days reach it?
+  const carbDays = planDays.map((d) => d.versus_target.carbs_g.difference_percent);
+  const carbOff = planDays.filter((d) => d.versus_target.carbs_g.difference_percent !== null && Math.abs(d.versus_target.carbs_g.difference_percent) > TARGET_TOLERANCE.carbs_g).map((d) => d.day);
+  const carbFollowed = carbMode && carbOff.length === 0;
+  const avgCarbs = round(mean(dayTotals.map((t) => t.carbs_g)), 1);
+  const carbAvgDiff = targets.carbs_g ? round(((avgCarbs - targets.carbs_g) / targets.carbs_g) * 100, 1) : null;
+  const carbohydrateTarget = {
+    mode: carbMode ? "supplied_g_per_day" : "remainder_of_energy",
+    target_g: targets.carbs_g,
+    followed: carbFollowed,
+    tolerance_percent: TARGET_TOLERANCE.carbs_g,
+    average_g: avgCarbs,
+    reason: carbMode
+      ? (carbFollowed ? `carb_g_per_day was sent and every day is within ${TARGET_TOLERANCE.carbs_g}% of ${targets.carbs_g} g.` : `carb_g_per_day was sent, but day${carbOff.length > 1 ? "s" : ""} ${carbOff.join(", ")} ${carbOff.length > 1 ? "are" : "is"} more than ${TARGET_TOLERANCE.carbs_g}% from ${targets.carbs_g} g, because portion limits stopped the foods reaching it. See the day warnings.`)
+      : `false because no carb_g_per_day was sent: portions are sized to the ${targets.energy_kcal} kcal energy target and carbohydrate (${targets.carbs_g} g) is what is left after protein and fat. This is true only when carb_g_per_day is sent and every day lands within ${TARGET_TOLERANCE.carbs_g}% of it. Carbohydrate averaged ${avgCarbs} g a day${carbAvgDiff === null ? "" : `, ${Math.abs(carbAvgDiff)}% ${carbAvgDiff < 0 ? "below" : "above"} that`}; versus_target shows each day.`,
+  };
+
+  // Energy is the food table's kcal; the grams of macronutrient supply a little less at 4/4/9.
+  const avgKcal = mean(dayTotals.map((t) => t.kcal));
+  const avgMacroKcal = mean(dayTotals.map((t) => t.protein_g * 4 + t.carbs_g * 4 + t.fat_g * 9));
+  const energyGap = avgKcal ? ((avgKcal - avgMacroKcal) / avgKcal) * 100 : 0;
+  const energyBasisNote = energyGap >= 3 ? `Energy is the food table's kcal, which averaged ${round(avgKcal)} kcal a day here. Protein, carbohydrate and fat at 4, 4 and 9 kcal per gram supply about ${round(avgMacroKcal)} kcal (${round(energyGap, 1)}% less), because the table's energy values can include components that 4/4/9 does not, such as fibre. So a day can meet its energy target while its protein, carbohydrate or fat grams, which are built from 4/4/9, fall a little short.` : null;
+
+  const summary = {
+    days: planDays.length,
+    label: `${planDays.length}-day plan: average per day`,
+    average_per_day: Object.fromEntries(NUTRIENTS.map((k) => [k, avg(k)])),
+    different_foods: distinct,
+    shopping_list: [...grocery.values()].sort((a, b) => b.grams - a.grams).map((g) => ({ ...g, grams: round(g.grams) })),
+  };
 
   return {
     ok: true,
     data: {
       targets,
-      options: { days, meals_per_day: ctx.ramadan ? slots.length : meals, diet, avoid, carbohydrate_target_followed: carbMode, start_date: ctx.startDate, language: ctx.language, budget: ctx.budget, staple_pattern: ctx.staplePattern },
+      options: { days, meals_per_day: ctx.ramadan ? slots.length : meals, diet, avoid, carbohydrate_target_followed: carbFollowed, carbohydrate_target: carbohydrateTarget, start_date: ctx.startDate, language: ctx.language, budget: ctx.budget, staple_pattern: ctx.staplePattern },
       plan: planDays,
-      week: {
-        average_per_day: Object.fromEntries(NUTRIENTS.map((k) => [k, avg(k)])),
-        different_foods: distinct,
-        shopping_list: [...grocery.values()].sort((a, b) => b.grams - a.grams).map((g) => ({ ...g, grams: round(g.grams) })),
-      },
+      summary,
+      week: { note: `Kept for older clients and now identical to summary: it covers the ${planDays.length} days requested, not necessarily a week. Use summary.`, average_per_day: summary.average_per_day, different_foods: summary.different_foods, shopping_list: summary.shopping_list },
+      target_check: { all_days_within_tolerance: allWithin, by_nutrient: byNutrient },
       data_gaps: Object.fromEntries(Object.entries(dataGaps).map(([k, set]) => [k, { foods_without_value: [...set].slice(0, 8), note: "The food table has no value for these foods, so the day's total for this nutrient is a minimum." }])),
       dietary_assessment_payload: { days: dayTotals.map((t, i) => ({ date: dateOfDay(i), label: `Day ${i + 1}`, intake: Object.fromEntries(Object.entries(t)) })), note: "POST this to /dietary-assessment with the person's age, sex and life stage for a DRI check (remove 'date' and 'label' if your client is strict)." },
       season: seasonBlock(ctx, pools, poolFor, monthOfDay, days),
       culture: cultureBlock(ctx, stapleFound),
       foods_used: { pool_size: Object.fromEntries(ROLES.map((r) => [r, pool[r].length])), rows_left_out: excluded },
       warnings: allWarnings,
-      notes: [...notes, "Foods are used as the Malawi Food Composition Table lists them (cooked or ready to eat). Nsima, porridge and relishes are sized by weight, so the gram amounts matter more than the household measures, which are approximate.", "Limits for sodium, potassium and phosphorus are checked, not enforced. For kidney disease use /renal-nutrition/food-plan; for diabetes use /diabetes/exchange-plan with a dietitian."],
-      method: "Foods are chosen by role from Malawian meal patterns and rotated across the days; grams are then adjusted so protein foods meet the protein target, oil the fat target, and staples the energy (or carbohydrate) target, within normal portion limits.",
+      notes: [...notes, ...(energyBasisNote ? [energyBasisNote] : []), "Foods are used as the Malawi Food Composition Table lists them (cooked or ready to eat). Nsima, porridge and relishes are sized by weight, so the gram amounts matter more than the household measures, which are approximate.", "Limits for sodium, potassium and phosphorus are checked, not enforced. For kidney disease use /renal-nutrition/food-plan; for diabetes use /diabetes/exchange-plan with a dietitian."],
+      method: `Foods are chosen by role from Malawian meal patterns and rotated across the days. Grams are then adjusted, within normal portion limits, toward the targets: protein foods toward the protein target, oil toward the fat target, and staples toward the energy (or carbohydrate) target. These are aims, not guarantees: where portion limits stop a target being reached, the gap is shown in versus_target and the warnings, with foods that could help close it. ${outcome}`,
       sources: ["Malawi Food Composition Table (foods table)", "Energy targets: Krause 16th ed. ch. 2 via the energy engine (when computed)", "Household measures: Malawian measures already used by /foods/{id}/serving-sizes"],
       disclaimer: DISCLAIMER,
     },

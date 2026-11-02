@@ -9296,8 +9296,11 @@ paths:
       - Meal plan
       summary: Generate a Malawian meal plan sized to energy and macronutrient targets (API key)
       description: Builds 1 to 7 days of meals (porridge or root for breakfast; nsima with vegetable and protein relishes for lunch and dinner;
-        snacks) from cooked and ready-to-eat rows of the foods table, then sizes the grams so protein, fat and energy (or carbohydrate) meet the
-        targets. Returns each day versus its targets, nutrients per day, a weekly shopping list and a payload for POST /dietary-assessment. Read only.
+        snacks) from cooked and ready-to-eat rows of the foods table, then sizes the grams toward the protein, fat and energy (or carbohydrate)
+        targets within normal portion limits. Targets are aims, not guarantees. Each day shows its difference from target, target_check and the method text
+        say whether they were reached, and below-target protein or carbohydrate warnings name foods from the available pool that could help close the gap.
+        Returns each day versus its targets, nutrients per day, a summary (average per day and a shopping list for the days requested; the older week block is
+        kept for existing clients) and a payload for POST /dietary-assessment. options.carbohydrate_target explains carbohydrate_target_followed. Read only.
         Ages 2 years and over. A planning aid, not a prescription.
       security:
       - bearerAuth: []
