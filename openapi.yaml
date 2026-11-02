@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.78.0
+  version: 1.79.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -224,6 +224,56 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /admin/summary:
+    get:
+      tags:
+      - API Keys
+      summary: Preview the daily or weekly summary email (root key only)
+      description: Builds the same summary the Worker emails every day at 06:00 Malawi time (previous day) and every Monday
+        (previous 7 days) - usage, uptime, failed requests, upstream failures, keys and pipelines. A section whose table is off
+        shows as not available. Needs the root key.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: period
+        in: query
+        schema:
+          type: string
+          enum: [daily, weekly]
+          default: daily
+      - name: day
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Last Malawi day to include (default yesterday).
+      responses:
+        '200':
+          description: Subject, email text and the underlying figures
+    post:
+      tags:
+      - API Keys
+      summary: Send the summary email now (root key only)
+      description: Emails the summary to SUMMARY_EMAIL_TO. Requires `send=true`. Needs the GMAIL_* secrets.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: period
+        in: query
+        schema:
+          type: string
+          enum: [daily, weekly]
+      - name: send
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: ['true']
+      responses:
+        '200':
+          description: Sent
+        '502':
+          description: Gmail refused or was unreachable
   /admin/usage:
     get:
       tags:

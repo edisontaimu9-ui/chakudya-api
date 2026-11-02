@@ -3,7 +3,8 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.78.0
+ * Version: 1.79.0
+ * v1.79.0 changes: daily and weekly system summary emails (src/summaryEmail.js, no SQL). 06:00 Malawi time every day (previous day) and Mondays (previous 7 days) to SUMMARY_EMAIL_TO (default edisontaimu3@gmail.com) through the existing Gmail sender, driven by the existing 5-minute cron. GET /admin/summary previews, POST /admin/summary?send=true sends now (root key).
  * v1.78.0 changes: dietary method and misreporting screen on POST /dietary-assessment (src/dietaryAssessment.js, no SQL, any API key; Dao et al. 2018 toolkits review, DanoneDAT / NCI Primer).
  *   New optional body field assessment_method (24h_recall, food_record_weighed, food_record_estimated, ffq, diet_history, other) echoed with what it represents and its limits. New "misreporting" block: Schofield (1985) BMR,
  *   EI:BMR against the PAL (pal, pal_category, or 1.55) with Goldberg/Black 95% limits that widen with fewer days. It flags possible under- or over-reporting and never excludes anyone. Not applied in pregnancy or lactation.
@@ -767,6 +768,7 @@ import { notifyFoodEvent } from "./foodNotify.js";
 import { notifyKeyEvent } from "./keyNotify.js";
 import { handleSignupWebhook } from "./signupNotify.js";
 import { sendDeveloperEmail } from "./welcomeEmail.js";
+import { handleAdminSummary, runScheduledSummaries } from "./summaryEmail.js";
 import { notifyApiError } from "./errorNotify.js";
 import { notifyAuthFailure, notifyAdminDenied, notifyRateLimited } from "./securityNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
@@ -863,7 +865,7 @@ const BIOCHEMISTRY_POST = { interpret: biochemistryInterpret };
 const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAnalytes };
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
-const CNR_VERSION = "1.78.0";
+const CNR_VERSION = "1.79.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -8292,6 +8294,7 @@ function handleRoot(env) {
         "GET    /energy/factors         (API key) → activity and stress factors, PAL categories, activity table, IOM equations, reference tables",
         "GET    /admin/usage      (root key only) → calls per endpoint, daily totals, top routes and estimated p95 latency from route_usage (?days=, max 30); needs ROUTE_USAGE_STORE=true and sql/032 (sql/036 for p95)",
         "GET    /admin/health-history (root key only) → uptime %, per-upstream uptime and latency, outage timeline from the 5-minute health probe (?hours=, max 720); needs HEALTH_CHECK_STORE=true and sql/034",
+        "GET    /admin/summary    (root key only) → preview of the daily or weekly summary email (?period=daily|weekly, ?day=YYYY-MM-DD); POST with ?send=true emails it now; sent automatically 06:00 CAT daily and Mondays weekly",
         "GET    /admin/monitoring (root key only) → failed calls and slow endpoints from request_log (?hours=, max 168); needs REQUEST_LOG_STORE=true and sql/031",
         "GET    /admin/activity   (root key only) → recent admin actions: keys created/revoked, packaged foods approved/rejected (?limit=, max 100)",
         "GET    /admin/overview   (root key only) → read-only snapshot for the admin monitor: registry record counts, packaged review queue, RAG ingest jobs, API key and usage totals",
@@ -9939,6 +9942,9 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       if (param === "health-history") {
         return await handleAdminHealthHistory(request, db, env, { success, err });
       }
+      if (param === "summary") {
+        return await handleAdminSummary(request, db, env, { success, err });
+      }
       return notFound();
     }
 
@@ -11371,6 +11377,8 @@ export default {
     if (isProbeCron) {
       const db = env.SUPABASE_URL && env.SUPABASE_KEY ? supabase(env) : null;
       ctx.waitUntil(runHealthProbe(env, db, collectHealth).catch((e) => console.error("[health-probe] failed:", e?.message || e)));
+      // Daily (06:00 CAT) and weekly (Monday 06:00 CAT) summary emails; does nothing outside the send hour.
+      ctx.waitUntil(runScheduledSummaries(env, db, new Date(event.scheduledTime ?? Date.now())).catch((e) => console.error("[summary-email] failed:", e?.message || e)));
     }
     if (!isProbeCron || new Date(event.scheduledTime ?? Date.now()).getUTCMinutes() === 0) {
       ctx.waitUntil(runScheduledConsolidation(env));

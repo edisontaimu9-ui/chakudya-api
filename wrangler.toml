@@ -76,6 +76,10 @@ KV_SAVER = "true"
 # Developer emails (src/welcomeEmail.js) are sent as this address. It must be verified under
 # Gmail -> Settings -> Accounts and Import -> Send mail as for the account that owns GMAIL_REFRESH_TOKEN.
 GMAIL_SENDER = "contact@edisontaimu.online"
+# Daily and weekly summary emails (src/summaryEmail.js), sent with the same Gmail secrets as the developer emails.
+# 06:00 Malawi time every day (previous day) and on Mondays (previous 7 days). Off with SUMMARY_EMAIL = "false".
+SUMMARY_EMAIL_TO = "edisontaimu3@gmail.com"
+SUMMARY_HOUR_CAT = "6"
 # Admin monitor "Errors and latency": store failed and slow requests in request_log (run sql/031 first).
 # Writes are fire-and-forget and fail silently, so this is safe to leave on before the table exists.
 # REQUEST_LOG_SLOW_MS sets what counts as slow (default 1500).
