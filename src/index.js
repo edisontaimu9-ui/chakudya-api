@@ -3,7 +3,10 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.81.0
+ * Version: 1.82.0
+ * v1.82.0 changes: one-call care plan (src/carePlan.js, no SQL). POST /care-plan/adime takes the patient's data (anthropometry, optional labs, NFPE, diet, conditions) and returns a finished ADIME note:
+ *   assessment from the existing engines (WHO growth, energy, biochemistry, NFPE, dietary assessment), provisional PES nutrition diagnoses, energy and protein prescription, goals and strategies,
+ *   optional Malawian meal plan, monitoring and evaluation, and a Markdown note. Engines that fail are listed under sections_unavailable. GET /care-plan/reference. Any valid key, reads only.
  * v1.81.0 changes: meal plan generator is now seasonal and culturally aware (src/mealPlanContext.js, no SQL). Month or start_date picks the seasonal
  *   calendar (a few short-season foods left out, peak foods first, lean-season advice); region/staple_preference/staple_pattern, dietary_rules (halal, no_pork,
  *   no_beef), meatless_days, ramadan, budget and language (Chichewa meal names, local food names) shape the plan. The calendar is compiled from published sources.
@@ -776,6 +779,7 @@ import { handleSignupWebhook } from "./signupNotify.js";
 import { sendDeveloperEmail } from "./welcomeEmail.js";
 import { handleAdminSummary, runScheduledSummaries } from "./summaryEmail.js";
 import { generateMealPlan, mealPlanReference, FOOD_SELECT as MEAL_FOOD_SELECT } from "./mealPlan.js";
+import { parseCarePlanRequest, buildCarePlan, carePlanReference } from "./carePlan.js";
 import { notifyApiError } from "./errorNotify.js";
 import { notifyAuthFailure, notifyAdminDenied, notifyRateLimited } from "./securityNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
@@ -873,7 +877,16 @@ const BIOCHEMISTRY_GET = { lookup: biochemistryLookup, analytes: biochemistryAna
 const CARB_POST = { "carbohydrate-content": computeCarbContent, "insulin-dose": computeMealtimeInsulinDose };
 const CARB_GET = { foods: carbFoodsReference, "handy-measures": handyCarbMeasuresReference, "insulin-types": insulinTypesReference, "dose-adjustment": doseAdjustmentReference };
 let mealFoodsCache = { at: 0, rows: null };
-const CNR_VERSION = "1.81.0";
+async function loadMealFoods(db) {
+  const now = Date.now();
+  if (!mealFoodsCache.rows || now - mealFoodsCache.at > 300000) {
+    const fr = await db.select("foods", { select: MEAL_FOOD_SELECT, limit: 1000, offset: 0 });
+    if (!fr.ok || !Array.isArray(fr.body)) return null;
+    mealFoodsCache = { at: now, rows: fr.body };
+  }
+  return mealFoodsCache.rows;
+}
+const CNR_VERSION = "1.82.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1623,6 +1636,10 @@ function routePolicy(resource, method, param, action) {
   // so POST is a calculation. Any valid key. (The renal food list stays at /renal.) food-plan also reads exchange_lists and renal_foods (read only).
   if (resource === "renal-nutrition" && ((["stage", "requirements", "labs", "adequacy", "plan", "food-plan"].includes(param) && method === "POST") || ((param === "reference" || param === "emergency-diet") && method === "GET"))) {
     return { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
+  }
+  // Care plan (src/carePlan.js): runs the existing read-only engines on the request body and assembles an ADIME note. No writes. Any valid key.
+  if (resource === "care-plan" && ((param === "adime" && method === "POST") || (param === "reference" && method === "GET"))) {
+    return { auth: "key", rate: { limit: 30, windowSeconds: 60, scope: "ip" } };
   }
   // Meal plan generator (src/mealPlan.js): arithmetic on the request body plus one read of the foods table. No writes. Any valid key.
   if (resource === "meal-plan" && ((param === "generate" && method === "POST") || (param === "reference" && method === "GET"))) {
@@ -5558,6 +5575,110 @@ async function handleEnteralCalculate(body, db) {
 }
 
 /**
+ * POST /care-plan/adime
+ * Runs the existing read-only engines on one patient record (energy, WHO growth for under-19s, biochemistry, NFPE, dietary assessment, meal plan)
+ * and hands their results to buildCarePlan() (src/carePlan.js), which assembles the ADIME note. An engine that fails is reported under
+ * sections_unavailable and the rest of the note is still returned. Writes nothing.
+ */
+async function handleCarePlan(request, db, env) {
+  const body = await parseBody(request);
+  if (body === null) return err("Invalid JSON body");
+  const parsed = parseCarePlanRequest(body);
+  if (!parsed.ok) return err(parsed.error);
+  const req = parsed.data;
+  const { patient, anthro, clinical } = req;
+  const errors = {};
+  const parts = { errors };
+  const attempt = async (name, fn) => { try { parts[name] = await fn(); } catch (e) { errors[name] = e?.message || "failed"; } };
+  const fetchRows = async (table, filters, limit) => {
+    const { ok, status, body: rows } = await db.select(table, { filters, limit });
+    if (!ok) throw new Error(rows?.message || `Query failed (${status})`);
+    return Array.isArray(rows) ? rows : [];
+  };
+
+  // 1. Energy (children 3-18 get a BMI-for-age percentile from the WHO tables, as in /energy/requirements).
+  await attempt("energy", async () => {
+    const eb = { sex: patient.sex, age_months: patient.ageMonths, weight_kg: anthro.weightKg, stress: clinical.stress };
+    if (anthro.heightCm) eb.height_cm = anthro.heightCm;
+    for (const k of ["pal_category", "pal", "activity_factor", "activity_position", "activities"]) if (req.activity[k] !== undefined && req.activity[k] !== null) eb[k] = req.activity[k];
+    if (eb.pal_category === undefined && eb.pal === undefined && eb.activities === undefined && eb.activity_factor === undefined && patient.ageMonths >= 36) eb.pal_category = "sedentary";
+    if (patient.pregnancy) eb.pregnancy = patient.pregnancy;
+    if (patient.lactation) eb.lactation = patient.lactation;
+    const r = computeEnergyRequirements(await enrichBmiPercentile(eb, db));
+    if (!r.ok) throw new Error(r.error);
+    return r.data;
+  });
+
+  // 2. Everything else is independent of the energy result except the diet (which compares against it).
+  const jobs = [];
+  if (patient.child) {
+    jobs.push(attempt("growth", async () => {
+      const sp = new URLSearchParams({ sex: patient.sex === "male" ? "boys" : "girls", age_months: String(patient.ageMonths), weight_kg: String(anthro.weightKg) });
+      if (anthro.heightCm) sp.set("height_cm", String(anthro.heightCm));
+      if (anthro.muacMm) sp.set("muac_mm", String(anthro.muacMm));
+      const q = parseAssessQuery(sp);
+      if (q.error) throw new Error(q.error);
+      return await assessGrowth(q, fetchRows);
+    }));
+  }
+  if (req.biochem) {
+    jobs.push(attempt("biochem", async () => {
+      const loaded = await loadBiochemistryReference(db);
+      if (!loaded.ok) throw new Error(loaded.error);
+      const r = biochemistryInterpret({ age_months: patient.ageMonths, sex: patient.sex, results: req.biochem }, loaded.ref);
+      if (!r.ok) throw new Error(r.error);
+      return r.data;
+    }));
+  }
+  if (req.nfpe) {
+    jobs.push(attempt("nfpe", async () => {
+      const loaded = await loadNfpeReference(db);
+      if (!loaded.ok) throw new Error(loaded.error);
+      const nb = { ...req.nfpe };
+      if (!nb.context && clinical.context) nb.context = clinical.context;
+      const r = NFPE_POST.interpret(nb, loaded.ref);
+      if (!r.ok) throw new Error(r.error);
+      return r.data;
+    }));
+  }
+  if (req.diet && Array.isArray(req.diet.days)) {
+    jobs.push(attempt("diet", async () => {
+      const db2 = { ...req.diet, age: Math.round(patient.ageYears * 10) / 10, sex: patient.sex, weight_kg: anthro.weightKg };
+      if (anthro.heightCm) db2.height_cm = anthro.heightCm;
+      if (parts.energy?.recommended?.kcal && db2.energy_target_kcal === undefined) db2.energy_target_kcal = parts.energy.recommended.kcal;
+      if (parts.energy?.activity?.pal_category) db2.pal_category = parts.energy.activity.pal_category;
+      if (patient.pregnancy?.trimester) db2.trimester = patient.pregnancy.trimester;
+      if (patient.lactation?.months_postpartum !== undefined) db2.months_postpartum = patient.lactation.months_postpartum;
+      const res = await handleDietaryAssessment(new Request("https://internal.invalid/dietary-assessment", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(db2) }), db, env);
+      const j = await res.json();
+      if (res.status !== 200 || !j.data) throw new Error(j.message || "dietary assessment failed");
+      return j.data;
+    }));
+  }
+  await Promise.all(jobs);
+
+  // 3. Assemble. A meal plan needs the prescription, so build once, plan, then build again with the plan attached.
+  let plan = buildCarePlan(req, parts);
+  if (req.mealPlan) {
+    const rx = plan.adime.intervention.prescription;
+    if (patient.ageMonths < 24) errors.meal_plan = "the meal plan generator is for ages 2 and over";
+    else if (!rx.energy_kcal) errors.meal_plan = "no energy target to build a plan on (acute malnutrition in children is managed by protocol)";
+    else if (plan.adime.assessment.refeeding_risk) errors.meal_plan = "refeeding risk: plan meals after the starting phase, advancing stepwise";
+    else {
+      await attempt("mealPlan", async () => {
+        const rows = await loadMealFoods(db);
+        if (!rows) throw new Error("the foods table could not be read");
+        const mp = generateMealPlan({ days: 3, ...req.mealPlan, energy_kcal: rx.energy_kcal, ...(rx.protein_g ? { protein_g: rx.protein_g } : {}), age_years: patient.ageYears, sex: patient.sex }, rows, { now: new Date() });
+        if (!mp.ok) throw new Error(mp.error);
+        return mp.data;
+      });
+    }
+    plan = buildCarePlan(req, parts);
+  }
+  return success(plan, { message: "Care plan (ADIME)" });
+}
+
+/**
  * POST /dietary-assessment
  * Body: { age | life_stage, sex?, life_stage_type?, weight_kg?, height_cm?, pal_category?, trimester?, months_postpartum?, energy_target_kcal?,
  *         suggest_foods?: boolean (default true), assessment_method?, pal?,
@@ -8608,6 +8729,10 @@ function handleRoot(env) {
         "POST /dietary-assessment   (API key, rate-limited) → body {age|life_stage, sex?, life_stage_type?, weight_kg?, height_cm?, pal_category?, trimester?, months_postpartum?, energy_target_kcal?, suggest_foods?, assessment_method?, days:[{date?, meals:[{meal_type?, ingredients}] | ingredients | intake:{totals}}]} (1-7 days, max 40 ingredients; one day may be sent at the top level) → average intake vs DRI (EAR/RDA/AI/UL, sodium CDRR) per nutrient incl. 11 extra nutrients, energy vs IOM EER, macro % vs AMDR, food-group coverage, ranked gaps (likely_inadequate / borderline / possibly_low) and excesses, confidence from data coverage, the foods richest in the top gaps, the assessment_method with its limits, and a misreporting screen (Schofield BMR, EI:BMR vs PAL); screening only, not a diagnosis",
         "GET  /dietary-assessment/reference   (API key) → assessable nutrients, status definitions, accepted input, method notes",
       ],
+      "care-plan": [
+        "POST /care-plan/adime   (API key) → body {patient:{sex, age_years|age_months, setting?, name?, id?, pregnancy?, lactation?}, anthropometry:{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, muac_mm?, oedema?}, clinical?:{conditions?, symptoms?, appetite?, context?, goal?, stress?}, activity?, biochemistry?:[{analyte,value,unit}], nfpe?, diet?:{days}|{energy_kcal,protein_g}, meal_plan?: true|{...}} → a finished ADIME note: assessment, provisional PES diagnoses, energy and protein prescription, goals and strategies, optional meal plan, monitoring and evaluation, plus the note as Markdown. Draft for clinician review.",
+        "GET  /care-plan/reference   (API key) → inputs, outputs and limits",
+      ],
       "meal-plan": [
         "POST /meal-plan/generate   (API key) → body {energy_kcal | sex+age_years+weight_kg+height_cm+pal_category, days?: 1-7, meals_per_day?: 3|4|5, diet?: omnivore|vegetarian|vegan, avoid?: [words], protein_g|protein_g_per_kg|protein_pct?, fat_pct?, carb_g_per_day?, energy_adjust_kcal?, max_sodium_mg?, month|start_date?, seasonal?, region?: north|central|south|lakeshore, staple_preference?, staple_pattern?, dietary_rules?: [halal|no_pork|no_beef], meatless_days?, ramadan?, budget?: low, language?: en|ny} → Malawian meal plan in grams per meal, versus targets, nutrients per day, shopping list and a /dietary-assessment payload. Read only. Ages 2 and over.",
         "GET  /meal-plan/reference   (API key) → inputs, portion limits, meal patterns and how foods are chosen",
@@ -10272,6 +10397,18 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       return notFound();
     }
 
+    case "care-plan": {
+      if (param === "reference") {
+        if (request.method !== "GET") return err("Method not allowed", 405);
+        return success(carePlanReference().data, { message: "Care plan reference" });
+      }
+      if (param === "adime") {
+        if (request.method !== "POST") return err("Method not allowed", 405);
+        return await handleCarePlan(request, db, env);
+      }
+      return notFound();
+    }
+
     case "meal-plan": {
       if (param === "reference") {
         if (request.method !== "GET") return err("Method not allowed", 405);
@@ -10282,13 +10419,9 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         const body = await parseBody(request);
         if (body === null) return err("Invalid JSON body");
         // Read only: one select of the foods table (about 320 rows), kept for 5 minutes in this isolate.
-        const now = Date.now();
-        if (!mealFoodsCache.rows || now - mealFoodsCache.at > 300000) {
-          const fr = await db.select("foods", { select: MEAL_FOOD_SELECT, limit: 1000, offset: 0 });
-          if (!fr.ok || !Array.isArray(fr.body)) return err("The foods table could not be read", 502);
-          mealFoodsCache = { at: now, rows: fr.body };
-        }
-        const result = generateMealPlan(body, mealFoodsCache.rows, { now: new Date() });
+        const mealRows = await loadMealFoods(db);
+        if (!mealRows) return err("The foods table could not be read", 502);
+        const result = generateMealPlan(body, mealRows, { now: new Date() });
         if (!result.ok) return err(result.error);
         return success(result.data, { message: "Meal plan generated" });
       }

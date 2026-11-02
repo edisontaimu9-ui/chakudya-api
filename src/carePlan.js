@@ -1,0 +1,533 @@
+// One-call care plan (v1.82.0): POST /care-plan/adime takes the patient's data and returns a finished ADIME note.
+//
+// This file is pure: no I/O. The route in index.js runs the existing engines (WHO growth, energy, biochemistry, NFPE,
+// dietary assessment, meal plan) and passes their results in as `parts`. buildCarePlan() then
+//   1. assembles the Assessment from those results,
+//   2. proposes provisional nutrition diagnoses (PES statements, NCP terms from sql/017) from rules over the evidence,
+//   3. sets energy and protein prescriptions and the Intervention (goals, strategies, education, coordination),
+//   4. lists Monitoring and Evaluation, and
+//   5. renders the whole thing as a Markdown note.
+//
+// Nothing here is a clinical decision. Every diagnosis is "provisional", the etiology is only what the caller supplied
+// (never invented), every assumption is listed, and the note says it needs a clinician's review.
+
+import { whoAdultBmiClass, weightLossSignificance } from "./fhirNcp.js";
+import { normalizeSexMF } from "./energyEngine.js";
+
+export const CARE_PLAN_SOURCE = "Composed from the API's own engines: WHO growth references, IOM/Mifflin-St Jeor energy (Krause 16th ed. ch. 2), biochemistry and NFPE references (clinical_reference_values), DRI dietary assessment, Academy/ASPEN malnutrition characteristics, NCP terminology (2006 edition)";
+const DISCLAIMER = "A draft generated from the data supplied. It does not replace a dietitian's or clinician's assessment. Check every figure, diagnosis and plan against the patient and local protocols before it goes in the record.";
+
+const round = (x, d = 0) => { const f = 10 ** d; return Math.round((x + Number.EPSILON) * f) / f; };
+const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+const num = (v) => { if (typeof v === "number") return Number.isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { const n = Number(v); return Number.isFinite(n) ? n : null; } return null; };
+const present = (v) => v !== undefined && v !== null && v !== "";
+const bad = (error) => ({ ok: false, error });
+const str = (v, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+export const SETTINGS = ["hospital", "outpatient", "community"];
+const APPETITE = ["good", "fair", "poor"];
+const CONTEXTS = ["acute", "chronic", "social"];
+const GOALS = ["maintenance", "weight_loss", "weight_gain"];
+
+/** Validates the body and returns a normalised request. */
+export function parseCarePlanRequest(body) {
+  if (!isObj(body)) return bad("body must be a JSON object");
+  const p = isObj(body.patient) ? body.patient : {};
+  const a = isObj(body.anthropometry) ? body.anthropometry : null;
+  if (!a) return bad("'anthropometry' is required: {weight_kg, height_cm, ...}");
+
+  const sex = normalizeSexMF(p.sex);
+  if (!sex) return bad("'patient.sex' is required: male or female");
+  let ageMonths;
+  if (present(p.age_months)) ageMonths = num(p.age_months);
+  else if (present(p.age_years)) { const y = num(p.age_years); ageMonths = y === null ? null : Math.round(y * 12); }
+  else return bad("'patient.age_years' (or 'age_months') is required");
+  if (ageMonths === null || ageMonths < 0 || ageMonths > 1440) return bad("patient age must be between 0 and 120 years");
+
+  const weightKg = num(a.weight_kg);
+  if (weightKg === null || weightKg < 0.5 || weightKg > 500) return bad("'anthropometry.weight_kg' is required, 0.5 to 500");
+  let heightCm = null;
+  if (present(a.height_cm)) { heightCm = num(a.height_cm); if (heightCm === null || heightCm < 30 || heightCm > 260) return bad("'anthropometry.height_cm' must be 30 to 260"); }
+  let usualKg = null;
+  if (present(a.usual_weight_kg)) { usualKg = num(a.usual_weight_kg); if (usualKg === null || usualKg < 0.5 || usualKg > 500) return bad("'anthropometry.usual_weight_kg' must be 0.5 to 500"); }
+  let lossPct = null;
+  if (present(a.weight_loss_pct)) { lossPct = num(a.weight_loss_pct); if (lossPct === null || lossPct < 0 || lossPct > 80) return bad("'anthropometry.weight_loss_pct' must be 0 to 80"); }
+  let lossDays = null;
+  if (present(a.weight_loss_days)) { lossDays = num(a.weight_loss_days); if (lossDays === null || lossDays < 1 || lossDays > 3650) return bad("'anthropometry.weight_loss_days' must be 1 to 3650"); }
+  let muacMm = null;
+  if (present(a.muac_mm)) { muacMm = num(a.muac_mm); if (muacMm === null || muacMm < 50 || muacMm > 500) return bad("'anthropometry.muac_mm' must be in millimetres, 50 to 500"); }
+  let waistCm = null;
+  if (present(a.waist_cm)) { waistCm = num(a.waist_cm); if (waistCm === null || waistCm < 30 || waistCm > 250) return bad("'anthropometry.waist_cm' must be 30 to 250"); }
+
+  const c = isObj(body.clinical) ? body.clinical : {};
+  const list = (v, name) => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v) || v.length > 20 || v.some((x) => typeof x !== "string" || !x.trim())) return null;
+    return v.map((x) => x.trim().slice(0, 80));
+  };
+  const conditions = list(c.conditions, "conditions");
+  if (conditions === null) return bad("'clinical.conditions' must be a list of up to 20 short strings");
+  const symptoms = list(c.symptoms, "symptoms");
+  if (symptoms === null) return bad("'clinical.symptoms' must be a list of up to 20 short strings");
+  const appetite = present(c.appetite) ? String(c.appetite).toLowerCase() : null;
+  if (appetite && !APPETITE.includes(appetite)) return bad(`'clinical.appetite' must be one of: ${APPETITE.join(", ")}`);
+  const context = present(c.context) ? String(c.context).toLowerCase() : null;
+  if (context && !CONTEXTS.includes(context)) return bad(`'clinical.context' must be one of: ${CONTEXTS.join(", ")}`);
+  const goal = present(c.goal) ? String(c.goal).toLowerCase() : null;
+  if (goal && !GOALS.includes(goal)) return bad(`'clinical.goal' must be one of: ${GOALS.join(", ")}`);
+  if (c.stress !== undefined && (!Array.isArray(c.stress) || c.stress.length > 10)) return bad("'clinical.stress' must be a list of up to 10 {id, ...} stress factors (see GET /energy/factors)");
+
+  const setting = present(p.setting) ? String(p.setting).toLowerCase() : "outpatient";
+  if (!SETTINGS.includes(setting)) return bad(`'patient.setting' must be one of: ${SETTINGS.join(", ")}`);
+  if ((isObj(p.pregnancy) || isObj(p.lactation)) && sex !== "female") return bad("pregnancy and lactation apply to female patients only");
+
+  const act = isObj(body.activity) ? body.activity : {};
+  let biochem = null;
+  if (body.biochemistry !== undefined) {
+    const results = Array.isArray(body.biochemistry) ? body.biochemistry : isObj(body.biochemistry) ? body.biochemistry.results : null;
+    if (!Array.isArray(results) || !results.length || results.length > 40) return bad("'biochemistry' must be a list of 1 to 40 {analyte, value, unit} (or {results: [...]})");
+    biochem = results;
+  }
+  if (body.nfpe !== undefined && !isObj(body.nfpe)) return bad("'nfpe' must be an object (see POST /nfpe/interpret)");
+  if (body.diet !== undefined && !isObj(body.diet)) return bad("'diet' must be an object: {days: [...]} or {energy_kcal, protein_g}");
+  let intake = null;
+  if (isObj(body.diet) && !Array.isArray(body.diet.days) && (present(body.diet.energy_kcal) || present(body.diet.protein_g))) {
+    intake = { energy_kcal: present(body.diet.energy_kcal) ? num(body.diet.energy_kcal) : null, protein_g: present(body.diet.protein_g) ? num(body.diet.protein_g) : null };
+    if ((present(body.diet.energy_kcal) && (intake.energy_kcal === null || intake.energy_kcal < 0 || intake.energy_kcal > 10000)) || (present(body.diet.protein_g) && (intake.protein_g === null || intake.protein_g < 0 || intake.protein_g > 500))) return bad("'diet.energy_kcal' must be 0 to 10000 and 'diet.protein_g' 0 to 500");
+  }
+  let mealPlan = null;
+  if (body.meal_plan !== undefined && body.meal_plan !== false) {
+    if (body.meal_plan === true) mealPlan = {};
+    else if (isObj(body.meal_plan)) mealPlan = body.meal_plan;
+    else return bad("'meal_plan' must be true or an object of /meal-plan/generate options (days, meals_per_day, diet, avoid, month, ...)");
+  }
+
+  return {
+    ok: true,
+    data: {
+      patient: { name: str(p.name, 80) || null, id: str(p.id, 60) || null, sex, ageMonths, ageYears: ageMonths / 12, child: ageMonths <= 228, setting, pregnancy: isObj(p.pregnancy) ? p.pregnancy : null, lactation: isObj(p.lactation) ? p.lactation : null },
+      anthro: { weightKg, heightCm, usualKg, lossPct, lossDays, muacMm, waistCm, oedema: a.oedema === true, intentional: a.weight_loss_intentional === true },
+      clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], author: str(c.author, 80) || null },
+      activity: { pal_category: act.pal_category, pal: act.pal, activity_factor: act.activity_factor, activity_position: act.activity_position, activities: act.activities },
+      biochem, nfpe: body.nfpe ?? null, diet: isObj(body.diet) ? body.diet : null, intake, mealPlan,
+    },
+  };
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────
+
+const has = (list, re) => list.some((x) => re.test(x));
+const MINERAL_RE = /iron|zinc|calcium|magnes|potass|phosph|selen|copper|mangan|iodin|sodium|fluor|chrom|molyb/i;
+
+function riskNotes(conditions) {
+  const out = [];
+  if (has(conditions, /ckd|renal|kidney|dialys/i)) out.push({ condition: "kidney disease", use: "POST /renal-nutrition/plan", why: "protein, potassium, phosphorus and fluid targets differ from the general figures here" });
+  if (has(conditions, /diabet|gdm/i)) out.push({ condition: "diabetes", use: "POST /diabetes/plan", why: "carbohydrate distribution and glucose targets" });
+  if (has(conditions, /critical|icu|ventilat|sepsis/i)) out.push({ condition: "critical illness", use: "POST /critical-care/protein-by-stress", why: "protein and energy are set by metabolic stress, and a measured REE is preferred" });
+  if (has(conditions, /burn/i)) out.push({ condition: "burns", use: "POST /burn-nutrition/*", why: "burn-specific energy and protein" });
+  return out;
+}
+
+/** Protein reference (g/kg/day): DRI RDA by age, with an illness range for adults. */
+function proteinTarget(req, illness, malnourished) {
+  const { ageYears, child, pregnancy, lactation } = req.patient;
+  if (child) {
+    if (ageYears < 1) return { perKg: null, basis: "Infants: breast milk or formula meets protein needs (DRI AI 1.52 g/kg to 6 months, RDA 1.2 g/kg 7 to 12 months). No separate protein target set." };
+    const g = ageYears < 4 ? 1.05 : ageYears < 14 ? 0.95 : 0.85;
+    return { perKg: g, basis: `DRI RDA ${g} g/kg/day for this age${malnourished ? ". Catch-up growth needs more: follow the CMAM/inpatient protocol" : ""}` };
+  }
+  if (pregnancy) return { perKg: 1.1, basis: "DRI RDA 1.1 g/kg/day (pregnancy, second and third trimester)" };
+  if (lactation) return { perKg: 1.3, basis: "DRI RDA 1.3 g/kg/day (lactation)" };
+  if (illness || malnourished) return { perKg: 1.25, range: [1.0, 1.5], basis: "Illness or malnutrition: usual clinical range 1.0 to 1.5 g/kg/day, midpoint used. Adjust to the condition and to renal and hepatic function" };
+  if (ageYears >= 65) return { perKg: 1.0, range: [1.0, 1.2], basis: "Older adult: 1.0 to 1.2 g/kg/day is commonly advised; 1.0 used (DRI RDA for adults is 0.8)" };
+  return { perKg: 0.8, basis: "DRI RDA 0.8 g/kg/day for healthy adults" };
+}
+
+function labFlags(biochem) {
+  if (!biochem?.results) return [];
+  return biochem.results
+    .map((r) => ({ analyte: r.analyte ?? r.input?.analyte ?? "result", status: r.status, value: r.value ?? r.input?.value ?? null, unit: r.unit ?? r.input?.unit ?? null }))
+    .filter((r) => r.status === "low" || r.status === "high");
+}
+
+// ── main assembly ────────────────────────────────────────────────────────
+
+/**
+ * req: parseCarePlanRequest().data
+ * parts: { growth, energy, biochem, nfpe, diet, mealPlan, errors } — each the `data` of the matching engine, or undefined.
+ *   errors: { [part]: "reason" } for engines that were asked for and failed.
+ */
+export function buildCarePlan(req, parts = {}, opts = {}) {
+  const { patient, anthro, clinical } = req;
+  const warnings = [];
+  const assumptions = [];
+  const unavailable = [];
+  for (const [section, reason] of Object.entries(parts.errors || {})) unavailable.push({ section, reason });
+
+  // — Anthropometry —
+  const heightM = anthro.heightCm ? anthro.heightCm / 100 : null;
+  const bmi = heightM ? anthro.weightKg / (heightM * heightM) : null;
+  const anthropometric = { weight_kg: anthro.weightKg, height_cm: anthro.heightCm, bmi: bmi === null ? null : round(bmi, 1) };
+  let bmiClass = null;
+  if (!patient.child && bmi !== null) {
+    bmiClass = whoAdultBmiClass(bmi);
+    anthropometric.bmi_class = bmiClass.code;
+    if (anthro.waistCm) anthropometric.waist_cm = anthro.waistCm;
+  }
+  if (!patient.child && bmi === null) unavailable.push({ section: "anthropometric.bmi", reason: "height_cm was not supplied" });
+  if (anthro.muacMm) anthropometric.muac_mm = anthro.muacMm;
+  if (anthro.oedema) anthropometric.bilateral_pitting_oedema = true;
+  if (patient.child) {
+    if (parts.growth) anthropometric.growth = { attention: parts.growth.attention, acute_malnutrition_signals: parts.growth.acute_malnutrition_signals, indicators: parts.growth.indicators, not_assessed: parts.growth.not_assessed };
+    else if (!parts.errors?.growth) unavailable.push({ section: "anthropometric.growth", reason: "WHO growth indicators were not available" });
+  }
+
+  // — Weight history —
+  let lossPct = anthro.lossPct;
+  if (lossPct === null && anthro.usualKg && anthro.usualKg > anthro.weightKg) lossPct = round(((anthro.usualKg - anthro.weightKg) / anthro.usualKg) * 100, 1);
+  let weightHistory = null;
+  if (lossPct !== null && lossPct > 0) {
+    const sig = anthro.lossDays ? weightLossSignificance(lossPct, anthro.lossDays) : null;
+    weightHistory = { usual_weight_kg: anthro.usualKg, loss_percent: lossPct, period_days: anthro.lossDays, significance: sig?.level ?? "period_not_given", interval: sig?.interval ?? null, intentional: anthro.intentional };
+    if (!anthro.lossDays) warnings.push("Weight loss was given without weight_loss_days, so its clinical significance could not be graded.");
+  }
+
+  // — Biochemistry —
+  const flags = labFlags(parts.biochem);
+  const biochemical = parts.biochem ? { headline: parts.biochem.summary?.headline, outside_range: flags } : null;
+
+  // — NFPE / clinical —
+  const aspen = parts.nfpe?.aspen ?? null;
+  const clinicalAssessment = parts.nfpe ? {
+    aspen: aspen ? { context: aspen.context, status: aspen.status, summary: aspen.summary } : null,
+    sites_flagged: parts.nfpe.sites?.flagged ?? null,
+    possible_nutrition_etiologies: (parts.nfpe.findings?.possible_nutrition_etiologies ?? []).slice(0, 3),
+    nonnutritional_causes_to_exclude: parts.nfpe.findings?.nonnutritional_causes_to_exclude ?? [],
+  } : null;
+
+  // — Energy and protein —
+  const eng = parts.energy;
+  let rec = eng?.recommended ?? null;
+  if (!rec && !patient.child && patient.ageYears >= 18) {
+    // The IOM equations do not cover BMI under 18.5, and the REE route needs an activity factor: fall back to a weight-based estimate.
+    rec = { id: "weight_based_30_kcal_per_kg", kcal: round(30 * anthro.weightKg), reason: "Weight-based estimate of 30 kcal/kg/day (the usual clinical range is 25 to 35), used because no equation-based estimate applied" };
+    warnings.push("Energy is a weight-based estimate (30 kcal/kg/day): no IOM or REE-based figure applied to this patient. Measure REE if it is available.");
+  }
+  if (!rec) unavailable.push({ section: "requirements.energy", reason: parts.errors?.energy || "energy could not be calculated (adults need height_cm; children need height_cm and activity)" });
+  if (eng?.activity && !req.activity.pal_category && !req.activity.pal && !req.activity.activities && !req.activity.activity_factor && patient.ageMonths >= 36) assumptions.push("No activity level supplied, so a sedentary PAL was assumed for the energy estimate.");
+  for (const w of eng?.warnings ?? []) if (!warnings.includes(w)) warnings.push(w);
+
+  const acute = parts.growth?.acute_malnutrition_signals ?? null;
+  const childAcute = patient.child && ((acute && acute.level && acute.level !== "none") || anthro.oedema);
+  const aspenMal = aspen && /criteria_met/.test(aspen.status) && aspen.status !== "criteria_not_met";
+  const underweightAdult = bmi !== null && !patient.child && bmi < 18.5;
+  const sigLoss = weightHistory && ["significant", "severe"].includes(weightHistory.significance);
+  const malnourished = Boolean(childAcute || aspenMal || underweightAdult || sigLoss);
+  const illness = clinical.conditions.length > 0 || (clinical.stress?.length ?? 0) > 0;
+
+  const energyPct = parts.diet?.energy?.percent_of_target ?? (req.intake?.energy_kcal != null && rec ? round((req.intake.energy_kcal / rec.kcal) * 100, 0) : null);
+  const refeeding = refeedingScreen({ req, bmi, lossPct, flags, parts, energyPct });
+  const refeedingRisk = refeeding ? {
+    possible: true, reasons: refeeding,
+    advice: "ASPEN 2020 consensus: for patients at risk, start with about 10 to 20 kcal/kg for the first 24 hours and advance by about a third of the goal every 1 to 2 days, give thiamin before feeding, and check potassium, phosphate and magnesium daily at first. Confirm with POST /refeeding/risk-adult and POST /refeeding/initiation.",
+  } : null;
+
+  // goal: explicit, else derived
+  let goal = clinical.goal;
+  if (!goal) goal = malnourished ? "weight_gain" : !patient.child && bmi !== null && bmi >= 30 && !illness ? "weight_loss" : "maintenance";
+  const prescription = { energy_kcal: null, energy_basis: null, protein_g: null, protein_g_per_kg: null, protein_basis: null };
+  if (rec) {
+    let kcal = rec.kcal;
+    let basis = `Estimated needs ${rec.kcal} kcal/day (${rec.id}). ${rec.reason}`;
+    if (patient.child) {
+      if (childAcute) { kcal = null; basis = `Estimated maintenance ${rec.kcal} kcal/day is not the target: acute malnutrition is treated by protocol (RUTF/F-75/F-100 under the Malawi CMAM guidelines and WHO), not by an adult-style kcal figure.`; }
+      else if (goal === "weight_gain") basis += ". Weight gain wanted: add a catch-up allowance set by the clinician.";
+    } else if (patient.pregnancy || patient.lactation) {
+      basis += ". Pregnancy/lactation add-ons are included.";
+    } else if (refeedingRisk) {
+      kcal = rec.kcal; basis += ". Refeeding risk: do not start at this figure. Start low and advance (see refeeding_risk).";
+    } else if (goal === "weight_gain") { kcal = rec.kcal + 500; basis += `, plus 500 kcal/day for weight gain (starting allowance, about 0.45 kg a week)`; }
+    else if (goal === "weight_loss") { kcal = rec.kcal - 500; basis += `, minus 500 kcal/day for weight loss (starting deficit, about 0.45 kg a week)`; if (kcal < (patient.sex === "male" ? 1500 : 1200)) warnings.push(`The weight-loss energy target (${kcal} kcal) is below the usual floor of ${patient.sex === "male" ? 1500 : 1200} kcal for unsupervised plans.`); }
+    prescription.energy_kcal = kcal; prescription.energy_basis = basis;
+    prescription.estimated_needs_kcal = rec.kcal;
+  }
+  const pt = proteinTarget(req, illness, malnourished);
+  if (pt.perKg !== null) {
+    prescription.protein_g_per_kg = pt.perKg; prescription.protein_g = round(pt.perKg * anthro.weightKg);
+    if (pt.range) prescription.protein_g_range = [round(pt.range[0] * anthro.weightKg), round(pt.range[1] * anthro.weightKg)];
+    if (bmi !== null && bmi >= 30 && !patient.child) warnings.push("BMI is 30 or above: protein was set on actual weight. Many dietitians use an adjusted body weight here.");
+  }
+  prescription.protein_basis = pt.basis;
+  const specialist = riskNotes(clinical.conditions);
+  if (specialist.length) warnings.push("The figures are general. A condition-specific module should set the final targets (see specialist_modules).");
+
+  // — Diet —
+  let dietary = null;
+  const diet = parts.diet;
+  if (diet) {
+    dietary = { days_assessed: diet.days_assessed, energy: diet.energy ?? null, gap_counts: diet.summary?.gap_counts ?? null, priority_gaps: (diet.summary?.priority_gaps ?? []).slice(0, 5), misreporting: diet.misreporting?.status ?? null, headline: diet.summary?.headline };
+  } else if (req.intake) {
+    dietary = { reported_intake: req.intake };
+    if (prescription.energy_kcal || rec) {
+      const target = rec?.kcal ?? prescription.energy_kcal;
+      if (req.intake.energy_kcal !== null && target) dietary.energy_percent_of_estimated_needs = round((req.intake.energy_kcal / target) * 100, 0);
+      if (req.intake.protein_g !== null && prescription.protein_g) dietary.protein_percent_of_target = round((req.intake.protein_g / prescription.protein_g) * 100, 0);
+    }
+  }
+  const proteinPct = dietary?.protein_percent_of_target ?? null;
+
+  // — Diagnoses (provisional PES) —
+  const etiology = clinical.conditions.length ? clinical.conditions.join("; ") : "cause not stated (to be confirmed by the dietitian)";
+  const dx = [];
+  const addDx = (d) => dx.push({ status: "provisional", etiology, ...d });
+  const dxDomain = (code) => (code.startsWith("NI") ? "intake" : code.startsWith("NC") ? "clinical" : "behavioral-environmental");
+  const mk = (code, term, signs, extra = {}) => ({ code, term, domain: dxDomain(code), signs: signs.filter(Boolean), ...extra });
+
+  if (childAcute) {
+    const signs = [...(acute?.reasons ?? []), anthro.oedema ? "bilateral pitting oedema" : null];
+    addDx(mk("NI-5.2", "Evident protein-energy malnutrition", signs, { severity: anthro.oedema || acute?.level === "severe" ? "severe" : "moderate" }));
+  } else if (aspenMal) {
+    addDx(mk("NI-5.2", "Evident protein-energy malnutrition", [aspen.summary, ...(clinicalAssessment?.sites_flagged ? [`${clinicalAssessment.sites_flagged} NFPE site(s) with fat or muscle loss`] : [])], { severity: aspen.status === "severe_malnutrition_criteria_met" ? "severe" : "moderate" }));
+  }
+  if (patient.child && !childAcute) {
+    const under = (parts.growth?.attention ?? []).filter((x) => /weight_for_age|weight_for_length|bmi_for_age|muac/.test(x.indicator) && /under|thin|wast|low/i.test(x.status));
+    if (under.length) addDx(mk("NC-3.1", "Underweight", under.map((x) => `${x.indicator.replace(/_/g, " ")}: ${x.status}${x.z_score !== undefined ? ` (z ${x.z_score})` : ""}`), { severity: under.some((x) => x.severity === "severe") ? "severe" : "moderate" }));
+  }
+  if (underweightAdult) addDx(mk("NC-3.1", "Underweight", [`BMI ${round(bmi, 1)} kg/m2 (${bmiClass.code.replace(/-/g, " ")})`], { severity: bmi < 16 ? "severe" : bmi < 17 ? "moderate" : "mild" }));
+  if (sigLoss && !anthro.intentional) addDx(mk("NC-3.2", "Involuntary weight loss", [`${weightHistory.loss_percent}% weight loss over ${weightHistory.interval}`, anthro.usualKg ? `usual ${anthro.usualKg} kg, now ${anthro.weightKg} kg` : null], { severity: weightHistory.significance === "severe" ? "severe" : "moderate" }));
+  if (!patient.child && bmi !== null && bmi >= 25) addDx(mk("NC-3.3", "Overweight/obesity", [`BMI ${round(bmi, 1)} kg/m2 (${bmiClass.code.replace(/-/g, " ")})`, anthro.waistCm && anthro.waistCm > (patient.sex === "male" ? 102 : 88) ? `waist ${anthro.waistCm} cm above the ${patient.sex === "male" ? 102 : 88} cm cut-off` : null], { severity: bmi >= 35 ? "severe" : bmi >= 30 ? "moderate" : "mild" }));
+  if (energyPct !== null && energyPct < 75) addDx(mk("NI-1.4", "Inadequate energy intake", [`reported intake about ${energyPct}% of estimated energy needs`, clinical.appetite === "poor" ? "poor appetite" : null], { severity: energyPct < 50 ? "severe" : "moderate" }));
+  if (proteinPct !== null && proteinPct < 75) addDx(mk("NI-52.1", "Inadequate protein intake", [`reported protein about ${proteinPct}% of target`], { severity: proteinPct < 50 ? "severe" : "moderate" }));
+  if (flags.length) addDx(mk("NC-2.2", "Altered nutrition-related laboratory values", flags.map((f) => `${f.analyte} ${f.status}${f.value !== null ? ` (${f.value}${f.unit ? " " + f.unit : ""})` : ""}`), { specify: flags.map((f) => f.analyte).join(", ") }));
+  const gaps = (diet?.summary?.priority_gaps ?? []).filter((g) => g.gap_level === "likely_inadequate" && g.confidence !== "low" && !/^(energy|protein|fat|carb)/i.test(g.nutrient));
+  const fibre = gaps.filter((g) => /fib/i.test(g.nutrient));
+  const minerals = gaps.filter((g) => !/fib/i.test(g.nutrient) && MINERAL_RE.test(g.nutrient));
+  const vitamins = gaps.filter((g) => !/fib/i.test(g.nutrient) && !MINERAL_RE.test(g.nutrient));
+  const gapSigns = (list) => list.map((g) => `${g.label ?? g.nutrient} ${g.percent_of_target ?? "?"}% of target`);
+  if (minerals.length) addDx(mk("NI-55.1", "Inadequate mineral intake", gapSigns(minerals), { specify: minerals.map((g) => g.label ?? g.nutrient).join(", "), severity: "mild" }));
+  if (vitamins.length) addDx(mk("NI-54.1", "Inadequate vitamin intake", gapSigns(vitamins), { specify: vitamins.map((g) => g.label ?? g.nutrient).join(", "), severity: "mild" }));
+  if (fibre.length) addDx(mk("NI-53.5", "Inadequate fiber intake", gapSigns(fibre), { severity: "mild" }));
+
+  // merge duplicate codes (NI-5.2 can come from only one branch above) and cap
+  const order = ["NI-5.2", "NC-3.2", "NC-3.1", "NC-3.3", "NI-1.4", "NI-52.1", "NC-2.2", "NI-55.1", "NI-54.1", "NI-53.5"];
+  dx.sort((a, b) => order.indexOf(a.code) - order.indexOf(b.code));
+  const diagnoses = dx.slice(0, 6).map((d) => {
+    const problem = d.specify ? `${d.term} (${d.specify})` : d.term;
+    return { ...d, problem, pes: `${problem} related to ${d.etiology} as evidenced by ${d.signs.join("; ")}.` };
+  });
+  if (dx.length > 6) warnings.push(`${dx.length - 6} lower-priority diagnoses were left out (top 6 kept).`);
+  const noDx = diagnoses.length === 0;
+
+  // — Intervention —
+  const intervention = buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan: parts.mealPlan, gaps: [...minerals, ...vitamins], bmi, lossPct });
+  if (specialist.length) intervention.specialist_modules = specialist;
+
+  // — Monitoring and evaluation —
+  const monitoring = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags });
+
+  const plan = {
+    subject: { name: patient.name, id: patient.id, sex: patient.sex, age_years: round(patient.ageYears, 2), age_months: patient.ageMonths, setting: patient.setting, group: patient.child ? "child_or_adolescent" : "adult" },
+    generated_at: opts.now ?? new Date().toISOString(),
+    status: "draft_for_clinician_review",
+    adime: {
+      assessment: {
+        anthropometric, weight_history: weightHistory, biochemical, clinical: clinicalAssessment,
+        client_history: { conditions: clinical.conditions, symptoms: clinical.symptoms, appetite: clinical.appetite },
+        dietary,
+        requirements: { energy: rec ? { recommended: rec, ree: eng?.ree ?? null, estimates: eng?.estimates ?? [], stress: eng?.stress ?? null } : null, protein: { g_per_kg: pt.perKg, range_g_per_kg: pt.range ?? null, basis: pt.basis }, prescription_goal: goal },
+        refeeding_risk: refeedingRisk,
+      },
+      diagnosis: { statements: diagnoses, none_identified: noDx, note: noDx ? "The data supplied do not support a nutrition diagnosis. Reassess if the picture changes." : "Provisional, from rules over the supplied evidence. The 'related to' part is only what was supplied under clinical.conditions." },
+      intervention,
+      monitoring_evaluation: monitoring,
+    },
+    assumptions, warnings, sections_unavailable: unavailable,
+    sources: [CARE_PLAN_SOURCE], disclaimer: DISCLAIMER,
+  };
+  plan.note = { format: "markdown", text: renderNote(plan, req) };
+  return plan;
+}
+
+function refeedingScreen({ req, bmi, lossPct, flags, parts, energyPct }) {
+  const r = [];
+  if (bmi !== null && !req.patient.child && bmi < 16) r.push(`BMI ${round(bmi, 1)} (below 16)`);
+  if (lossPct !== null && lossPct >= 15) r.push(`weight loss ${lossPct}%`);
+  if (energyPct !== null && energyPct !== undefined && energyPct < 50) r.push("very little recent intake");
+  for (const f of flags) if (f.status === "low" && /potass|phosph|magnes/i.test(f.analyte)) r.push(`low ${f.analyte}`);
+  const acute = parts.growth?.acute_malnutrition_signals;
+  if (req.patient.child && (acute?.level === "severe" || req.anthro.oedema)) r.push("severe acute malnutrition");
+  return r.length ? r : null;
+}
+
+const FOOD_FIRST = {
+  iron: "amaranth leaves (bonongwe), cassava leaves, beans, small dried fish, with vitamin C foods at the same meal",
+  zinc: "meat, small fish, beans, groundnuts",
+  calcium: "small dried fish eaten whole (usipa), okra and pumpkin leaves, milk",
+  vita: "pumpkin leaves (nkhwani), orange-fleshed sweet potato, ripe mango, eggs",
+  vitc: "oranges, ripe mango, guava, tomatoes, leafy vegetables not overcooked",
+  folate: "beans, cowpeas, leafy greens",
+  vitb12: "fish, eggs, meat, milk (animal foods only)",
+  fib: "whole-maize nsima (mgaiwa), beans, vegetables, fruit with skin",
+};
+
+function foodFirstFor(gaps) {
+  const out = [];
+  for (const g of gaps) {
+    const n = String(g.nutrient).toLowerCase();
+    const key = Object.keys(FOOD_FIRST).find((k) => n.includes(k) || (k === "vita" && /vit.?a|retinol/.test(n)) || (k === "vitb12" && /b12|cobalamin/.test(n)));
+    if (key) out.push(`${g.label ?? g.nutrient}: ${FOOD_FIRST[key]}`);
+  }
+  return out;
+}
+
+function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan, gaps, bmi, lossPct }) {
+  const { patient } = req;
+  const codes = new Set(diagnoses.map((d) => d.code));
+  const goals = [];
+  const strategies = [];
+  const education = [];
+  const coordination = [];
+  const add = (arr, domain, text) => { if (!arr.some((x) => x.text === text)) arr.push({ domain, text }); };
+
+  if (childAcute) {
+    add(strategies, "Food and/or nutrient delivery", "Treat acute malnutrition by the Malawi CMAM protocol: RUTF in outpatient care when appetite is passed and there are no complications; inpatient F-75 then F-100 for complications (WHO).");
+    add(strategies, "Food and/or nutrient delivery", "Continue breastfeeding for infants and young children, with extra energy- and protein-dense foods once recovering.");
+    add(coordination, "Coordination of nutrition care", "Refer to the nearest CMAM site or the paediatric ward, and screen for HIV, TB and other illness per protocol.");
+    goals.push({ indicator: "Weight gain", target: "At least 5 g/kg/day during rehabilitation, discharge by CMAM criteria (MUAC and weight-for-height, no oedema)", timeframe: "per protocol" });
+    add(education, "Nutrition education", "Teach the caregiver how to give RUTF (sip water, not shared, hygiene) and complementary feeding with local foods.");
+  }
+  if (codes.has("NC-3.1") || codes.has("NC-3.2") || codes.has("NI-1.4") || codes.has("NI-52.1") || (malnourished && !childAcute)) {
+    add(strategies, "Food and/or nutrient delivery", "Energy- and protein-dense meals and snacks, small and frequent (about 6 eating times a day).");
+    add(strategies, "Food and/or nutrient delivery", "Fortify nsima porridge, phala and relishes with groundnut flour, soya flour, milk and cooking oil.");
+    add(strategies, "Food and/or nutrient delivery", "Add oral nutritional supplements or a locally available fortified blended food when food alone does not meet the target.");
+    if (prescription.energy_kcal) goals.push({ indicator: "Energy intake", target: `${prescription.energy_kcal} kcal/day`, timeframe: refeedingRisk ? "reach over 4 to 7 days, advancing stepwise" : "within 1 week" });
+    if (prescription.protein_g) goals.push({ indicator: "Protein intake", target: `${prescription.protein_g} g/day`, timeframe: "within 1 week" });
+    if (!patient.child) goals.push({ indicator: "Weight", target: "Stop the loss, then gain about 0.25 to 0.5 kg a week", timeframe: "4 to 8 weeks" });
+    add(education, "Nutrition education", "Explain why small frequent meals and fortified foods matter, and how to fortify home meals.");
+    add(coordination, "Coordination of nutrition care", "Look for and treat the cause with the clinical team (infection, HIV/TB, GI symptoms, depression, food access).");
+  }
+  if (codes.has("NC-3.3")) {
+    add(strategies, "Food and/or nutrient delivery", "Energy-reduced healthful diet: smaller nsima portions, more vegetables and legumes, less fried food, sugary drinks and sweet snacks.");
+    goals.push({ indicator: "Weight", target: "About 5 to 10% loss from baseline, 0.25 to 0.5 kg a week", timeframe: "6 months" });
+    if (prescription.energy_kcal) goals.push({ indicator: "Energy intake", target: `about ${prescription.energy_kcal} kcal/day`, timeframe: "ongoing" });
+    add(education, "Nutrition counseling", "Set one or two behaviour goals at a time (portion size, drinks, activity) and self-monitor with a food or weight diary.");
+    add(strategies, "Physical activity", "Build up to 150 minutes a week of moderate activity as the patient can manage.");
+  }
+  if (codes.has("NC-2.2")) {
+    add(strategies, "Food and/or nutrient delivery", "Correct the abnormal laboratory values through diet and, where indicated, supplements prescribed by the clinician.");
+    goals.push({ indicator: "Laboratory values", target: "Back inside the reference range for the abnormal analytes", timeframe: "repeat in 4 to 12 weeks, by analyte" });
+  }
+  const food = foodFirstFor(gaps);
+  if (gaps.length) {
+    add(strategies, "Food and/or nutrient delivery", `Food-first for the intake gaps. ${food.length ? food.join(". ") + "." : ""} Examples from the Malawi food table; check season, price and availability.`);
+    goals.push({ indicator: "Micronutrient intake", target: `at or above the EAR for ${gaps.map((g) => g.label ?? g.nutrient).join(", ")}`, timeframe: "4 weeks, recheck with a repeat dietary assessment" });
+  }
+  if (refeedingRisk) {
+    add(strategies, "Food and/or nutrient delivery", `Refeeding precautions. ${refeedingRisk.advice}`);
+    add(coordination, "Coordination of nutrition care", "Tell the medical team about the refeeding risk before feeding starts.");
+  }
+  if (!diagnoses.length) add(strategies, "Food and/or nutrient delivery", "No nutrition problem found. Give healthy-eating advice for age and life stage, and rescreen if the situation changes.");
+  if (patient.pregnancy || patient.lactation) add(coordination, "Coordination of nutrition care", "For pregnancy and lactation targets and weight-gain advice use POST /pregnancy/plan.");
+
+  const out = {
+    prescription: { ...prescription, goal },
+    goals, strategies, education, coordination,
+  };
+  if (mealPlan) out.meal_plan = mealPlan;
+  return out;
+}
+
+function buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags }) {
+  const { patient } = req;
+  const inpatient = patient.setting === "hospital";
+  const high = childAcute || refeedingRisk || diagnoses.some((d) => d.severity === "severe");
+  const review = inpatient ? (high ? "within 3 days, then at least weekly" : "within 7 days") : patient.setting === "community" ? (high ? "weekly" : "every 2 to 4 weeks") : (high ? "within 1 to 2 weeks, then monthly" : "within 4 weeks");
+  const rows = [];
+  rows.push({ domain: "Anthropometric", indicator: "Weight", target: prescription.energy_kcal ? "Trend in the direction of the goal, none lost" : "Stable or as set by the clinician", frequency: inpatient ? (high ? "daily to 3 times a week" : "weekly") : (high ? "every visit" : "every visit or monthly") });
+  if (patient.child) rows.push({ domain: "Anthropometric", indicator: childAcute ? "MUAC, weight-for-height z-score, oedema" : "Weight-for-age, length/height-for-age, BMI-for-age", target: childAcute ? "Per CMAM discharge criteria" : "Tracking the child's own centile or z-score", frequency: childAcute ? "weekly or fortnightly at the CMAM site" : "monthly under 2 years, then every 3 months" });
+  rows.push({ domain: "Food and nutrient intake", indicator: "Energy and protein intake against the prescription", target: prescription.energy_kcal ? `at least 75% of ${prescription.energy_kcal} kcal at first, then 100%` : "meeting the prescription", frequency: inpatient ? "daily intake record" : "3-day food record or 24-hour recall at each review" });
+  if (flags.length) rows.push({ domain: "Biochemical", indicator: flags.map((f) => f.analyte).join(", "), target: "Within the reference range", frequency: "repeat in 4 to 12 weeks, or sooner if the clinician asks" });
+  if (refeedingRisk) rows.push({ domain: "Biochemical", indicator: "Potassium, phosphate, magnesium", target: "Within the reference range", frequency: "daily for the first 3 days of feeding, then as the clinician directs" });
+  rows.push({ domain: "Nutrition-focused physical findings", indicator: "Muscle and fat loss, oedema, appetite, GI symptoms", target: "No worsening", frequency: "each review" });
+  return { next_review: review, indicators: rows, note: "Frequencies are suggestions. Set them to local protocol and the patient's risk." };
+}
+
+// ── note ─────────────────────────────────────────────────────────────────
+
+function renderNote(plan, req) {
+  const L = [];
+  const s = plan.subject;
+  const a = plan.adime.assessment;
+  const who = [s.name, s.id ? `ID ${s.id}` : null].filter(Boolean).join(", ") || "Patient";
+  L.push("# Nutrition care note (ADIME)");
+  L.push(`**${who}** | ${s.sex}, ${s.age_years < 2 ? `${s.age_months} months` : `${s.age_years} years`} | ${s.setting}`);
+  L.push(`Date: ${plan.generated_at.slice(0, 10)} | Status: DRAFT for clinician review`);
+  L.push("");
+  L.push("## A. Assessment");
+  const an = a.anthropometric;
+  L.push(`- **Anthropometry:** ${an.weight_kg} kg${an.height_cm ? `, ${an.height_cm} cm` : ""}${an.bmi !== null ? `, BMI ${an.bmi}${an.bmi_class ? ` (${an.bmi_class.replace(/-/g, " ")})` : ""}` : ""}${an.muac_mm ? `, MUAC ${an.muac_mm} mm` : ""}${an.bilateral_pitting_oedema ? ", bilateral pitting oedema" : ""}.`);
+  if (an.growth?.attention?.length) L.push(`- **Growth (WHO):** ${an.growth.attention.map((x) => `${x.indicator.replace(/_/g, " ")} ${x.status}${x.z_score !== undefined ? ` (z ${x.z_score})` : ""}`).join("; ")}.`);
+  if (a.weight_history) L.push(`- **Weight history:** ${a.weight_history.loss_percent}% loss${a.weight_history.interval ? ` over ${a.weight_history.interval}` : ""} (${a.weight_history.significance.replace(/-/g, " ")}).`);
+  if (a.biochemical) L.push(`- **Biochemistry:** ${a.biochemical.outside_range.length ? a.biochemical.outside_range.map((f) => `${f.analyte} ${f.status}`).join(", ") : "no results outside range"}.`);
+  if (a.clinical?.aspen) L.push(`- **NFPE / malnutrition criteria:** ${a.clinical.aspen.summary}`);
+  const ch = a.client_history;
+  if (ch.conditions.length || ch.symptoms.length || ch.appetite) L.push(`- **Clinical:** ${[ch.conditions.length ? ch.conditions.join(", ") : null, ch.symptoms.length ? `symptoms: ${ch.symptoms.join(", ")}` : null, ch.appetite ? `appetite ${ch.appetite}` : null].filter(Boolean).join("; ")}.`);
+  if (a.dietary) {
+    const d = a.dietary;
+    const bits = [d.headline, d.energy?.average_intake_kcal ? `Energy ${d.energy.average_intake_kcal} kcal${d.energy.percent_of_target ? ` (${d.energy.percent_of_target}% of target)` : ""}.` : null, d.reported_intake ? `Reported ${d.reported_intake.energy_kcal ?? "?"} kcal, ${d.reported_intake.protein_g ?? "?"} g protein${d.energy_percent_of_estimated_needs ? ` (energy ${d.energy_percent_of_estimated_needs}% of estimated needs)` : ""}.` : null].filter(Boolean);
+    L.push(`- **Diet:** ${bits.join(" ")}`);
+  }
+  const p = plan.adime.intervention.prescription;
+  if (p.energy_kcal || p.protein_g) L.push(`- **Requirements:** ${p.energy_kcal ? `${p.energy_kcal} kcal/day` : "energy by protocol"}${p.protein_g ? `, protein ${p.protein_g} g/day (${p.protein_g_per_kg} g/kg)` : ""}.`);
+  if (a.refeeding_risk) L.push(`- **Refeeding risk possible:** ${a.refeeding_risk.reasons.join("; ")}.`);
+  L.push("");
+  L.push("## D. Nutrition diagnosis");
+  if (plan.adime.diagnosis.none_identified) L.push("No nutrition diagnosis identified from the data supplied.");
+  plan.adime.diagnosis.statements.forEach((d, i) => L.push(`${i + 1}. **${d.code}** ${d.pes}${d.severity ? ` (${d.severity})` : ""}`));
+  L.push("");
+  L.push("## I. Intervention");
+  const iv = plan.adime.intervention;
+  for (const g of iv.goals) L.push(`- **Goal, ${g.indicator}:** ${g.target} (${g.timeframe}).`);
+  for (const x of iv.strategies) L.push(`- ${x.text}`);
+  for (const x of [...iv.education, ...iv.coordination]) L.push(`- ${x.text}`);
+  if (iv.meal_plan?.plan?.length) L.push(`- A ${iv.meal_plan.plan.length}-day Malawian meal plan is attached in the response (adime.intervention.meal_plan).`);
+  L.push("");
+  L.push("## M&E. Monitoring and evaluation");
+  L.push(`Next review: ${plan.adime.monitoring_evaluation.next_review}.`);
+  for (const m of plan.adime.monitoring_evaluation.indicators) L.push(`- ${m.indicator}: ${m.target} (${m.frequency}).`);
+  if (plan.assumptions.length || plan.warnings.length) {
+    L.push("");
+    L.push("## Notes for the reviewer");
+    for (const x of [...plan.assumptions, ...plan.warnings]) L.push(`- ${x}`);
+  }
+  L.push("");
+  L.push(`_${plan.disclaimer}_`);
+  return L.join("\n");
+}
+
+export function carePlanReference() {
+  return {
+    ok: true,
+    data: {
+      endpoint: "POST /care-plan/adime",
+      required: ["patient.sex", "patient.age_years or age_months", "anthropometry.weight_kg"],
+      sections: {
+        patient: "{name?, id?, sex, age_years|age_months, setting?: hospital|outpatient|community, pregnancy?: {trimester}, lactation?: {months_postpartum}}",
+        anthropometry: "{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, weight_loss_intentional?, muac_mm?, waist_cm?, oedema?}",
+        clinical: "{conditions?: [text], symptoms?: [text], appetite?: good|fair|poor, context?: acute|chronic|social (for the malnutrition criteria), goal?: maintenance|weight_loss|weight_gain, stress?: [{id}], author?}",
+        activity: "{pal_category?: sedentary|low_active|active|very_active, pal?, activity_factor?, activities?}",
+        biochemistry: "[{analyte, value, unit}] (up to 40), as for POST /biochemistry/interpret",
+        nfpe: "{sites?, findings?, aspen?} as for POST /nfpe/interpret",
+        diet: "{days: [...]} as for POST /dietary-assessment, or {energy_kcal, protein_g} as a reported intake",
+        meal_plan: "true, or {days?, meals_per_day?, diet?, avoid?, month?, ...} as for POST /meal-plan/generate (ages 2 and over)",
+      },
+      returns: "adime {assessment, diagnosis, intervention, monitoring_evaluation}, note {format: markdown, text}, assumptions, warnings, sections_unavailable",
+      limits: [
+        "Diagnoses are provisional and rule-based. The 'related to' part is only what is supplied under clinical.conditions.",
+        "Condition-specific targets (kidney, diabetes, critical care, burns, pregnancy) come from their own endpoints; this note points to them.",
+        "Children up to 19 years use the WHO growth references. Acute malnutrition is managed by protocol, with no kcal figure set.",
+      ],
+      source: CARE_PLAN_SOURCE,
+    },
+  };
+}

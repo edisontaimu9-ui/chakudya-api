@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.81.0
+  version: 1.82.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -78,6 +78,7 @@ tags:
 - name: Meals
 - name: Dietary assessment
 - name: Meal plan
+- name: Care plan
 - name: Paediatric nutrition
 - name: Critical care nutrition
 - name: Burn nutrition
@@ -9287,6 +9288,93 @@ paths:
       tags:
       - Dietary assessment
       summary: Assessable nutrients, status definitions, accepted input and method notes (API key)
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+  /care-plan/adime:
+    post:
+      tags:
+      - Care plan
+      summary: One call from patient data to a finished ADIME note (API key)
+      description: Runs the API's own read-only engines on one patient record (energy requirements, WHO growth for people under 19, biochemistry, NFPE and
+        Academy/ASPEN malnutrition criteria, dietary assessment, optional meal plan) and assembles the Assessment, provisional PES nutrition diagnoses (NCP terms),
+        the energy and protein prescription with goals and strategies, Monitoring and Evaluation, and the whole note as Markdown. Diagnoses are rule-based and
+        provisional; the "related to" part is only what is sent under clinical.conditions. An engine that fails is listed under sections_unavailable and the rest is
+        still returned. Assumptions (for example a sedentary activity level) are listed. Acute malnutrition in children gets a protocol pathway and no kcal figure.
+        Condition-specific targets (kidney, diabetes, critical care, burns, pregnancy) are pointed to their own endpoints. Writes nothing. A draft for clinician review.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patient, anthropometry]
+              properties:
+                patient:
+                  type: object
+                  required: [sex]
+                  properties:
+                    name: {type: string}
+                    id: {type: string}
+                    sex: {type: string, enum: [male, female]}
+                    age_years: {type: number}
+                    age_months: {type: number}
+                    setting: {type: string, enum: [hospital, outpatient, community], default: outpatient}
+                    pregnancy: {type: object, properties: {trimester: {type: integer, enum: [1, 2, 3]}}}
+                    lactation: {type: object, properties: {months_postpartum: {type: number}}}
+                anthropometry:
+                  type: object
+                  required: [weight_kg]
+                  properties:
+                    weight_kg: {type: number}
+                    height_cm: {type: number}
+                    usual_weight_kg: {type: number}
+                    weight_loss_pct: {type: number}
+                    weight_loss_days: {type: number}
+                    weight_loss_intentional: {type: boolean}
+                    muac_mm: {type: number, description: Millimetres.}
+                    waist_cm: {type: number}
+                    oedema: {type: boolean, description: Bilateral pitting oedema.}
+                clinical:
+                  type: object
+                  properties:
+                    conditions: {type: array, items: {type: string}, maxItems: 20}
+                    symptoms: {type: array, items: {type: string}, maxItems: 20}
+                    appetite: {type: string, enum: [good, fair, poor]}
+                    context: {type: string, enum: [acute, chronic, social], description: Used for the Academy/ASPEN malnutrition criteria when nfpe is sent.}
+                    goal: {type: string, enum: [maintenance, weight_loss, weight_gain]}
+                    stress: {type: array, items: {type: object}, description: Stress factors as for POST /energy/requirements.}
+                activity:
+                  type: object
+                  properties:
+                    pal_category: {type: string, enum: [sedentary, low_active, active, very_active]}
+                    pal: {type: number}
+                    activity_factor: {type: string}
+                biochemistry:
+                  type: array
+                  maxItems: 40
+                  items: {type: object, properties: {analyte: {type: string}, value: {type: number}, unit: {type: string}}}
+                nfpe: {type: object, description: 'As for POST /nfpe/interpret.'}
+                diet:
+                  type: object
+                  description: 'Either days as for POST /dietary-assessment, or a reported intake {energy_kcal, protein_g}.'
+                meal_plan:
+                  description: true, or options as for POST /meal-plan/generate (energy and protein come from the prescription). Ages 2 and over.
+                  oneOf: [{type: boolean}, {type: object}]
+      responses:
+        '200':
+          $ref: '#/components/responses/MutationSuccess'
+        '400':
+          description: Invalid input
+  /care-plan/reference:
+    get:
+      tags:
+      - Care plan
+      summary: Care plan inputs, outputs and limits (API key)
+      security:
+      - bearerAuth: []
       responses:
         '200':
           $ref: '#/components/responses/MutationSuccess'
