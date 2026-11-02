@@ -213,20 +213,24 @@ export function parseMealPlanRequest(body, opts = {}) {
     if (pct === null || pct < 8 || pct > 35) return bad("'protein_pct' must be a number from 8 to 35 (% of energy)");
     protein = (energy * pct) / 400; proteinSource = `${pct}% of energy`;
   }
-  protein = round(protein);
+  const proteinExact = protein; // carbohydrate and the energy check below use this, not the rounded figure
+  protein = round(protein, 1);
   if (weight !== null && ageYears !== null && ageYears >= 18 && protein / weight < 0.8) warnings.push(`The protein target is ${round(protein / weight, 2)} g/kg, below the adult RDA of 0.8 g/kg.`);
 
   // Fat and carbohydrate
   const fatPct = body.fat_pct === undefined ? 25 : num(body.fat_pct);
   if (fatPct === null || fatPct < 15 || fatPct > 40) return bad("'fat_pct' must be a number from 15 to 40 (% of energy)");
-  const fat = round((energy * fatPct) / 900);
-  let carbs = round((energy - protein * 4 - fat * 9) / 4);
-  let carbSource = "the rest of the energy";
+  const fatExact = (energy * fatPct) / 900;
+  const fat = round(fatExact, 1);
+  // Carbohydrate is what is left after the exact protein and fat energy, so P x 4 + C x 4 + F x 9 matches the energy target.
+  const carbExact = (energy - proteinExact * 4 - fatExact * 9) / 4;
+  let carbs = round(carbExact, 1);
+  let carbSource = `the rest of the energy (${energy > 0 ? round((carbExact * 400) / energy, 1) : 0}%)`;
   let carbMode = false;
   if (body.carb_g_per_day !== undefined) {
     const c = num(body.carb_g_per_day);
     if (c === null || c < 30 || c > 800) return bad("'carb_g_per_day' must be a number from 30 to 800");
-    carbMode = true; carbs = round(c); carbSource = "supplied (g/day)";
+    carbMode = true; carbs = round(c, 1); carbSource = "supplied (g/day)";
     const implied = protein * 4 + fat * 9 + carbs * 4;
     if (Math.abs(implied - energy) / energy > 0.1) notes.push(`With ${carbs} g of carbohydrate the day supplies about ${round(implied)} kcal against the ${energy} kcal target. Carbohydrate is the target that is followed; the energy shown is what results.`);
   }

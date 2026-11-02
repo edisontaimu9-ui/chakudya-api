@@ -97,7 +97,7 @@ describe("parseMealPlanRequest", () => {
   });
   test("targets: protein and fat from percentages, carbs the remainder", () => {
     const t = parseMealPlanRequest({ energy_kcal: 2000 }).data.targets;
-    assert.deepEqual([t.protein_g, t.fat_g, t.carbs_g], [75, 56, 299]);
+    assert.deepEqual([t.protein_g, t.fat_g, t.carbs_g], [75, 55.6, 300]);
     const kg = parseMealPlanRequest({ energy_kcal: 2000, weight_kg: 60, protein_g_per_kg: 1.2 }).data.targets;
     assert.equal(kg.protein_g, 72);
     assert.equal(parseMealPlanRequest({ energy_kcal: 2000, energy_adjust_kcal: -500 }).data.targets.energy_kcal, 1500);
@@ -234,6 +234,23 @@ describe("macroPercentOfEnergy", () => {
     for (const day of r.data.plan) {
       const m = day.macro_percent_of_energy;
       assert.ok(Math.abs(m.protein + m.carbohydrate + m.fat - 100) <= 0.3, JSON.stringify(m));
+    }
+  });
+});
+
+describe("targets match their energy percentages", () => {
+  const targetsOf = (body) => { const r = generateMealPlan({ days: 1, ...body }, MEAL_FOODS); assert.equal(r.ok, true); return r.data.targets; };
+  test("2000 kcal, 15% protein, 25% fat, rest carbohydrate", () => {
+    const t = targetsOf({ energy_kcal: 2000 });
+    assert.equal(t.protein_g, 75);
+    assert.equal(t.fat_g, 55.6);
+    assert.equal(t.carbs_g, 300);
+    assert.match(t.carbs_source, /60%/);
+  });
+  test("P x 4 + C x 4 + F x 9 gives back the energy target", () => {
+    for (const [energy_kcal, protein_pct, fat_pct] of [[1800, 12, 30], [2350, 18, 28], [2000, 15, 25], [1500, 20, 35]]) {
+      const t = targetsOf({ energy_kcal, protein_pct, fat_pct });
+      assert.ok(Math.abs(t.protein_g * 4 + t.carbs_g * 4 + t.fat_g * 9 - energy_kcal) <= 1.5, JSON.stringify(t));
     }
   });
 });
