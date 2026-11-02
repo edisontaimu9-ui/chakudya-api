@@ -1211,3 +1211,46 @@ test("NACS: edema in one foot is not counted, edema with MUAC carries the guide'
   assert.match(nacsFail({ edemaGrade: 0 }), /something to classify/);
   assert.match(nacsFail({ ageYears: 30, pregnantOrPostpartum: "yes", muacMm: 200 }), /boolean/);
 });
+
+// ─── Configured terminology edition and duplicate diagnoses ───────────────
+
+test("diagnose: a term stored under another edition than the configured one is refused", () => {
+  const other = { ...TERMS, "NI-5.2": { ...TERMS["NI-5.2"], edition: "2020" } };
+  const r = evaluateDiagnose(dxBody([{ name: "problemCode", valueString: "NI-5.2" }]), { ...ctx, terms: other });
+  assert.equal(r.ok, false);
+  assert.equal(r.status, 422);
+  assert.match(r.outcome.issue[0].diagnostics, /edition 2020.*configured for edition 2006/);
+  // the same row passes when the Worker is configured for that edition, and the coding carries it
+  const ok = evaluateDiagnose(dxBody([{ name: "problemCode", valueString: "NI-5.2" }]), { ...ctx, terms: other, ncpEdition: "2020" });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.body.entry[0].resource.code.coding[0].version, "2020");
+});
+
+test("diagnose: a row stored without an edition counts as 2006, and an unknown code names the configured edition", () => {
+  const { edition, ...bare } = TERMS["NI-5.2"];
+  assert.equal(evaluateDiagnose(dxBody([{ name: "problemCode", valueString: "NI-5.2" }]), { ...ctx, terms: { "NI-5.2": bare } }).ok, true);
+  const miss = evaluateDiagnose(dxBody([{ name: "problemCode", valueString: "NI-9.9" }]), { ...ctx, terms: TERMS, ncpEdition: "2020" });
+  assert.match(miss.outcome.issue[0].diagnostics, /\(2020 edition\)/);
+});
+
+test("diagnose: the same problem twice in one request is refused; different specify text is not a duplicate", () => {
+  const two = (a, b) => P([{ name: "subject", valueString: "Patient/1" }, part("diagnosis", [...pesParts, ...a]), part("diagnosis", [...pesParts, ...b])]);
+  const dup = evaluateDiagnose(two([{ name: "problemCode", valueString: "NI-5.2" }], [{ name: "problemCode", valueString: "ni-5.2" }]), tctx);
+  assert.equal(dup.ok, false);
+  assert.equal(dup.status, 422);
+  assert.match(dup.outcome.issue[0].diagnostics, /diagnosis\[1\] repeats diagnosis\[0\]/);
+  const free = evaluateDiagnose(two([{ name: "problem", valueString: "Poor intake" }, { name: "domain", valueCode: "intake" }], [{ name: "problem", valueString: "poor  intake" }, { name: "domain", valueCode: "intake" }]), tctx);
+  assert.equal(free.ok, false);
+  const iron = [{ name: "problemCode", valueString: "NI-55.1" }];
+  const ok = evaluateDiagnose(two([...iron, { name: "problemSpecify", valueString: "Iron" }], [...iron, { name: "problemSpecify", valueString: "Zinc" }]), tctx);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.body.entry.length, 2);
+});
+
+test("code system: version and title follow the configured edition", () => {
+  const rows = [{ code: "NI-5.2", term: "Evident protein-energy malnutrition", domain: "intake", class_name: "Nutrient Intake" }];
+  assert.equal(buildNcpCodeSystem("https://x.test", rows).version, "2006");
+  const cs = buildNcpCodeSystem("https://x.test", rows, "2020");
+  assert.equal(cs.version, "2020");
+  assert.match(cs.title, /\(2020 edition\)/);
+});

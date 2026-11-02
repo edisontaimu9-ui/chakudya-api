@@ -99,6 +99,11 @@ ALERT_CONFIRM_CHECKS = "2"
 # A thrown error, timeout or non-2xx reply counts; "no match" does not. Counts only. Set to "false" to stop counting.
 UPSTREAM_FAILURES_STORE = "true"
 
+# NCP nutrition diagnostic terminology edition the Worker validates against (src/pesRules.js). The ncp_diagnosis_terms rows carry an edition
+# (sql/017 loads "2006"). A row from another edition is refused by POST /care-plan/adime and POST /fhir/Condition/$diagnose, and
+# GET /fhir/CodeSystem/ncp-diagnosis serves only this edition. Change it only after loading that edition into the table.
+NCP_TERMINOLOGY_VERSION = "2006"
+
 # Nutrition Research & Surveillance Engine: POST /surveillance/records stores anonymised screening records in surveillance_records
 # (run sql/037 first). Reads (hotspots, trends, alerts, insights) need an admin key. Set to "false" to stop accepting records.
 # SURVEILLANCE_MIN_CELL hides any district or month with fewer records than this (default 10, lowest allowed 5).

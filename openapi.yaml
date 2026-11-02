@@ -9299,7 +9299,7 @@ paths:
       description: Runs the API's own read-only engines on one patient record (energy requirements, WHO growth for people under 19, biochemistry, NFPE and
         Academy/ASPEN malnutrition criteria, dietary assessment, optional meal plan) and assembles the Assessment, provisional PES nutrition diagnoses (NCP terms),
         the energy and protein prescription with goals and strategies, Monitoring and Evaluation, and the whole note as Markdown. Diagnoses are rule-based and
-        provisional; the "related to" part is only what is sent under clinical.conditions. An engine that fails is listed under sections_unavailable and the rest is
+        provisional. The "related to" part is never taken from clinical.conditions. A medical condition is context (adime.diagnosis.context_conditions) and becomes a cause only when the clinician links it under clinical.etiologies; otherwise the cause is a reported symptom that limits intake (marked provisional) or "cause not stated". Each sign is marked confirmed or provisional (evidence.confirmed, evidence.provisional with the assumption stated). Codes are checked against the NCP terminology edition the Worker is configured for (NCP_TERMINOLOGY_VERSION, default 2006). An unknown code, another edition or a "(specify)" term without its nutrient is not generated and is listed under adime.diagnosis.terminology.issues. Duplicate and redundant diagnoses are merged or suppressed (adime.diagnosis.suppressed). An engine that fails is listed under sections_unavailable and the rest is
         still returned. Assumptions (for example a sedentary activity level) are listed. Acute malnutrition in children gets a protocol pathway and no kcal figure.
         Condition-specific targets (kidney, diabetes, critical care, burns, pregnancy) are pointed to their own endpoints. REE and the total energy requirement are reported separately, and a weight-based estimate is marked provisional and is not turned into a prescription. For patients at risk of refeeding syndrome, prescription.refeeding gives the starting target (from the stored ASPEN reference) and the eventual goal separately. Writes nothing. A draft for clinician review.
       security:
@@ -9354,6 +9354,19 @@ paths:
                         days_below_50pct: {type: number, minimum: 0, maximum: 365, description: "Days below 50% of requirement. Significant when more than 5 (acute) or more than 30 (chronic)."}
                     prefeeding_electrolytes_severely_low: {type: boolean, description: Delays the start of refeeding per ASPEN (shown in prescription.refeeding.delay_initiation_note). Also scores the electrolyte criterion as significant.}
                     stress: {type: array, items: {type: object}, description: Stress factors as for POST /energy/requirements.}
+                    etiologies:
+                      type: array
+                      maxItems: 20
+                      description: "The clinician's 'related to' for a diagnosis. This is the only way a medical condition becomes a cause. Each entry is tied to the NCP code it explains."
+                      items:
+                        type: object
+                        required: [diagnosis, text]
+                        properties:
+                          diagnosis: {description: "An NCP code such as NC-3.2, or a list of codes.", oneOf: [{type: string}, {type: array, items: {type: string}}]}
+                          text: {type: string, maxLength: 120}
+                          status: {type: string, enum: [confirmed, suspected], default: suspected, description: A suspected cause is printed as "(suspected, to be confirmed)".}
+                          basis: {type: string, maxLength: 160}
+                          condition: {type: string, description: Must match one of clinical.conditions. Records that the cause is that condition.}
                 activity:
                   type: object
                   properties:

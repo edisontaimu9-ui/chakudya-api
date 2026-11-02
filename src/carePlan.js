@@ -3,17 +3,23 @@
 // This file is pure: no I/O. The route in index.js runs the existing engines (WHO growth, energy, biochemistry, NFPE,
 // dietary assessment, meal plan) and passes their results in as `parts`. buildCarePlan() then
 //   1. assembles the Assessment from those results,
-//   2. proposes provisional nutrition diagnoses (PES statements, NCP terms from sql/017) from rules over the evidence,
+//   2. proposes provisional nutrition diagnoses (PES statements, NCP terms from sql/017, rules in src/pesRules.js) from the supplied findings,
 //   3. sets energy and protein prescriptions and the Intervention (goals, strategies, education, coordination),
 //   4. lists Monitoring and Evaluation, and
 //   5. renders the whole thing as a Markdown note.
 //
-// Nothing here is a clinical decision. Every diagnosis is "provisional", the etiology is only what the caller supplied
-// (never invented), every assumption is listed, and the note says it needs a clinician's review.
+// Nothing here is a clinical decision. Every diagnosis is "provisional". The etiology is never taken from the medical condition: it is what
+// the clinician supplied (clinical.etiologies), a reported symptom that limits intake (marked provisional) or "not stated". Each sign is marked
+// confirmed or provisional, codes are checked against the configured NCP terminology edition, duplicates are merged or suppressed, every
+// assumption is listed, and the note says it needs a clinician's review.
 
 import { whoAdultBmiClass, weightLossSignificance } from "./fhirNcp.js";
 import { screenAdultRefeedingRisk, electrolyteStatus } from "./refeedingRiskScreen.js";
 import { normalizeSexMF } from "./energyEngine.js";
+import { NCP_DEFAULT_EDITION, parseEtiologies, resolveEtiology, sign, checkTerm, consolidate, pesText, domainOfCode } from "./pesRules.js";
+
+/** Priority order of the diagnoses this module can propose, which is also the list of NCP codes the route loads from ncp_diagnosis_terms. */
+export const CARE_PLAN_DX_ORDER = ["NI-5.2", "NC-3.2", "NC-3.1", "NC-3.3", "NI-1.4", "NI-52.1", "NC-2.2", "NI-55.1", "NI-54.1", "NI-53.5"];
 
 export const CARE_PLAN_SOURCE = "Composed from the API's own engines: WHO growth references, IOM/Mifflin-St Jeor energy (Krause 16th ed. ch. 2), biochemistry and NFPE references (clinical_reference_values), DRI dietary assessment, Academy/ASPEN malnutrition characteristics, NCP terminology (2006 edition)";
 const DISCLAIMER = "A draft generated from the data supplied. It does not replace a dietitian's or clinician's assessment. Check every figure, diagnosis and plan against the patient and local protocols before it goes in the record.";
@@ -89,6 +95,8 @@ export function parseCarePlanRequest(body) {
     }
   }
   if (c.stress !== undefined && (!Array.isArray(c.stress) || c.stress.length > 10)) return bad("'clinical.stress' must be a list of up to 10 {id, ...} stress factors (see GET /energy/factors)");
+  const etio = parseEtiologies(c.etiologies, conditions);
+  if (!etio.ok) return bad(etio.error);
 
   const setting = present(p.setting) ? String(p.setting).toLowerCase() : "outpatient";
   if (!SETTINGS.includes(setting)) return bad(`'patient.setting' must be one of: ${SETTINGS.join(", ")}`);
@@ -120,7 +128,7 @@ export function parseCarePlanRequest(body) {
     data: {
       patient: { name: str(p.name, 80) || null, id: str(p.id, 60) || null, sex, ageMonths, ageYears: ageMonths / 12, child: ageMonths <= 228, setting, pregnancy: isObj(p.pregnancy) ? p.pregnancy : null, lactation: isObj(p.lactation) ? p.lactation : null },
       anthro: { weightKg, heightCm, usualKg, lossPct, lossDays, muacMm, waistCm, oedema: a.oedema === true, intentional: a.weight_loss_intentional === true },
-      clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], author: str(c.author, 80) || null, intake: intakeHistory, electrolytesSeverelyLow: c.prefeeding_electrolytes_severely_low === true },
+      clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], etiologies: etio.data, author: str(c.author, 80) || null, intake: intakeHistory, electrolytesSeverelyLow: c.prefeeding_electrolytes_severely_low === true },
       activity: { pal_category: act.pal_category, pal: act.pal, activity_factor: act.activity_factor, activity_position: act.activity_position, activities: act.activities },
       biochem, nfpe: body.nfpe ?? null, diet: isObj(body.diet) ? body.diet : null, intake, mealPlan,
     },
@@ -349,46 +357,107 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   const proteinPct = dietary?.protein_percent_of_target ?? null;
 
   // — Diagnoses (provisional PES) —
-  const etiology = clinical.conditions.length ? clinical.conditions.join("; ") : "cause not stated (to be confirmed by the dietitian)";
-  const dx = [];
-  const addDx = (d) => dx.push({ status: "provisional", etiology, ...d });
-  const dxDomain = (code) => (code.startsWith("NI") ? "intake" : code.startsWith("NC") ? "clinical" : "behavioral-environmental");
-  const mk = (code, term, signs, extra = {}) => ({ code, term, domain: dxDomain(code), signs: signs.filter(Boolean), ...extra });
+  // Rules in src/pesRules.js. Each sign carries its source and basis and is confirmed (measured, or computed from measured data) or
+  // provisional (it leans on an estimate or a single self-reported value). The "related to" part is never the medical condition by default.
+  const termCtx = { terms: opts.terminology?.terms, termsError: opts.terminology?.error, edition: opts.terminology?.edition ?? NCP_DEFAULT_EDITION };
+  const dietDays = parts.diet?.days_assessed ?? 0;
+  const intakeLimited = dietDays >= 3 ? null : dietDays > 0 ? `only ${dietDays} day(s) of intake were assessed` : "intake is a single reported value, not a multi-day dietary assessment";
+  const energyEstimated = energyKind === "provisional_weight_based" ? "intake is compared with a provisional weight-based energy estimate, not an equation-based need" : null;
+  const cands = [];
+  const notSupported = [];
+  const mk = (code, term, signs, extra = {}) => cands.push({ code, term, signs: signs.filter(Boolean), ...extra });
+  const bmiText = bmi !== null && bmiClass ? `BMI ${round(bmi, 1)} kg/m2 (${bmiClass.code.replace(/-/g, " ")})` : null;
+  const bmiSign = bmiText ? sign(bmiText, "bmi", "anthropometry", "calculated from the supplied weight and height") : null;
 
   if (childAcute) {
-    const signs = [...(acute?.reasons ?? []), anthro.oedema ? "bilateral pitting oedema" : null];
-    addDx(mk("NI-5.2", "Evident protein-energy malnutrition", signs, { severity: anthro.oedema || acute?.level === "severe" ? "severe" : "moderate" }));
+    const signs = [...(acute?.reasons ?? []).map((r) => sign(r, `growth:${r}`, "WHO growth indicators", "measured")), anthro.oedema ? sign("bilateral pitting oedema", "oedema", "anthropometry", "observed") : null];
+    mk("NI-5.2", "Evident protein-energy malnutrition", signs, { severity: anthro.oedema || acute?.level === "severe" ? "severe" : "moderate" });
   } else if (aspenMal) {
-    addDx(mk("NI-5.2", "Evident protein-energy malnutrition", [aspen.summary, ...(clinicalAssessment?.sites_flagged ? [`${clinicalAssessment.sites_flagged} NFPE site(s) with fat or muscle loss`] : [])], { severity: aspen.status === "severe_malnutrition_criteria_met" ? "severe" : "moderate" }));
+    mk("NI-5.2", "Evident protein-energy malnutrition", [
+      sign(aspen.summary, "nfpe:aspen", "nutrition-focused physical exam", "classified from the supplied findings"),
+      clinicalAssessment?.sites_flagged ? sign(`${clinicalAssessment.sites_flagged} NFPE site(s) with fat or muscle loss`, "nfpe:sites", "nutrition-focused physical exam", "observed") : null,
+    ], { severity: aspen.status === "severe_malnutrition_criteria_met" ? "severe" : "moderate" });
   }
   if (patient.child && !childAcute) {
     const under = (parts.growth?.attention ?? []).filter((x) => /weight_for_age|weight_for_length|bmi_for_age|muac/.test(x.indicator) && /under|thin|wast|low/i.test(x.status));
-    if (under.length) addDx(mk("NC-3.1", "Underweight", under.map((x) => `${x.indicator.replace(/_/g, " ")}: ${x.status}${x.z_score !== undefined ? ` (z ${x.z_score})` : ""}`), { severity: under.some((x) => x.severity === "severe") ? "severe" : "moderate" }));
+    if (under.length) mk("NC-3.1", "Underweight", under.map((x) => sign(`${x.indicator.replace(/_/g, " ")}: ${x.status}${x.z_score !== undefined ? ` (z ${x.z_score})` : ""}`, `growth:${x.indicator}`, "WHO growth indicators", "measured")), { severity: under.some((x) => x.severity === "severe") ? "severe" : "moderate" });
   }
-  if (underweightAdult) addDx(mk("NC-3.1", "Underweight", [`BMI ${round(bmi, 1)} kg/m2 (${bmiClass.code.replace(/-/g, " ")})`], { severity: bmi < 16 ? "severe" : bmi < 17 ? "moderate" : "mild" }));
-  if (sigLoss && !anthro.intentional) addDx(mk("NC-3.2", "Involuntary weight loss", [`${weightHistory.loss_percent}% weight loss over ${weightHistory.interval}`, anthro.usualKg ? `usual ${anthro.usualKg} kg, now ${anthro.weightKg} kg` : null], { severity: weightHistory.significance === "severe" ? "severe" : "moderate" }));
-  if (!patient.child && bmi !== null && bmi >= 25) addDx(mk("NC-3.3", "Overweight/obesity", [`BMI ${round(bmi, 1)} kg/m2 (${bmiClass.code.replace(/-/g, " ")})`, anthro.waistCm && anthro.waistCm > (patient.sex === "male" ? 102 : 88) ? `waist ${anthro.waistCm} cm above the ${patient.sex === "male" ? 102 : 88} cm cut-off` : null], { severity: bmi >= 35 ? "severe" : bmi >= 30 ? "moderate" : "mild" }));
-  if (energyPct !== null && energyPct < 75) addDx(mk("NI-1.4", "Inadequate energy intake", [`reported intake about ${energyPct}% of estimated energy needs`, clinical.appetite === "poor" ? "poor appetite" : null], { severity: energyPct < 50 ? "severe" : "moderate" }));
-  if (proteinPct !== null && proteinPct < 75) addDx(mk("NI-52.1", "Inadequate protein intake", [`reported protein about ${proteinPct}% of target`], { severity: proteinPct < 50 ? "severe" : "moderate" }));
-  if (flags.length) addDx(mk("NC-2.2", "Altered nutrition-related laboratory values", flags.map((f) => `${f.analyte} ${f.status}${f.value !== null ? ` (${f.value}${f.unit ? " " + f.unit : ""})` : ""}`), { specify: flags.map((f) => f.analyte).join(", ") }));
+  if (underweightAdult) mk("NC-3.1", "Underweight", [bmiSign], { severity: bmi < 16 ? "severe" : bmi < 17 ? "moderate" : "mild" });
+  if (sigLoss && !anthro.intentional) mk("NC-3.2", "Involuntary weight loss", [
+    sign(`${weightHistory.loss_percent}% weight loss over ${weightHistory.interval}`, "weight-loss", "weight history", "calculated from the supplied weights and period"),
+    anthro.usualKg ? sign(`usual ${anthro.usualKg} kg, now ${anthro.weightKg} kg`, "weight-loss", "weight history", "supplied weights") : null,
+  ], { severity: weightHistory.significance === "severe" ? "severe" : "moderate" });
+  if (!patient.child && bmi !== null && bmi >= 25) {
+    const waistCut = patient.sex === "male" ? 102 : 88;
+    mk("NC-3.3", "Overweight/obesity", [bmiSign, anthro.waistCm && anthro.waistCm > waistCut ? sign(`waist ${anthro.waistCm} cm above the ${waistCut} cm cut-off`, "waist", "anthropometry", "measured") : null], { severity: bmi >= 35 ? "severe" : bmi >= 30 ? "moderate" : "mild" });
+  }
+  if (energyPct !== null && energyPct < 75) mk("NI-1.4", "Inadequate energy intake", [
+    sign(`reported intake about ${energyPct}% of estimated energy needs`, "intake-energy", "dietary intake", "reported intake against an estimated need", energyEstimated ?? intakeLimited),
+    clinical.appetite === "poor" ? sign("poor appetite", "appetite", "clinical history", "reported, not measured", "appetite is the patient's or carer's report, not a measurement") : null,
+  ], { severity: energyPct < 50 ? "severe" : "moderate" });
+  if (proteinPct !== null && proteinPct < 75) mk("NI-52.1", "Inadequate protein intake", [
+    sign(`reported protein about ${proteinPct}% of target`, "intake-protein", "dietary intake", "reported intake against a reference target", intakeLimited),
+  ], { severity: proteinPct < 50 ? "severe" : "moderate" });
+  if (flags.length) {
+    // A flag with no value behind it is not evidence; the same analyte twice is one finding.
+    const seen = new Set();
+    const usable = flags.filter((f) => {
+      if (f.value === null || f.value === undefined) { notSupported.push({ code: "NC-2.2", reason: `${f.analyte} is flagged ${f.status} but no value was supplied` }); return false; }
+      const k = String(f.analyte).toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k); return true;
+    });
+    if (usable.length) mk("NC-2.2", "Altered nutrition-related laboratory values", usable.map((f) => sign(`${f.analyte} ${f.status} (${f.value}${f.unit ? " " + f.unit : ""})`, `lab:${String(f.analyte).toLowerCase()}`, "biochemistry", "measured result")), { specify: usable.map((f) => f.analyte).join(", ") });
+  }
   const gaps = (diet?.summary?.priority_gaps ?? []).filter((g) => g.gap_level === "likely_inadequate" && g.confidence !== "low" && !/^(energy|protein|fat|carb)/i.test(g.nutrient));
   const fibre = gaps.filter((g) => /fib/i.test(g.nutrient));
   const minerals = gaps.filter((g) => !/fib/i.test(g.nutrient) && MINERAL_RE.test(g.nutrient));
   const vitamins = gaps.filter((g) => !/fib/i.test(g.nutrient) && !MINERAL_RE.test(g.nutrient));
-  const gapSigns = (list) => list.map((g) => `${g.label ?? g.nutrient} ${g.percent_of_target ?? "?"}% of target`);
-  if (minerals.length) addDx(mk("NI-55.1", "Inadequate mineral intake", gapSigns(minerals), { specify: minerals.map((g) => g.label ?? g.nutrient).join(", "), severity: "mild" }));
-  if (vitamins.length) addDx(mk("NI-54.1", "Inadequate vitamin intake", gapSigns(vitamins), { specify: vitamins.map((g) => g.label ?? g.nutrient).join(", "), severity: "mild" }));
-  if (fibre.length) addDx(mk("NI-53.5", "Inadequate fiber intake", gapSigns(fibre), { severity: "mild" }));
+  const gapSigns = (list) => list.map((g) => sign(`${g.label ?? g.nutrient} ${g.percent_of_target ?? "?"}% of target`, `diet:${g.nutrient}`, "dietary assessment", "assessed intake against the DRI", dietDays < 3 ? `only ${dietDays} day(s) of intake were assessed` : null));
+  const gapNames = (list) => list.map((g) => g.label ?? g.nutrient).join(", ");
+  if (minerals.length) mk("NI-55.1", "Inadequate mineral intake", gapSigns(minerals), { specify: gapNames(minerals), severity: "mild" });
+  if (vitamins.length) mk("NI-54.1", "Inadequate vitamin intake", gapSigns(vitamins), { specify: gapNames(vitamins), severity: "mild" });
+  if (fibre.length) mk("NI-53.5", "Inadequate fiber intake", gapSigns(fibre), { severity: "mild" });
 
-  // merge duplicate codes (NI-5.2 can come from only one branch above) and cap
-  const order = ["NI-5.2", "NC-3.2", "NC-3.1", "NC-3.3", "NI-1.4", "NI-52.1", "NC-2.2", "NI-55.1", "NI-54.1", "NI-53.5"];
-  dx.sort((a, b) => order.indexOf(a.code) - order.indexOf(b.code));
-  const diagnoses = dx.slice(0, 6).map((d) => {
-    const problem = d.specify ? `${d.term} (${d.specify})` : d.term;
-    return { ...d, problem, pes: `${problem} related to ${d.etiology} as evidenced by ${d.signs.join("; ")}.` };
+  // Merge repeats, drop what adds nothing, then validate each survivor against the configured terminology edition.
+  const cons = consolidate(cands, CARE_PLAN_DX_ORDER);
+  const termIssues = [];
+  const coded = [];
+  for (const c of cons.kept) {
+    const chk = checkTerm(c.code, c.specify, termCtx);
+    if (!chk.ok) { termIssues.push(chk.issue); continue; }
+    coded.push({ c, chk });
+  }
+  const pub = (s) => ({ finding: s.text, source: s.source, basis: s.basis, ...(s.provisional_reason ? { assumption: s.provisional_reason } : {}) });
+  const built = coded.map(({ c, chk }) => {
+    const term = chk.row?.term ?? c.term;
+    const problem = c.specify ? `${term} (${c.specify})` : term;
+    const eti = resolveEtiology(c.code, { etiologies: clinical.etiologies, symptoms: clinical.symptoms, conditions: clinical.conditions });
+    const confirmed = c.signs.filter((s) => s.confirmed);
+    const provisional = c.signs.filter((s) => !s.confirmed);
+    const { text: etiologyText, ...etiologyDetail } = eti;
+    return {
+      code: c.code, term, problem, domain: chk.row?.domain ?? domainOfCode(c.code), status: "provisional",
+      ...(c.severity ? { severity: c.severity } : {}), ...(c.specify ? { specify: c.specify } : {}),
+      evidence_status: confirmed.length ? "supported" : "provisional_only",
+      signs: c.signs.map((s) => s.text),
+      evidence: { confirmed: confirmed.map(pub), provisional: provisional.map(pub) },
+      etiology: etiologyText, etiology_detail: etiologyDetail,
+      terminology: { edition: termCtx.edition, validated: chk.validated, ...(chk.row?.use_with_caution ? { use_with_caution: true } : {}) },
+      pes: pesText(problem, etiologyText, c.signs),
+    };
   });
-  if (dx.length > 6) warnings.push(`${dx.length - 6} lower-priority diagnoses were left out (top 6 kept).`);
+  const diagnoses = built.slice(0, 6);
+  if (built.length > 6) warnings.push(`${built.length - 6} lower-priority diagnoses were left out (top 6 kept).`);
+  for (const i of termIssues) warnings.push(i.message);
+  if (termCtx.termsError && diagnoses.length) warnings.push(`The NCP terminology could not be read (${termCtx.termsError}), so the diagnosis codes and term names were not validated against edition ${termCtx.edition}.`);
+  else if (!termCtx.terms && diagnoses.length) warnings.push(`No NCP terminology was supplied, so the diagnosis codes were not validated against edition ${termCtx.edition}.`);
+  if (diagnoses.some((d) => d.evidence_status === "provisional_only")) warnings.push("Some diagnoses rest only on provisional findings (an estimated need, a single reported intake or a self-reported symptom). Confirm the evidence before they go in the record.");
   const noDx = diagnoses.length === 0;
+  const dxTerminology = { configured_edition: termCtx.edition, validated: Boolean(termCtx.terms) && !termCtx.termsError, ...(termCtx.termsError ? { error: termCtx.termsError } : {}), issues: termIssues };
+  const dxNote = noDx
+    ? (termIssues.length ? "Candidate diagnoses were found but could not be coded against the configured NCP terminology (see terminology.issues)." : "The data supplied do not support a nutrition diagnosis. Reassess if the picture changes.")
+    : "Provisional, from rules over the supplied findings. Each sign is marked confirmed or provisional (evidence). The 'related to' part is never taken from the medical condition: it is what the clinician supplied under clinical.etiologies, a reported symptom that limits intake (provisional), or 'not stated'.";
 
   if (parts.mealPlan && energyKind === "provisional_weight_based") warnings.push("The meal plan is sized to a provisional energy estimate. Resize it once total energy needs are confirmed.");
 
@@ -416,7 +485,16 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
         refeeding_risk: refeedingRisk,
         refeeding_screen: refeedingScreenOut,
       },
-      diagnosis: { statements: diagnoses, none_identified: noDx, note: noDx ? "The data supplied do not support a nutrition diagnosis. Reassess if the picture changes." : "Provisional, from rules over the supplied evidence. The 'related to' part is only what was supplied under clinical.conditions." },
+      diagnosis: {
+        statements: diagnoses,
+        none_identified: noDx && termIssues.length === 0,
+        context_conditions: clinical.conditions,
+        terminology: dxTerminology,
+        suppressed: cons.suppressed,
+        merged_codes: cons.merged,
+        not_supported: [...cons.unsupported, ...notSupported],
+        note: dxNote,
+      },
       intervention,
       monitoring_evaluation: monitoring,
     },
@@ -602,8 +680,11 @@ function renderNote(plan, req) {
   for (const m of a.refeeding_screen?.missing_information ?? []) L.push(`- **Missing for the refeeding screen:** ${m.message}`);
   L.push("");
   L.push("## D. Nutrition diagnosis");
-  if (plan.adime.diagnosis.none_identified) L.push("No nutrition diagnosis identified from the data supplied.");
-  plan.adime.diagnosis.statements.forEach((d, i) => L.push(`${i + 1}. **${d.code}** ${d.pes}${d.severity ? ` (${d.severity})` : ""}`));
+  const dx = plan.adime.diagnosis;
+  if (dx.none_identified) L.push("No nutrition diagnosis identified from the data supplied.");
+  else if (!dx.statements.length) L.push("No diagnosis could be generated: " + dx.note);
+  dx.statements.forEach((d, i) => L.push(`${i + 1}. **${d.code}** ${d.pes}${d.severity ? ` (${d.severity})` : ""}`));
+  if (dx.statements.length && dx.context_conditions.length) L.push(`_Medical condition(s) supplied (${dx.context_conditions.join("; ")}) are context. They are not used as the cause unless the clinician links one._`);
   L.push("");
   L.push("## I. Intervention");
   const iv = plan.adime.intervention;
@@ -634,7 +715,7 @@ export function carePlanReference() {
       sections: {
         patient: "{name?, id?, sex, age_years|age_months, setting?: hospital|outpatient|community, pregnancy?: {trimester}, lactation?: {months_postpartum}}",
         anthropometry: "{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, weight_loss_intentional?, muac_mm?, waist_cm?, oedema?}",
-        clinical: "{conditions?: [text], symptoms?: [text], appetite?: good|fair|poor, context?: acute|chronic|social (for the malnutrition criteria), goal?: maintenance|weight_loss|weight_gain, stress?: [{id}], intake?: {days_negligible?, days_below_75pct?, days_below_50pct?} (days of inadequate intake, for the ASPEN refeeding screen; the 75% and 50% rows also need context acute|chronic), prefeeding_electrolytes_severely_low?: boolean (delays refeeding per ASPEN), author?}",
+        clinical: "{conditions?: [text], symptoms?: [text], appetite?: good|fair|poor, context?: acute|chronic|social (for the malnutrition criteria), goal?: maintenance|weight_loss|weight_gain, stress?: [{id}], etiologies?: [{diagnosis: 'NC-3.2' or a list of codes, text, status?: confirmed|suspected (default suspected), basis?, condition?: one of conditions}] (the clinician's 'related to' for a diagnosis; the only way a medical condition becomes a cause), intake?: {days_negligible?, days_below_75pct?, days_below_50pct?} (days of inadequate intake, for the ASPEN refeeding screen; the 75% and 50% rows also need context acute|chronic), prefeeding_electrolytes_severely_low?: boolean (delays refeeding per ASPEN), author?}",
         activity: "{pal_category?: sedentary|low_active|active|very_active, pal?, activity_factor?, activities?}",
         biochemistry: "[{analyte, value, unit}] (up to 40), as for POST /biochemistry/interpret",
         nfpe: "{sites?, findings?, aspen?} as for POST /nfpe/interpret",
@@ -643,7 +724,10 @@ export function carePlanReference() {
       },
       returns: "adime {assessment, diagnosis, intervention, monitoring_evaluation}, note {format: markdown, text}, assumptions, warnings, sections_unavailable",
       limits: [
-        "Diagnoses are provisional and rule-based. The 'related to' part is only what is supplied under clinical.conditions.",
+        "Diagnoses are provisional and rule-based. The 'related to' part is never taken from clinical.conditions: a medical condition is context (adime.diagnosis.context_conditions) and becomes a cause only when the clinician links it under clinical.etiologies. Otherwise the cause is a reported symptom that limits intake (marked provisional) or 'cause not stated'.",
+        "Each diagnosis separates evidence.confirmed (measured, or computed from measured data) from evidence.provisional (leans on an estimated need, a single reported intake, or a self-reported symptom, with the assumption stated). evidence_status is 'provisional_only' when nothing is confirmed. A finding with no value behind it is not used and is listed under not_supported.",
+        "Codes and term names are checked against the NCP terminology edition the Worker is configured for (NCP_TERMINOLOGY_VERSION, default 2006) from the ncp_diagnosis_terms table. A code that is unknown, from another edition, or a '(specify)' term without its nutrient or analyte is not generated and is reported under diagnosis.terminology.issues. If the table cannot be read, diagnoses are kept but marked not validated.",
+        "Duplicates: the same code is merged, repeated findings are counted once, and a diagnosis whose every finding already supports a higher-priority one is suppressed (adime.diagnosis.suppressed, with the reason).",
         "Condition-specific targets (kidney, diabetes, critical care, burns, pregnancy) come from their own endpoints; this note points to them.",
         "Energy: resting energy expenditure (REE) and the total energy requirement are reported separately (requirements.energy.resting_energy_expenditure, total_energy_estimate). When no equation-based total applies, the weight-based estimate is marked provisional (energy_is_provisional) and no weight-gain or weight-loss allowance is added to it.",
         "Refeeding risk, adults (18 and over): screened against ASPEN 2020 Table 3 (assessment.refeeding_screen): BMI, weight loss over its timeframe (needs weight_loss_days), duration of inadequate intake (clinical.intake) and pre-feeding potassium, phosphate and magnesium (biochemistry). Anything not supplied is listed under missing_information and never assumed normal; status 'cannot_exclude' means risk was not found but could not be ruled out. Muscle loss, fat loss and comorbidity severity are not scored. Electrolyte monitoring and thiamin text come from the stored ASPEN reference.",

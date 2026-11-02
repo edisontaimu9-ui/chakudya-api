@@ -33,6 +33,7 @@
 // own code (problemSystem + problemCode) through, or just free text.
 
 import { operationOutcome, toKg, toCm } from "./fhir.js";
+import { NCP_DEFAULT_EDITION, rowEdition } from "./pesRules.js";
 
 export const SCREENING_NOTE =
   "Screening/assessment aid only, not a diagnosis. A registered dietitian or clinician confirms findings.";
@@ -1472,6 +1473,8 @@ export function evaluateDiagnose(body, ctx) {
   if (diagnoses.length === 0) return bad("At least one 'diagnosis' part is required.");
   if (diagnoses.length > 20) return bad("At most 20 diagnoses per request.");
 
+  const edition = str(ctx.ncpEdition) ?? NCP_DEFAULT_EDITION;
+  const seenProblems = new Map();
   const entries = [];
   for (const [i, d] of diagnoses.entries()) {
     const label = `diagnosis[${i}]`;
@@ -1484,7 +1487,8 @@ export function evaluateDiagnose(body, ctx) {
     if (code && !sys && TERM_CODE_RE.test(code)) {
       if (ctx.termsError) return bad(`Nutrition diagnosis terminology lookup failed (${ctx.termsError}). Has sql/017_add_ncp_diagnosis_terms.sql been run?`, 503);
       term = ctx.terms?.[code.toUpperCase()];
-      if (!term) return bad(`${label}.problemCode "${code}" is not in the NCP diagnostic terminology (2006 edition). See GET /fhir/CodeSystem/ncp-diagnosis.`);
+      if (!term) return bad(`${label}.problemCode "${code}" is not in the NCP diagnostic terminology (${edition} edition). See GET /fhir/CodeSystem/ncp-diagnosis.`);
+      if (rowEdition(term) !== edition) return unprocessable(`${label}.problemCode "${code}" is stored as NCP terminology edition ${rowEdition(term)}, but this service is configured for edition ${edition}. It was not used.`);
     }
 
     const domain = str(d.get("domain")) ?? term?.domain;
@@ -1509,10 +1513,16 @@ export function evaluateDiagnose(body, ctx) {
     if (!["provisional", "confirmed"].includes(status)) return bad(`${label}.verificationStatus must be provisional or confirmed.`);
 
     const coding = [];
-    if (term) coding.push({ system: cs(base, "ncp-diagnosis"), version: term.edition ?? "2006", code: term.code, display: term.term });
+    if (term) coding.push({ system: cs(base, "ncp-diagnosis"), version: rowEdition(term), code: term.code, display: term.term });
     else if (sys && code) coding.push({ system: sys, code, display: str(d.get("problemDisplay")) ?? problem });
     else if (code && PROBLEM_SHORTCUTS[code]) coding.push(...PROBLEM_SHORTCUTS[code]);
     else if (code) return bad(`${label}.problemCode "${code}" needs a 'problemSystem', or use an NI-/NC-/NB- code, or one of: ${Object.keys(PROBLEM_SHORTCUTS).join(", ")}.`);
+
+    // The same problem (and the same "(specify)" text) twice in one request is a duplicate: add the extra etiology or sign to the first one instead.
+    const squash = (x) => String(x).toLowerCase().replace(/\s+/g, " ").trim();
+    const problemKey = `${term ? term.code : sys && code ? `${sys}|${code}` : squash(code ?? problem)}|${squash(specify ?? "")}`;
+    if (seenProblems.has(problemKey)) return unprocessable(`${label} repeats diagnosis[${seenProblems.get(problemKey)}] (${problem}). Put the extra etiology or sign on that diagnosis instead of sending the problem twice.`);
+    seenProblems.set(problemKey, i);
 
     const pes = `${problem} related to ${etiology.join("; ")} as evidenced by ${signs.join("; ")}.`;
     const evidenceRefs = d.all("evidence").map(str).filter(Boolean);
@@ -1551,20 +1561,20 @@ export function evaluateDiagnose(body, ctx) {
 
 /** FHIR CodeSystem for the nutrition diagnostic terminology, from the
  * ncp_diagnosis_terms rows (GET /fhir/CodeSystem/ncp-diagnosis). */
-export function buildNcpCodeSystem(base, rows) {
+export function buildNcpCodeSystem(base, rows, edition = NCP_DEFAULT_EDITION) {
   const prop = (code, description, type) => ({ code, description, type });
   return {
     resourceType: "CodeSystem",
     id: "ncp-diagnosis",
     url: cs(base, "ncp-diagnosis"),
-    version: "2006",
+    version: edition,
     name: "NcpDiagnosisTerminology",
-    title: "Nutrition Care Process nutrition diagnostic terminology (2006 edition)",
+    title: `Nutrition Care Process nutrition diagnostic terminology (${edition} edition)`,
     status: "active",
     date: "2026-10-10",
     publisher: "Chakudya Nutrition Registry",
     description:
-      "Nutrition diagnostic terms (Intake NI, Clinical NC, Behavioral-Environmental NB), 2006 edition. " +
+      `Nutrition diagnostic terms (Intake NI, Clinical NC, Behavioral-Environmental NB), ${edition} edition. ` +
       "The terminology belongs to the Academy of Nutrition and Dietetics; it is served here as reference data for coding PES statements.",
     caseSensitive: true,
     content: "complete",

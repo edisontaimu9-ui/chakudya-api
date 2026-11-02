@@ -39,7 +39,10 @@ describe("buildCarePlan, adults", () => {
     const plan = buildCarePlan(req, { energy: energyFor(patient, anthropometry), errors: {} });
     const codes = plan.adime.diagnosis.statements.map((d) => d.code);
     assert.deepEqual(codes, ["NC-3.2", "NC-3.1", "NI-1.4", "NI-52.1"]);
-    assert.match(plan.adime.diagnosis.statements[0].pes, /related to advanced HIV as evidenced by 18% weight loss/);
+    assert.match(plan.adime.diagnosis.statements[0].pes, /related to cause not stated \(to be confirmed by the dietitian\) as evidenced by 18% weight loss/);
+    // the condition is context, never the cause: it may be named only in the note saying it was not used
+    for (const d of plan.adime.diagnosis.statements) assert.doesNotMatch(`${d.etiology} ${d.pes}`, /HIV/);
+    assert.deepEqual(plan.adime.diagnosis.context_conditions, ["advanced HIV"]);
     assert.equal(plan.adime.intervention.prescription.energy_kcal, 1230);
     assert.equal(plan.adime.assessment.refeeding_risk.possible, true);
     assert.ok(plan.warnings.some((w) => /weight-based estimate/.test(w)));
@@ -197,4 +200,177 @@ describe("energy: REE, total estimate, provisional figures, refeeding", () => {
 
 test("reference lists the sections", () => {
   assert.ok(carePlanReference().data.sections.anthropometry);
+});
+
+// ─── PES generation: etiology, evidence, terminology, duplicates ──────────
+
+describe("PES: etiology is never the medical condition by default", () => {
+  const patient = { sex: "female", age_years: 34, setting: "hospital" };
+  const a = { weight_kg: 41, height_cm: 160, usual_weight_kg: 50, weight_loss_days: 91 };
+  const build = (clinical, extra = {}) => buildCarePlan(parse({ patient, anthropometry: a, clinical, diet: { energy_kcal: 700, protein_g: 25 } }), { energy: energyFor(patient, a), errors: {}, ...extra });
+
+  test("one condition is not stamped on every diagnosis as its cause", () => {
+    const plan = build({ conditions: ["advanced HIV"] });
+    const st = plan.adime.diagnosis.statements;
+    assert.ok(st.length >= 3);
+    for (const d of st) {
+      assert.equal(d.etiology_detail.status, "not_established", d.code);
+      assert.match(d.pes, /cause not stated/);
+    }
+    assert.match(plan.note.text, /Medical condition\(s\) supplied \(advanced HIV\) are context/);
+  });
+  test("the clinician can link a condition to one diagnosis, and only that one", () => {
+    const plan = build({ conditions: ["advanced HIV"], etiologies: [{ diagnosis: "NC-3.2", text: "wasting with advanced HIV", status: "confirmed", condition: "advanced HIV", basis: "clinic review 12 Oct" }] });
+    const wl = plan.adime.diagnosis.statements.find((d) => d.code === "NC-3.2");
+    assert.match(wl.pes, /related to wasting with advanced HIV as evidenced by/);
+    assert.equal(wl.etiology_detail.status, "confirmed");
+    assert.deepEqual(wl.etiology_detail.linked_conditions, ["advanced HIV"]);
+    const uw = plan.adime.diagnosis.statements.find((d) => d.code === "NC-3.1");
+    assert.match(uw.pes, /cause not stated/);
+  });
+  test("a suspected etiology stays marked as suspected", () => {
+    const plan = build({ etiologies: [{ diagnosis: "NC-3.1", text: "limited access to food" }] });
+    const uw = plan.adime.diagnosis.statements.find((d) => d.code === "NC-3.1");
+    assert.equal(uw.etiology_detail.status, "provisional");
+    assert.match(uw.pes, /limited access to food \(suspected, to be confirmed\)/);
+  });
+  test("a reported symptom that limits intake is a provisional cause for the intake diagnoses only", () => {
+    const plan = build({ symptoms: ["nausea"] });
+    const byCode = Object.fromEntries(plan.adime.diagnosis.statements.map((d) => [d.code, d]));
+    assert.equal(byCode["NI-1.4"].etiology_detail.status, "provisional");
+    assert.match(byCode["NI-1.4"].pes, /related to nausea \(reported, to be confirmed\)/);
+    assert.equal(byCode["NC-3.1"].etiology_detail.status, "not_established");
+  });
+  test("a link to a condition that was not supplied is a 400", () => {
+    const r = parseCarePlanRequest({ patient, anthropometry: a, clinical: { conditions: ["TB"], etiologies: [{ diagnosis: "NC-3.2", text: "x", condition: "advanced HIV" }] } });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /clinical\.conditions/);
+  });
+});
+
+describe("PES: confirmed evidence is kept apart from provisional assumptions", () => {
+  const patient = { sex: "female", age_years: 34, setting: "hospital" };
+  const a = { weight_kg: 41, height_cm: 160, usual_weight_kg: 50, weight_loss_days: 91 };
+
+  test("measured weight findings are confirmed; intake judged against a provisional estimate is not", () => {
+    const req = parse({ patient, anthropometry: a, clinical: { appetite: "poor" }, diet: { energy_kcal: 700, protein_g: 25 } });
+    const plan = buildCarePlan(req, { energy: energyFor(patient, a), errors: {} });
+    const by = Object.fromEntries(plan.adime.diagnosis.statements.map((d) => [d.code, d]));
+    assert.equal(by["NC-3.2"].evidence_status, "supported");
+    assert.equal(by["NC-3.2"].evidence.provisional.length, 0);
+    assert.equal(by["NC-3.1"].evidence.confirmed[0].basis, "calculated from the supplied weight and height");
+    // energy: the need is a provisional weight-based figure, and the appetite is self-reported -> nothing confirmed
+    assert.equal(by["NI-1.4"].evidence_status, "provisional_only");
+    assert.equal(by["NI-1.4"].evidence.confirmed.length, 0);
+    assert.match(by["NI-1.4"].evidence.provisional[0].assumption, /provisional weight-based energy estimate/);
+    assert.match(by["NI-1.4"].pes, /as evidenced by \[provisional, to be confirmed: reported intake about \d+% of estimated energy needs; poor appetite\]/);
+    // protein: a single reported value is limited, but the target is not an estimate of need
+    assert.match(by["NI-52.1"].evidence.provisional[0].assumption, /single reported value/);
+    assert.ok(plan.warnings.some((w) => /rest only on provisional findings/.test(w)));
+  });
+  test("a multi-day dietary assessment gives confirmed nutrient-gap findings; a short one does not", () => {
+    const a2 = { weight_kg: 60, height_cm: 165 };
+    const pat = { sex: "female", age_years: 28 };
+    const gap = { nutrient: "iron", label: "Iron", gap_level: "likely_inadequate", confidence: "high", percent_of_target: 40 };
+    const run = (days) => buildCarePlan(parse({ patient: pat, anthropometry: a2 }), { energy: energyFor(pat, a2), diet: { days_assessed: days, summary: { headline: "gaps", gap_counts: {}, priority_gaps: [gap] } }, errors: {} }).adime.diagnosis.statements.find((d) => d.code === "NI-55.1");
+    assert.equal(run(3).evidence_status, "supported");
+    const short = run(1);
+    assert.equal(short.evidence_status, "provisional_only");
+    assert.match(short.evidence.provisional[0].assumption, /only 1 day\(s\)/);
+  });
+  test("a lab flag with no value is not evidence; the same analyte twice counts once", () => {
+    const a2 = { weight_kg: 60, height_cm: 165 };
+    const pat = { sex: "female", age_years: 28 };
+    const biochem = { summary: { headline: "x" }, results: [
+      { analyte: "haemoglobin", status: "low", value: 8, unit: "g/dL" },
+      { analyte: "Haemoglobin", status: "low", value: 8, unit: "g/dL" },
+      { analyte: "ferritin", status: "low" },
+    ] };
+    const plan = buildCarePlan(parse({ patient: pat, anthropometry: a2, biochemistry: [{ analyte: "haemoglobin", value: 8, unit: "g/dL" }] }), { energy: energyFor(pat, a2), biochem, errors: {} });
+    const d = plan.adime.diagnosis.statements.find((x) => x.code === "NC-2.2");
+    assert.equal(d.signs.length, 1);
+    assert.equal(d.specify, "haemoglobin");
+    assert.ok(plan.adime.diagnosis.not_supported.some((x) => x.code === "NC-2.2" && /ferritin.*no value/.test(x.reason)));
+  });
+  test("labs flagged only without values give no NC-2.2 at all", () => {
+    const a2 = { weight_kg: 60, height_cm: 165 };
+    const pat = { sex: "female", age_years: 28 };
+    const plan = buildCarePlan(parse({ patient: pat, anthropometry: a2, biochemistry: [{ analyte: "ferritin", value: 5, unit: "ug/L" }] }), { energy: energyFor(pat, a2), biochem: { results: [{ analyte: "ferritin", status: "low" }] }, errors: {} });
+    assert.equal(plan.adime.diagnosis.statements.length, 0);
+    assert.equal(plan.adime.diagnosis.none_identified, true);
+  });
+});
+
+describe("PES: codes are validated against the configured terminology edition", () => {
+  const patient = { sex: "female", age_years: 34, setting: "hospital" };
+  const a = { weight_kg: 41, height_cm: 160, usual_weight_kg: 50, weight_loss_days: 91 };
+  const row = (code, term, over = {}) => ({ code, term, domain: code.startsWith("NI") ? "intake" : "clinical", specify_required: false, use_with_caution: false, edition: "2006", ...over });
+  const TERMS = { "NC-3.2": row("NC-3.2", "Involuntary weight loss"), "NC-3.1": row("NC-3.1", "Underweight") };
+  const run = (terminology) => buildCarePlan(parse({ patient, anthropometry: a }), { energy: energyFor(patient, a), errors: {} }, { terminology });
+
+  test("known codes in the configured edition validate, and the stored term text is used", () => {
+    const plan = run({ edition: "2006", terms: { ...TERMS, "NC-3.1": row("NC-3.1", "Underweight (stored wording)") } });
+    const st = plan.adime.diagnosis.statements;
+    assert.deepEqual(st.map((d) => d.code), ["NC-3.2", "NC-3.1"]);
+    assert.ok(st.every((d) => d.terminology.validated === true && d.terminology.edition === "2006"));
+    assert.equal(st[1].term, "Underweight (stored wording)");
+    assert.equal(plan.adime.diagnosis.terminology.validated, true);
+    assert.equal(plan.adime.diagnosis.terminology.configured_edition, "2006");
+  });
+  test("a code missing from the terminology is not generated, and the plan says why", () => {
+    const plan = run({ edition: "2006", terms: { "NC-3.2": TERMS["NC-3.2"] } });
+    assert.deepEqual(plan.adime.diagnosis.statements.map((d) => d.code), ["NC-3.2"]);
+    assert.equal(plan.adime.diagnosis.terminology.issues[0].kind, "unknown_code");
+    assert.ok(plan.warnings.some((w) => /NC-3\.1 is not in the NCP diagnostic terminology/.test(w)));
+  });
+  test("a row from another edition than the configured one is refused", () => {
+    const plan = run({ edition: "2006", terms: { "NC-3.2": TERMS["NC-3.2"], "NC-3.1": row("NC-3.1", "Underweight", { edition: "2020" }) } });
+    assert.deepEqual(plan.adime.diagnosis.statements.map((d) => d.code), ["NC-3.2"]);
+    assert.equal(plan.adime.diagnosis.terminology.issues[0].kind, "edition_mismatch");
+  });
+  test("when every candidate is refused the note does not claim there is no diagnosis", () => {
+    const plan = run({ edition: "2020", terms: TERMS });
+    assert.equal(plan.adime.diagnosis.statements.length, 0);
+    assert.equal(plan.adime.diagnosis.none_identified, false);
+    assert.match(plan.adime.diagnosis.note, /could not be coded/);
+    assert.doesNotMatch(plan.note.text, /No nutrition diagnosis identified/);
+  });
+  test("a failed terminology read keeps the diagnoses and marks them not validated", () => {
+    const plan = run({ edition: "2006", error: "ncp_diagnosis_terms returned no rows" });
+    assert.deepEqual(plan.adime.diagnosis.statements.map((d) => d.code), ["NC-3.2", "NC-3.1"]);
+    assert.ok(plan.adime.diagnosis.statements.every((d) => d.terminology.validated === false));
+    assert.equal(plan.adime.diagnosis.terminology.validated, false);
+    assert.ok(plan.warnings.some((w) => /could not be read.*not validated/.test(w)));
+  });
+  test("no terminology supplied at all is stated, not silently accepted", () => {
+    const plan = run(undefined);
+    assert.ok(plan.warnings.some((w) => /No NCP terminology was supplied/.test(w)));
+  });
+  test("a (specify) term without its specify text is refused", () => {
+    const a2 = { weight_kg: 60, height_cm: 165 };
+    const pat = { sex: "female", age_years: 28 };
+    const parts = { energy: energyFor(pat, a2), diet: { days_assessed: 3, summary: { headline: "g", gap_counts: {}, priority_gaps: [{ nutrient: "iron", label: "Iron", gap_level: "likely_inadequate", confidence: "high", percent_of_target: 40 }] } }, errors: {} };
+    const plan = buildCarePlan(parse({ patient: pat, anthropometry: a2 }), parts, { terminology: { edition: "2006", terms: { "NI-55.1": row("NI-55.1", "Inadequate mineral intake", { specify_required: true }) } } });
+    assert.equal(plan.adime.diagnosis.statements[0].specify, "Iron");
+    assert.equal(plan.adime.diagnosis.statements[0].problem, "Inadequate mineral intake (Iron)");
+  });
+});
+
+describe("PES: duplicates and redundancy", () => {
+  test("the output never carries the same code twice", () => {
+    const patient = { sex: "female", age_years: 34, setting: "hospital" };
+    const a = { weight_kg: 41, height_cm: 160, usual_weight_kg: 50, weight_loss_days: 91 };
+    const plan = buildCarePlan(parse({ patient, anthropometry: a, diet: { energy_kcal: 700, protein_g: 25 } }), { energy: energyFor(patient, a), errors: {} });
+    const codes = plan.adime.diagnosis.statements.map((d) => d.code);
+    assert.equal(new Set(codes).size, codes.length);
+    for (const d of plan.adime.diagnosis.statements) assert.equal(new Set(d.signs.map((s) => s.toLowerCase())).size, d.signs.length);
+  });
+  test("the diagnosis section reports what was merged, suppressed and unsupported (empty when nothing was)", () => {
+    const patient = { sex: "male", age_years: 30 };
+    const a = { weight_kg: 64, height_cm: 168 };
+    const plan = buildCarePlan(parse({ patient, anthropometry: a, activity: { pal_category: "active" } }), { energy: energyFor(patient, a, "active"), errors: {} });
+    assert.deepEqual(plan.adime.diagnosis.suppressed, []);
+    assert.deepEqual(plan.adime.diagnosis.merged_codes, []);
+    assert.deepEqual(plan.adime.diagnosis.not_supported, []);
+  });
 });

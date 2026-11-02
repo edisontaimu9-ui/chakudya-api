@@ -779,7 +779,8 @@ import { handleSignupWebhook } from "./signupNotify.js";
 import { sendDeveloperEmail } from "./welcomeEmail.js";
 import { handleAdminSummary, runScheduledSummaries } from "./summaryEmail.js";
 import { generateMealPlan, mealPlanReference, FOOD_SELECT as MEAL_FOOD_SELECT } from "./mealPlan.js";
-import { parseCarePlanRequest, buildCarePlan, carePlanReference } from "./carePlan.js";
+import { parseCarePlanRequest, buildCarePlan, carePlanReference, CARE_PLAN_DX_ORDER } from "./carePlan.js";
+import { configuredEdition } from "./pesRules.js";
 import { notifyApiError } from "./errorNotify.js";
 import { notifyAuthFailure, notifyAdminDenied, notifyRateLimited } from "./securityNotify.js";
 import { computeEnergyRequirements, energyFactorCatalog } from "./energyEngine.js";
@@ -3926,14 +3927,14 @@ const fhirOperationFor = (param, action) => governanceOperationFor(param, action
 
 // NCP operations (src/fhirNcp.js) — pure functions, no DB. Stateless: the
 // request body is never stored or logged by this handler.
-async function handleFhirNcpOperation(request, url, db, param, operation) {
+async function handleFhirNcpOperation(request, url, db, param, operation, env) {
   let body;
   try {
     body = await request.json();
   } catch {
     return json(operationOutcome("error", "Invalid JSON body."), 400);
   }
-  const ctx = { base: url.origin, now: new Date().toISOString() };
+  const ctx = { base: url.origin, now: new Date().toISOString(), ncpEdition: configuredEdition(env) };
   const rc = FHIR_REQUEST_CONTEXT.get(request);
   if (rc) rc.subject = auditSubject(body); // used only if FHIR_AUDIT_INCLUDE_PATIENT=true
 
@@ -3963,12 +3964,13 @@ async function handleFhirNcpOperation(request, url, db, param, operation) {
 }
 
 // GET /fhir/CodeSystem/ncp-diagnosis — the terminology as a FHIR CodeSystem.
-async function handleFhirNcpCodeSystem(url, db) {
+async function handleFhirNcpCodeSystem(url, db, env) {
   const { ok, status, body: rows } = await db.select("ncp_diagnosis_terms", { limit: 200, order: "code.asc" });
   if (!ok || !Array.isArray(rows)) {
     return json(operationOutcome("error", rows?.message || "Terminology query failed (has sql/017 been run?)"), status || 500);
   }
-  return json(buildNcpCodeSystem(url.origin, rows));
+  const edition = configuredEdition(env);
+  return json(buildNcpCodeSystem(url.origin, rows.filter((r) => (r.edition || "2006") === edition), edition));
 }
 
 // ─── SERVING-SIZE INTELLIGENCE ─────────────────────────────────────────────
@@ -5580,6 +5582,20 @@ async function handleEnteralCalculate(body, db) {
  * and hands their results to buildCarePlan() (src/carePlan.js), which assembles the ADIME note. An engine that fails is reported under
  * sections_unavailable and the rest of the note is still returned. Writes nothing.
  */
+/** The NCP terms the care plan can propose, read once from ncp_diagnosis_terms for the configured edition. A failed read is reported to buildCarePlan, never hidden. */
+async function loadCarePlanTerminology(db, env) {
+  const edition = configuredEdition(env);
+  try {
+    const { ok, body: rows } = await db.select("ncp_diagnosis_terms", { filters: { code: `in.(${CARE_PLAN_DX_ORDER.join(",")})` }, limit: 100 });
+    // No rows at all means the terminology is not loaded (sql/017 not run), not that every code is unknown: report it, do not drop the diagnoses.
+    if (ok && Array.isArray(rows) && rows.length === 0) return { edition, error: "ncp_diagnosis_terms returned no rows (has sql/017_add_ncp_diagnosis_terms.sql been run?)" };
+    if (ok && Array.isArray(rows)) return { edition, terms: Object.fromEntries(rows.map((r) => [r.code, r])) };
+    return { edition, error: rows?.message || "query failed" };
+  } catch (e) {
+    return { edition, error: e?.message || "query failed" };
+  }
+}
+
 async function handleCarePlan(request, db, env) {
   const body = await parseBody(request);
   if (body === null) return err("Invalid JSON body");
@@ -5658,7 +5674,8 @@ async function handleCarePlan(request, db, env) {
   await Promise.all(jobs);
 
   // 3. Assemble. A meal plan needs the prescription, so build once, plan, then build again with the plan attached.
-  let plan = buildCarePlan(req, parts);
+  const terminology = await loadCarePlanTerminology(db, env);
+  let plan = buildCarePlan(req, parts, { terminology });
   // Refeeding risk: the starting target and the eventual goal are separate. The starting target comes from the stored ASPEN refeeding reference
   // (the same calculator as POST /refeeding/initiation), not from this module.
   if (plan.adime.assessment.refeeding_risk && !(patient.child && plan.adime.intervention.prescription.energy_status === "by_protocol")) {
@@ -5669,7 +5686,7 @@ async function handleCarePlan(request, db, env) {
       if (!r.ok) throw new Error(r.error);
       return r.data;
     });
-    plan = buildCarePlan(req, parts);
+    plan = buildCarePlan(req, parts, { terminology });
   }
   if (req.mealPlan) {
     const rx = plan.adime.intervention.prescription;
@@ -5685,7 +5702,7 @@ async function handleCarePlan(request, db, env) {
         return mp.data;
       });
     }
-    plan = buildCarePlan(req, parts);
+    plan = buildCarePlan(req, parts, { terminology });
   }
   return success(plan, { message: "Care plan (ADIME)" });
 }
@@ -8742,7 +8759,7 @@ function handleRoot(env) {
         "GET  /dietary-assessment/reference   (API key) → assessable nutrients, status definitions, accepted input, method notes",
       ],
       "care-plan": [
-        "POST /care-plan/adime   (API key) → body {patient:{sex, age_years|age_months, setting?, name?, id?, pregnancy?, lactation?}, anthropometry:{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, muac_mm?, oedema?}, clinical?:{conditions?, symptoms?, appetite?, context?, goal?, stress?, intake?:{days_negligible?, days_below_75pct?, days_below_50pct?}, prefeeding_electrolytes_severely_low?}, activity?, biochemistry?:[{analyte,value,unit}], nfpe?, diet?:{days}|{energy_kcal,protein_g}, meal_plan?: true|{...}} → a finished ADIME note: assessment, provisional PES diagnoses, energy and protein prescription, goals and strategies, optional meal plan, monitoring and evaluation, plus the note as Markdown. Draft for clinician review.",
+        "POST /care-plan/adime   (API key) → body {patient:{sex, age_years|age_months, setting?, name?, id?, pregnancy?, lactation?}, anthropometry:{weight_kg, height_cm?, usual_weight_kg?, weight_loss_pct?, weight_loss_days?, muac_mm?, oedema?}, clinical?:{conditions?, symptoms?, appetite?, context?, goal?, stress?, etiologies?:[{diagnosis:'NC-3.2', text, status?, basis?, condition?}], intake?:{days_negligible?, days_below_75pct?, days_below_50pct?}, prefeeding_electrolytes_severely_low?}, activity?, biochemistry?:[{analyte,value,unit}], nfpe?, diet?:{days}|{energy_kcal,protein_g}, meal_plan?: true|{...}} → a finished ADIME note: assessment, provisional PES diagnoses, energy and protein prescription, goals and strategies, optional meal plan, monitoring and evaluation, plus the note as Markdown. Draft for clinician review.",
         "GET  /care-plan/reference   (API key) → inputs, outputs and limits",
       ],
       "meal-plan": [
@@ -10033,7 +10050,7 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       }
       {
         const ncpOp = request.method === "POST" ? fhirOperationFor(param, action) : null;
-        if (ncpOp) return await handleFhirNcpOperation(request, url, db, param, ncpOp);
+        if (ncpOp) return await handleFhirNcpOperation(request, url, db, param, ncpOp, env);
         if (fhirOperationFor(param, action)) return err("Method not allowed", 405);
         // Built-in assessment forms (src/fhirAssessment.js): GET /fhir/Questionnaire[/{id}]
         if (param === "Questionnaire") {
@@ -10048,7 +10065,7 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         }
         if (param === "CodeSystem" && action === "ncp-diagnosis") {
           if (request.method !== "GET") return err("Method not allowed", 405);
-          return await handleFhirNcpCodeSystem(url, db);
+          return await handleFhirNcpCodeSystem(url, db, env);
         }
         // Static conformance resources: every CodeSystem / OperationDefinition /
         // StructureDefinition URL the facade emits resolves here.
