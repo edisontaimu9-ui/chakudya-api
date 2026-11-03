@@ -165,6 +165,7 @@ export async function sendToOpenmrs(env, resources, fetchImpl = fetch) {
   for (const r of resources) {
     const res = await call(fetchImpl, `${target.base}/Observation`, { method: "POST", headers: target.headers, body: JSON.stringify(r) });
     if (!res) { results.push({ code: r.code.coding[0].code, ok: false, error: "network_error" }); continue; }
+    if (blockedByGateway(res)) { results.push({ code: r.code.coding[0].code, ok: false, status: res.status, error: "blocked_by_gateway" }); continue; }
     let body = null;
     try { body = await res.json(); } catch { /* empty or non-JSON reply */ }
     if (res.ok) {
@@ -179,12 +180,19 @@ export async function sendToOpenmrs(env, resources, fetchImpl = fetch) {
   return { sent: pushed === resources.length && resources.length > 0, pushed, failed: results.length - pushed, results };
 }
 
+/** A bot-protection page (for example a Cloudflare challenge) answers with HTML, not FHIR, so it is not a login problem. */
+export function blockedByGateway(res) {
+  const h = (n) => res.headers?.get?.(n) || "";
+  return h("cf-mitigated") === "challenge" || (res.status >= 400 && /text\/html/i.test(h("content-type")));
+}
+
 /** Checks the FHIR endpoint and the credentials. */
 export async function checkOpenmrs(env, fetchImpl = fetch) {
   const target = resolveOpenmrs(env);
   if (target.error) return { ok: false, reason: target.error };
   const res = await call(fetchImpl, `${target.base}/metadata`, { method: "GET", headers: target.headers });
   if (!res) return { ok: false, reason: "network_error" };
+  if (blockedByGateway(res)) return { ok: false, reason: "blocked_by_gateway", status: res.status };
   if (res.status === 401 || res.status === 403) return { ok: false, reason: "login_rejected", status: res.status };
   if (!res.ok) return { ok: false, reason: `http_${res.status}`, status: res.status };
   let body = null;

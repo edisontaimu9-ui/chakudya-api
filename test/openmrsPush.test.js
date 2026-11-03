@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveOpenmrs, parseConceptMap, collectObservations, growthNote, buildOpenmrsObservations, sendToOpenmrs, checkOpenmrs, handleOpenmrs, outcomeMessage } from "../src/openmrsPush.js";
+import { blockedByGateway, resolveOpenmrs, parseConceptMap, collectObservations, growthNote, buildOpenmrsObservations, sendToOpenmrs, checkOpenmrs, handleOpenmrs, outcomeMessage } from "../src/openmrsPush.js";
 
 const mk = (status, body) => new Response(JSON.stringify(body), { status });
 const helpers = {
@@ -101,6 +101,9 @@ test("outcome message is short and single line", () => {
 test("status check: ok, rejected login, unreachable", async () => {
   assert.deepEqual(await checkOpenmrs(env, async () => mk(200, { fhirVersion: "4.0.1", software: { name: "OpenMRS", version: "2.x" } })), { ok: true, fhir_version: "4.0.1", software: "OpenMRS", software_version: "2.x" });
   assert.equal((await checkOpenmrs(env, async () => mk(401, {}))).reason, "login_rejected");
+  const challenge = async () => new Response("<html>Just a moment...</html>", { status: 403, headers: { "content-type": "text/html", "cf-mitigated": "challenge" } });
+  assert.equal((await checkOpenmrs(env, challenge)).reason, "blocked_by_gateway");
+  assert.equal(blockedByGateway(new Response("{}", { status: 403, headers: { "content-type": "application/json" } })), false);
   assert.equal((await checkOpenmrs(env, async () => { throw new Error("x"); })).reason, "network_error");
 });
 
