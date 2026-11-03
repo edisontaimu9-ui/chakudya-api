@@ -2795,6 +2795,9 @@ Setup: run `sql/037_add_surveillance.sql` in Supabase and keep `SURVEILLANCE_STO
 | `POST /surveillance/report?send=true` | admin key | Send the surveillance report email now. It also goes out automatically every Monday 07:00 Malawi time (needs `SURVEILLANCE_STORE=true` and the `GMAIL_*` secrets) |
 | `GET /surveillance/dhis2?month=YYYY-MM` | admin key | Preview the DHIS2 dataValueSet for a month (default: last month) plus mapping gaps. Sends nothing |
 | `POST /surveillance/dhis2?month=YYYY-MM&send=true` | admin key | Push that month to DHIS2, directly or through OpenHIM, now. Runs automatically on day 2 of each month when `DHIS2_PUSH="true"`. Aggregates only; small cells are never sent |
+| `POST /openmrs/push` | admin key | Preview what would be written to an OpenMRS patient chart. Body: `patient` (OpenMRS uuid), optional `encounter`, and `bundle` (from `$evaluate-growth`) or `observations`. Sends nothing |
+| `POST /openmrs/push?send=true` | admin key | Write the growth measurements to OpenMRS through its FHIR R4 module (one Observation per measurement, z-score and status in the note). Needs `OPENMRS_URL` and credentials |
+| `GET /openmrs/status` | admin key | Check that the OpenMRS FHIR endpoint is reachable and the login works |
 
 ### Sending records
 

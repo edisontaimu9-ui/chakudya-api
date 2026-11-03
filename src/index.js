@@ -780,6 +780,7 @@ import { sendDeveloperEmail } from "./welcomeEmail.js";
 import { handleAdminSummary, runScheduledSummaries } from "./summaryEmail.js";
 import { handleSurveillanceReport, runScheduledSurveillanceReport } from "./surveillanceEmail.js";
 import { handleDhis2, runScheduledDhis2Push } from "./dhis2Push.js";
+import { handleOpenmrs } from "./openmrsPush.js";
 import { generateMealPlan, mealPlanReference, FOOD_SELECT as MEAL_FOOD_SELECT } from "./mealPlan.js";
 import { parseCarePlanRequest, buildCarePlan, carePlanReference, CARE_PLAN_DX_ORDER } from "./carePlan.js";
 import { configuredEdition } from "./pesRules.js";
@@ -1467,6 +1468,9 @@ function routePolicy(resource, method, param, action) {
       ? { auth: "key", rate: { limit: 30, windowSeconds: 60, scope: "ip" } }
       : { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
+
+  // OpenMRS push (src/openmrsPush.js): writes patient-level growth Observations into a clinic EHR, so admin key only.
+  if (resource === "openmrs") return { auth: "admin", rate: { limit: 20, windowSeconds: 60, scope: "admin" } };
 
   // Nutrition Research & Surveillance Engine (src/surveillance.js). Sending anonymised records and reading the reference
   // need any valid key; the analysis reads (summary, hotspots, trends, alerts, insights) need an admin key.
@@ -10302,6 +10306,10 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
 
     case "growth": {
       return await handleGrowth(request, url, db, param || null);
+    }
+
+    case "openmrs": {
+      return await handleOpenmrs(request, env, param || null, { success, err, json, parseBody });
     }
 
     case "surveillance": {
