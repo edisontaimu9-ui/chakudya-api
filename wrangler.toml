@@ -126,7 +126,7 @@ SURVEILLANCE_MIN_CELL = "10"
 # through OpenMRS's FHIR R4 module. Patient-level data, admin key only, nothing stored here. Off until OPENMRS_URL is set.
 #   Secrets: OPENMRS_USERNAME, OPENMRS_PASSWORD (use a dedicated low-privilege OpenMRS user). Check with GET /openmrs/status.
 #   Optional OPENMRS_CONCEPT_MAP maps LOINC codes to the clinic's own concept codes (see the header of src/openmrsPush.js).
-# OPENMRS_URL = "https://demo.openmrs.org/openmrs/ws/fhir2/R4"
+OPENMRS_URL = "https://demo.openmrs.org/openmrs/ws/fhir2/R4"
 
 # Telegram notifications (src/notify.js). TELEGRAM_MAX_PER_HOUR (optional [var], default 30) caps non-critical alerts per hour.
 # Health flips (healthy <-> degraded) go to Telegram as well as ALERT_WEBHOOK_URL, using the same ALERT_CONFIRM_CHECKS rule.
