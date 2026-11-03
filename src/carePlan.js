@@ -16,6 +16,7 @@
 import { whoAdultBmiClass, weightLossSignificance } from "./fhirNcp.js";
 import { screenAdultRefeedingRisk, electrolyteStatus } from "./refeedingRiskScreen.js";
 import { normalizeSexMF } from "./energyEngine.js";
+import { findMissingInformation, buildClinicalWarnings, dataCompleteness, inputQualityWarnings } from "./carePlanGaps.js";
 import { NCP_DEFAULT_EDITION, parseEtiologies, resolveEtiology, sign, checkTerm, consolidate, pesText, domainOfCode } from "./pesRules.js";
 
 /** Priority order of the diagnoses this module can propose, which is also the list of NCP codes the route loads from ncp_diagnosis_terms. */
@@ -123,16 +124,22 @@ export function parseCarePlanRequest(body) {
     else return bad("'meal_plan' must be true or an object of /meal-plan/generate options (days, meals_per_day, diet, avoid, month, ...)");
   }
 
-  return {
-    ok: true,
-    data: {
+  const data = {
       patient: { name: str(p.name, 80) || null, id: str(p.id, 60) || null, sex, ageMonths, ageYears: ageMonths / 12, child: ageMonths <= 228, setting, pregnancy: isObj(p.pregnancy) ? p.pregnancy : null, lactation: isObj(p.lactation) ? p.lactation : null },
       anthro: { weightKg, heightCm, usualKg, lossPct, lossDays, muacMm, waistCm, oedema: a.oedema === true, intentional: a.weight_loss_intentional === true },
       clinical: { conditions, symptoms, appetite, context, goal, stress: c.stress ?? [], etiologies: etio.data, author: str(c.author, 80) || null, intake: intakeHistory, electrolytesSeverelyLow: c.prefeeding_electrolytes_severely_low === true },
       activity: { pal_category: act.pal_category, pal: act.pal, activity_factor: act.activity_factor, activity_position: act.activity_position, activities: act.activities },
       biochem, nfpe: body.nfpe ?? null, diet: isObj(body.diet) ? body.diet : null, intake, mealPlan,
-    },
+      // What the caller actually sent, so "not provided" can be told apart from "provided and empty" (symptoms: [] means none reported).
+      provided: {
+        oedema: present(a.oedema), intentional: present(a.weight_loss_intentional), usual: present(a.usual_weight_kg), lossPct: present(a.weight_loss_pct),
+        symptoms: c.symptoms !== undefined, conditions: c.conditions !== undefined, appetite: present(c.appetite), context: present(c.context),
+        intakeHistory: c.intake !== undefined, diet: body.diet !== undefined, nfpe: body.nfpe !== undefined, biochem: body.biochemistry !== undefined,
+        pregnancyField: p.pregnancy !== undefined || p.lactation !== undefined,
+      },
   };
+  data.inputWarnings = inputQualityWarnings(body, data);
+  return { ok: true, data };
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────
@@ -468,6 +475,16 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   // — Monitoring and evaluation —
   const monitoring = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init });
 
+  // — Missing information and structured clinical warnings (additive; the plain-text `warnings` above are unchanged) —
+  const gapCtx = {
+    bmi, lossPct, weightHistory, malnourished, childAcute, acute, screen, refeedingRisk, flags, specialist, energyKind, energyPct, proteinPct, diagnoses,
+    parts, dietDays, hasDietDays: dietDays > 0, hasLabs: Boolean(parts.biochem?.results?.length),
+    mealPlanRequested: Boolean(req.mealPlan), mealPlanAvoid: Boolean(Array.isArray(req.mealPlan?.avoid) ? req.mealPlan.avoid.length : req.mealPlan?.avoid),
+    termValidated: Boolean(termCtx.terms) && !termCtx.termsError,
+  };
+  const missingInformation = findMissingInformation(req, gapCtx);
+  const clinicalWarnings = buildClinicalWarnings(req, { ...gapCtx, missing: missingInformation, inputWarnings: req.inputWarnings ?? [] });
+
   const plan = {
     subject: { name: patient.name, id: patient.id, sex: patient.sex, age_years: round(patient.ageYears, 2), age_months: patient.ageMonths, setting: patient.setting, group: patient.child ? "child_or_adolescent" : "adult" },
     generated_at: opts.now ?? new Date().toISOString(),
@@ -499,6 +516,7 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
       monitoring_evaluation: monitoring,
     },
     assumptions, warnings, sections_unavailable: unavailable,
+    missing_information: missingInformation, clinical_warnings: clinicalWarnings, data_completeness: dataCompleteness(missingInformation),
     sources: [CARE_PLAN_SOURCE], disclaimer: DISCLAIMER,
   };
   plan.note = { format: "markdown", text: renderNote(plan, req) };
@@ -696,6 +714,18 @@ function renderNote(plan, req) {
   L.push("## M&E. Monitoring and evaluation");
   L.push(`Next review: ${plan.adime.monitoring_evaluation.next_review}.`);
   for (const m of plan.adime.monitoring_evaluation.indicators) L.push(`- ${m.indicator}: ${m.target} (${m.frequency}).`);
+  const urgent = (plan.clinical_warnings ?? []).filter((x) => x.severity === "critical" || x.severity === "high");
+  if (urgent.length) {
+    L.push("");
+    L.push("## Clinical warnings");
+    for (const x of urgent) L.push(`- **${x.severity.toUpperCase()}:** ${x.message} ${x.action}`);
+  }
+  const gaps = (plan.missing_information ?? []).filter((x) => x.importance !== "useful");
+  if (gaps.length) {
+    L.push("");
+    L.push("## Missing information (not assumed)");
+    for (const x of gaps) L.push(`- **${x.importance}:** ${x.item}${x.supply_as ? ` (send as ${x.supply_as})` : ""}`);
+  }
   if (plan.assumptions.length || plan.warnings.length) {
     L.push("");
     L.push("## Notes for the reviewer");
@@ -722,8 +752,9 @@ export function carePlanReference() {
         diet: "{days: [...]} as for POST /dietary-assessment, or {energy_kcal, protein_g} as a reported intake",
         meal_plan: "true, or {days?, meals_per_day?, diet?, avoid?, month?, ...} as for POST /meal-plan/generate (ages 2 and over)",
       },
-      returns: "adime {assessment, diagnosis, intervention, monitoring_evaluation}, note {format: markdown, text}, assumptions, warnings, sections_unavailable",
+      returns: "adime {assessment, diagnosis, intervention, monitoring_evaluation}, note {format: markdown, text}, assumptions, warnings, sections_unavailable, missing_information, clinical_warnings, data_completeness",
       limits: [
+        "missing_information lists clinically important items the request did not contain, by domain (dietary_intake, symptoms, biochemical, medical_history, nfpe, anthropometric), ranked essential, important or useful, each with why it matters and the request field that would supply it (supply_as). Nothing missing is ever filled in or assumed normal. A field sent as an empty list (symptoms: []) counts as provided: none reported. clinical_warnings are structured findings {id, severity: critical|high|moderate|info, domain, message, basis, action}, each tied to the supplied facts it rests on; input problems (a misspelt field, a yes/no field sent as text, a lab row without a unit, figures that contradict each other) appear there with domain data_quality and never cause an error. data_completeness counts the gaps by rank. The plain-text warnings list is unchanged.",
         "Diagnoses are provisional and rule-based. The 'related to' part is never taken from clinical.conditions: a medical condition is context (adime.diagnosis.context_conditions) and becomes a cause only when the clinician links it under clinical.etiologies. Otherwise the cause is a reported symptom that limits intake (marked provisional) or 'cause not stated'.",
         "Each diagnosis separates evidence.confirmed (measured, or computed from measured data) from evidence.provisional (leans on an estimated need, a single reported intake, or a self-reported symptom, with the assumption stated). evidence_status is 'provisional_only' when nothing is confirmed. A finding with no value behind it is not used and is listed under not_supported.",
         "Codes and term names are checked against the NCP terminology edition the Worker is configured for (NCP_TERMINOLOGY_VERSION, default 2006) from the ncp_diagnosis_terms table. A code that is unknown, from another edition, or a '(specify)' term without its nutrient or analyte is not generated and is reported under diagnosis.terminology.issues. If the table cannot be read, diagnoses are kept but marked not validated.",
