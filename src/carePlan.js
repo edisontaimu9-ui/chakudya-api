@@ -17,6 +17,7 @@ import { whoAdultBmiClass, weightLossSignificance } from "./fhirNcp.js";
 import { screenAdultRefeedingRisk, electrolyteStatus } from "./refeedingRiskScreen.js";
 import { normalizeSexMF } from "./energyEngine.js";
 import { findMissingInformation, buildClinicalWarnings, dataCompleteness, inputQualityWarnings } from "./carePlanGaps.js";
+import { buildMonitoring } from "./carePlanMonitoring.js";
 import { NCP_DEFAULT_EDITION, parseEtiologies, resolveEtiology, sign, checkTerm, consolidate, pesText, domainOfCode } from "./pesRules.js";
 
 /** Priority order of the diagnoses this module can propose, which is also the list of NCP codes the route loads from ncp_diagnosis_terms. */
@@ -174,7 +175,7 @@ function proteinTarget(req, illness, malnourished) {
 function labFlags(biochem) {
   if (!biochem?.results) return [];
   return biochem.results
-    .map((r) => ({ analyte: r.analyte ?? r.input?.analyte ?? "result", status: r.status, value: r.value ?? r.input?.value ?? null, unit: r.unit ?? r.input?.unit ?? null }))
+    .map((r) => ({ analyte: r.analyte ?? r.input?.analyte ?? "result", status: r.status, value: r.value ?? r.input?.value ?? null, unit: r.unit ?? r.input?.unit ?? null, range: r.range?.display ?? null }))
     .filter((r) => r.status === "low" || r.status === "high");
 }
 
@@ -473,7 +474,8 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   if (specialist.length) intervention.specialist_modules = specialist;
 
   // — Monitoring and evaluation —
-  const monitoring = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init });
+  const { warnings: monitoringWarnings, ...monitoring } = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init, malnourished, goal, weightHistory, clinicalAssessment, dietary, parts });
+  for (const w of monitoringWarnings) if (!warnings.includes(w)) warnings.push(w);
 
   // — Missing information and structured clinical warnings (additive; the plain-text `warnings` above are unchanged) —
   const gapCtx = {
@@ -633,29 +635,6 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
   return out;
 }
 
-function buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init }) {
-  const { patient } = req;
-  const inpatient = patient.setting === "hospital";
-  const high = childAcute || refeedingRisk || diagnoses.some((d) => d.severity === "severe");
-  const review = inpatient ? (high ? "within 3 days, then at least weekly" : "within 7 days") : patient.setting === "community" ? (high ? "weekly" : "every 2 to 4 weeks") : (high ? "within 1 to 2 weeks, then monthly" : "within 4 weeks");
-  const rows = [];
-  rows.push({ domain: "Anthropometric", indicator: "Weight", target: prescription.energy_kcal ? "Trend in the direction of the goal, none lost" : "Stable or as set by the clinician", frequency: inpatient ? (high ? "daily to 3 times a week" : "weekly") : (high ? "every visit" : "every visit or monthly") });
-  if (patient.child) rows.push({ domain: "Anthropometric", indicator: childAcute ? "MUAC, weight-for-height z-score, oedema" : "Weight-for-age, length/height-for-age, BMI-for-age", target: childAcute ? "Per CMAM discharge criteria" : "Tracking the child's own centile or z-score", frequency: childAcute ? "weekly or fortnightly at the CMAM site" : "monthly under 2 years, then every 3 months" });
-  rows.push({ domain: "Food and nutrient intake", indicator: "Energy and protein intake against the prescription", target: prescription.refeeding ? "within the initial target at first, then advancing toward the goal as set in the refeeding plan" : prescription.energy_kcal ? `${prescription.energy_kcal} kcal/day` : "meeting the prescription", frequency: inpatient ? "daily intake record" : "3-day food record or 24-hour recall at each review" });
-  if (flags.length) rows.push({ domain: "Biochemical", indicator: flags.map((f) => f.analyte).join(", "), target: "Within the reference range", frequency: "repeat in 4 to 12 weeks, or sooner if the clinician asks" });
-  if (refeedingRisk) {
-    // The schedule is the stored ASPEN wording (parts.refeedingInit.electrolytes), not a figure set here.
-    const lines = Array.isArray(init?.electrolytes) ? init.electrolytes : [];
-    const check = lines.find((l) => /before initiation/i.test(l));
-    const every = lines.find((l) => /monitor/i.test(l));
-    rows.push({ domain: "Biochemical", indicator: "Potassium, phosphate, magnesium", target: "Checked before feeding starts; low values replete per standard of care (ASPEN)", frequency: [check, every].filter(Boolean).join(" ") || "before feeding starts, then at the frequency in POST /refeeding/initiation (the reference could not be read here)" });
-  } else if (screen?.status === "cannot_exclude") {
-    rows.push({ domain: "Biochemical", indicator: "Potassium, phosphate, magnesium", target: "Baseline obtained before feeding starts (refeeding risk could not be excluded)", frequency: "once now, before nutrition starts; then as the clinician directs" });
-  }
-  rows.push({ domain: "Nutrition-focused physical findings", indicator: "Muscle and fat loss, oedema, appetite, GI symptoms", target: "No worsening", frequency: "each review" });
-  return { next_review: review, indicators: rows, note: "Frequencies are suggestions. Set them to local protocol and the patient's risk." };
-}
-
 // ── note ─────────────────────────────────────────────────────────────────
 
 function renderNote(plan, req) {
@@ -712,8 +691,11 @@ function renderNote(plan, req) {
   if (iv.meal_plan?.plan?.length) L.push(`- A ${iv.meal_plan.plan.length}-day Malawian meal plan is attached in the response (adime.intervention.meal_plan).`);
   L.push("");
   L.push("## M&E. Monitoring and evaluation");
-  L.push(`Next review: ${plan.adime.monitoring_evaluation.next_review}.`);
-  for (const m of plan.adime.monitoring_evaluation.indicators) L.push(`- ${m.indicator}: ${m.target} (${m.frequency}).`);
+  const me = plan.adime.monitoring_evaluation;
+  L.push(`Risk tier: ${me.risk.label}. Next review: ${me.next_review}.`);
+  for (const m of me.indicators) {
+    L.push(`- **${m.indicator}**${m.baseline ? ` (baseline ${m.baseline})` : ""}: target ${m.target}${m.target_status === "clinician_to_set" ? ` [clinician to set: needs ${(m.needs ?? []).join(", ") || "a target"}]` : ""}. Measure ${m.frequency}. Review ${m.review_timeframe}.${m.escalate_if ? ` If: ${m.escalate_if}` : ""}`);
+  }
   const urgent = (plan.clinical_warnings ?? []).filter((x) => x.severity === "critical" || x.severity === "high");
   if (urgent.length) {
     L.push("");
@@ -763,6 +745,8 @@ export function carePlanReference() {
         "Energy: resting energy expenditure (REE) and the total energy requirement are reported separately (requirements.energy.resting_energy_expenditure, total_energy_estimate). When no equation-based total applies, the weight-based estimate is marked provisional (energy_is_provisional) and no weight-gain or weight-loss allowance is added to it.",
         "Refeeding risk, adults (18 and over): screened against ASPEN 2020 Table 3 (assessment.refeeding_screen): BMI, weight loss over its timeframe (needs weight_loss_days), duration of inadequate intake (clinical.intake) and pre-feeding potassium, phosphate and magnesium (biochemistry). Anything not supplied is listed under missing_information and never assumed normal; status 'cannot_exclude' means risk was not found but could not be ruled out. Muscle loss, fat loss and comorbidity severity are not scored. Electrolyte monitoring and thiamin text come from the stored ASPEN reference.",
         "Refeeding risk: prescription.refeeding gives the starting target (initial) and the eventual goal separately. The starting target comes from the stored ASPEN refeeding reference (the same calculator as POST /refeeding/initiation); if that reference cannot be read, no starting number is invented.",
+        "Monitoring and evaluation: every indicator in adime.monitoring_evaluation.indicators has indicator, target, frequency and review_timeframe, plus baseline, target_status (patient_specific, provisional_estimate, protocol, reference_range or clinician_to_set) and risk_tier. Targets are worked out from the patient's own weight, prescription, baseline results and growth z-scores. When one cannot be, it is marked clinician_to_set with what is needed (targets_to_set) and is never guessed.",
+        "Monitoring frequency follows clinical risk (monitoring_evaluation.risk): refeeding risk high, moderate or not excluded, high nutrition risk, or routine, crossed with the setting. Refeeding schedules (electrolytes, vital signs, daily weights, intake and output, goal review) are read from the stored ASPEN reference; if it cannot be read, a conservative interim is used and a warning says so. Other frequencies are suggestions to set to local protocol.",
         "Children up to 19 years use the WHO growth references. Acute malnutrition is managed by protocol, with no kcal figure set.",
       ],
       source: CARE_PLAN_SOURCE,
