@@ -779,6 +779,7 @@ import { handleSignupWebhook } from "./signupNotify.js";
 import { sendDeveloperEmail } from "./welcomeEmail.js";
 import { handleAdminSummary, runScheduledSummaries } from "./summaryEmail.js";
 import { handleSurveillanceReport, runScheduledSurveillanceReport } from "./surveillanceEmail.js";
+import { handleDhis2, runScheduledDhis2Push } from "./dhis2Push.js";
 import { generateMealPlan, mealPlanReference, FOOD_SELECT as MEAL_FOOD_SELECT } from "./mealPlan.js";
 import { parseCarePlanRequest, buildCarePlan, carePlanReference, CARE_PLAN_DX_ORDER } from "./carePlan.js";
 import { configuredEdition } from "./pesRules.js";
@@ -10305,6 +10306,7 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
 
     case "surveillance": {
       if (param === "report") return await handleSurveillanceReport(request, db, env, { success, err });
+      if (param === "dhis2") return await handleDhis2(request, db, env, { success, err });
       const fetchRows = async (table, filters, limit) => {
         const { ok, status, body } = await db.select(table, { filters, limit });
         if (!ok) throw new Error(body?.message || `Query failed (${status})`);
@@ -11584,6 +11586,8 @@ export default {
       ctx.waitUntil(runScheduledSummaries(env, db, new Date(event.scheduledTime ?? Date.now())).catch((e) => console.error("[summary-email] failed:", e?.message || e)));
       // Weekly nutrition surveillance report (Monday 07:00 CAT); does nothing outside the send hour.
       ctx.waitUntil(runScheduledSurveillanceReport(env, db, new Date(event.scheduledTime ?? Date.now())).catch((e) => console.error("[surveillance-report] failed:", e?.message || e)));
+      // Monthly DHIS2 / OpenHIM push of last month's aggregate surveillance counts (off unless DHIS2_PUSH="true").
+      ctx.waitUntil(runScheduledDhis2Push(env, db, new Date(event.scheduledTime ?? Date.now())).catch((e) => console.error("[dhis2-push] failed:", e?.message || e)));
     }
     if (!isProbeCron || new Date(event.scheduledTime ?? Date.now()).getUTCMinutes() === 0) {
       ctx.waitUntil(runScheduledConsolidation(env));

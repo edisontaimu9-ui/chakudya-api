@@ -113,6 +113,15 @@ SURVEILLANCE_MIN_CELL = "10"
 # (default: SUMMARY_EMAIL_TO). Optional: SURVEILLANCE_REPORT_HOUR_CAT (0-23), SURVEILLANCE_REPORT_MONTHS (1-36, default 12).
 # Off with SURVEILLANCE_REPORT_EMAIL = "false". Uses the existing */5 cron and the GMAIL_* secrets.
 
+# DHIS2 / OpenHIM push (src/dhis2Push.js): sends last month's AGGREGATE surveillance counts (never records; cells under
+# SURVEILLANCE_MIN_CELL are not sent) on day 2 of each month at 08:00 Malawi time. OFF by default because data leaves the system.
+#   DHIS2_PUSH = "true" turns it on. It also needs a target and DHIS2_MAPPING (see the header of src/dhis2Push.js for the format):
+#     OPENHIM_URL (channel base URL; secrets OPENHIM_USERNAME, OPENHIM_PASSWORD)  or  DHIS2_URL (secret DHIS2_TOKEN, or DHIS2_USERNAME + DHIS2_PASSWORD)
+#   Optional: DHIS2_PUSH_DAY (1-28), DHIS2_PUSH_HOUR_CAT (0-23), DHIS2_STRATEGY. Preview with GET /surveillance/dhis2?month=YYYY-MM.
+# DHIS2_PUSH = "true"
+# OPENHIM_URL = "https://hie.example.mw:5000/dhis2"
+# DHIS2_MAPPING = '''{"dataSet":"","orgUnits":{"Zomba":""},"elements":{"stunting":{"screened":"","cases":""}}}'''
+
 # Telegram notifications (src/notify.js). TELEGRAM_MAX_PER_HOUR (optional [var], default 30) caps non-critical alerts per hour.
 # Health flips (healthy <-> degraded) go to Telegram as well as ALERT_WEBHOOK_URL, using the same ALERT_CONFIRM_CHECKS rule.
 
