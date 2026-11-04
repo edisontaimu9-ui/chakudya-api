@@ -40,11 +40,15 @@ test("a valid sign-up sends one Telegram message with method and confirmed, and 
     assert.equal(res.status, 200);
     assert.equal(res.body.data.notified, true);
     await Promise.all(c.p);
-    assert.equal(t.calls.length, 1);
-    assert.match(t.calls[0].text, /New developer sign-up/);
-    assert.match(t.calls[0].text, /method:<\/b> google/);
-    assert.match(t.calls[0].text, /confirmed:<\/b> yes/);
-    assert.doesNotMatch(t.calls[0].text, /dev@example|5b1f0c1e|uuid/);
+    // The same hook also sends the welcome email. With no Gmail configured (as in this test) it reports the skipped email to Telegram
+    // as a separate alert (v1.76.0), so the sign-up notice is checked on its own: exactly one, and nothing sent ever carries the email or id.
+    const signup = t.calls.filter((m) => /New developer sign-up/.test(m.text));
+    assert.equal(signup.length, 1);
+    assert.match(signup[0].text, /method:<\/b> google/);
+    assert.match(signup[0].text, /confirmed:<\/b> yes/);
+    const others = t.calls.filter((m) => !/New developer sign-up/.test(m.text));
+    assert.ok(others.every((m) => /Developer email not sent/.test(m.text) && /reason:<\/b> not_configured/.test(m.text)), "the only other message is the skipped-welcome-email alert");
+    for (const m of t.calls) assert.doesNotMatch(m.text, /dev@example|5b1f0c1e|uuid/);
   } finally { t.restore(); }
 });
 
