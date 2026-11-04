@@ -187,7 +187,10 @@ describe("below-target protein and carbohydrate warnings name practical foods", 
         const row = foodById.get(String(s.food_id));
         assert.ok(row, `${label}: food ${s.food_id} is in the foods table`);
         near(s.adds[key], (row[key] * s.grams) / 100, 0.1, `${label}: ${s.food} adds`);
-        assert.ok(s.adds[key] >= gap * 0.5 - 0.1, `${label}: ${s.food} covers at least half of the ${gap} g gap`);
+        assert.ok(s.type === "addition" || s.type === "replacement", `${label}: ${s.food} is labelled`);
+        // An addition must cover at least half of the gap. A replacement is limited by what it takes out, so it must net at least 30%.
+        if (s.type === "addition") assert.ok(s.adds[key] >= gap * 0.5 - 0.1, `${label}: ${s.food} covers at least half of the ${gap} g gap`);
+        else assert.ok(s.net_change[key] >= gap * 0.3 - 0.1, `${label}: ${s.food} nets at least 30% of the ${gap} g gap`);
         assert.ok(s.grams >= 5 && s.grams <= 350);
       }
     }

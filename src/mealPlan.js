@@ -480,42 +480,203 @@ const household = (it) => {
 const TARGET_TOLERANCE = { energy_kcal: 7, protein_g: 10, carbs_g: 10, fat_g: 20 };
 
 const PROTEIN_ROLES = ["legume", "fish", "meat", "egg", "milk", "nut"];
-// The most worth suggesting as an extra portion (grams): well under the day's own portion limit, so a suggestion stays practical.
-const EXTRA_PORTION_MAX = { nsima: 350, porridge: 300, root: 225, grain: 175, baked: 100, legume: 125, fish: 90, meat: 90, egg: 100, milk: 250, nut: 40, fruit: 150 };
 const CARB_ROLES = ["root", "fruit", "baked", "nsima", "grain", "porridge"];
+const FAT_ROLES = ["oil", "nut", "egg", "milk", "fish", "meat", "legume"];
+const KEY_ROLES = { protein_g: PROTEIN_ROLES, carbs_g: CARB_ROLES, fat_g: FAT_ROLES };
+const KEY_NAME = { protein_g: "protein", carbs_g: "carbohydrate", fat_g: "fat" };
+const MACRO_KEYS = ["protein_g", "carbs_g", "fat_g"];
+// The most worth suggesting as an extra portion (grams): well under the day's own portion limit, so a suggestion stays practical.
+const EXTRA_PORTION_MAX = { nsima: 350, porridge: 300, root: 225, grain: 175, baked: 100, legume: 125, fish: 90, meat: 90, egg: 100, milk: 250, nut: 40, fruit: 150, oil: 20 };
+// Rough relative cost of a role in Malawi (1 cheapest). With budget "low" the plan already leaves meat out of the relish rotation, so it is not suggested either.
+const COST_TIER = { nsima: 1, porridge: 1, root: 1, legume: 1, veg: 1, fruit: 1, grain: 2, fish: 2, nut: 2, egg: 2, oil: 2, milk: 3, baked: 3, meat: 4 };
+// Which roles fit which meal, so a swap or addition lands where it would normally be eaten.
+const LIGHT_SLOT = ["fruit", "baked", "root", "milk", "nut", "egg", "legume"];
+const MAIN_SLOT = ["nsima", "grain", "root", "legume", "fish", "meat", "egg", "nut", "milk", "oil"];
+const SLOT_ROLES = { breakfast: ["porridge", "root", "baked", "egg", "milk", "nut", "legume", "fruit"], morning_snack: LIGHT_SLOT, afternoon_snack: LIGHT_SLOT, late_snack: LIGHT_SLOT, lunch: MAIN_SLOT, dinner: MAIN_SLOT, suhoor: MAIN_SLOT, iftar: [...MAIN_SLOT, "porridge", "fruit", "baked"] };
+const devPct = (v, t) => (t ? ((v - t) / t) * 100 : 0);
+const signed = (n) => `${n > 0 ? "+" : ""}${n}`;
 
 /**
- * Practical additions that would close a protein or carbohydrate gap, from the foods already available to this day
- * (diet, avoid list, season and meat-free days are respected because the pool is). One portion per role, sized to cover
- * the gap within the role's normal portion limits, ranked by how much of the nutrient each kcal brings.
+ * Energy-aware adjustments that would close a protein, carbohydrate or fat shortfall. Two kinds, each labelled:
+ *   "replacement": take some (or all) of one food in the day out and put a different food in its place, in the same meal;
+ *   "addition": add a portion of a food to the day.
+ * Candidate foods come only from the day's pool, so the diet, avoid list, excluded ids, dietary rules, season and meat-free days are already
+ * respected, and with budget "low" meat is left out too. Every option is projected onto the whole day and kept only if
+ *   - it closes at least half of the shortfall without overshooting the target's tolerance,
+ *   - the day's energy stays within the energy tolerance of its reference (or, if it was already outside, moves closer), and
+ *   - no other macronutrient that was within tolerance is pushed outside it.
+ * Ranking: fully corrects the shortfall, then closest to the energy reference, then in-season, region (fish first on the lake), cost, closeness to target.
+ * When nothing qualifies, `reason` says why, from the checks that failed.
  */
-function suggestAdditions(pool, items, key, shortfall, max = 3) {
-  const roles = key === "protein_g" ? PROTEIN_ROLES : CARB_ROLES;
+function suggestAdjustments({ pool, items, slots, key, targets, energyRef, budget, region, filters = [], max = { replacement: 2, addition: 2 } }) {
+  const name = KEY_NAME[key];
+  const roles = KEY_ROLES[key].filter((r) => !(budget === "low" && COST_TIER[r] >= 4));
+  const poolCount = roles.reduce((a, r) => a + (pool[r]?.length || 0), 0);
+  const base = { kcal: sumOf(items, "kcal"), protein_g: sumOf(items, "protein_g"), carbs_g: sumOf(items, "carbs_g"), fat_g: sumOf(items, "fat_g") };
+  const goal = targets[key];
+  const gap = goal - base[key];
+  const tolE = TARGET_TOLERANCE.energy_kcal;
+  const lo = energyRef * (1 - tolE / 100), hi = energyRef * (1 + tolE / 100);
   const inDay = new Set(items.map((i) => i.food.id));
-  const picks = [];
-  for (const role of roles) {
-    const lo = LIMITS[role][0], hi = EXTRA_PORTION_MAX[role] ?? LIMITS[role][1];
-    const step = role === "egg" ? 50 : 5;
-    let best = null;
-    for (const f of pool[role] || []) {
-      const per = f.per100[key], kcal100 = f.per100.kcal;
-      if (!(per > 0) || !(kcal100 > 0)) continue;
-      const g = clamp(Math.round((shortfall / per) * 100 / step) * step, lo, hi);
-      const gain = (per * g) / 100;
-      if (gain < shortfall * 0.5) continue; // would not close at least half of the gap
-      const cand = { f, role, g, gain, kcal: (kcal100 * g) / 100, density: per / kcal100, fresh: !inDay.has(f.id) };
-      if (!best || (cand.fresh && !best.fresh) || (cand.fresh === best.fresh && cand.density > best.density)) best = cand;
+  const fishFirst = Boolean(region && REGIONS[region]?.fish_first);
+  const tally = { candidates: 0, pairs: 0, closes_gap: 0, overshoot: 0, energy_high: 0, energy_low: 0, macro: { protein_g: 0, carbs_g: 0, fat_g: 0 } };
+
+  const project = (f, g, o, r) => {
+    const v = (food, k, grams) => ((food.per100[k] ?? 0) * grams) / 100;
+    const out = {};
+    for (const k of ["kcal", ...MACRO_KEYS]) out[k] = base[k] + v(f, k, g) - (o ? v(o.food, k, r) : 0);
+    return out;
+  };
+  // null when the option passes every check, otherwise the first check it fails
+  const test = (proj, minShare) => {
+    if (proj[key] - base[key] < gap * minShare - 1e-9) return "gap";
+    tally.closes_gap++;
+    if (devPct(proj[key], goal) > TARGET_TOLERANCE[key]) { tally.overshoot++; return "overshoot"; }
+    const inBand = proj.kcal >= lo && proj.kcal <= hi;
+    if (!inBand && !(Math.abs(proj.kcal - energyRef) < Math.abs(base.kcal - energyRef))) { tally[proj.kcal > hi ? "energy_high" : "energy_low"]++; return "energy"; }
+    for (const m of MACRO_KEYS) {
+      if (m === key) continue;
+      const before = Math.abs(devPct(base[m], targets[m])), after = Math.abs(devPct(proj[m], targets[m]));
+      if (after > TARGET_TOLERANCE[m] && after > before + 1e-9) { tally.macro[m]++; return "macro"; }
     }
-    if (best) picks.push(best);
+    return null;
+  };
+
+  const found = [];
+  const grid = (role, lowG) => { const step = role === "egg" ? 50 : role === "oil" ? 1 : 5; const out = []; for (let g = Math.ceil(lowG / step) * step; g <= (EXTRA_PORTION_MAX[role] ?? LIMITS[role][1]); g += step) out.push(g); return out; };
+  // An addition must close at least half of the gap. A swap is limited by how much of the original food can come out, so a swap
+  // that closes at least 30% is kept and marked as a partial correction (corrects_shortfall false) rather than dropped.
+  const bestPortion = (f, role, o, r) => {
+    let best = null;
+    for (const g of grid(role, LIMITS[role][0])) {
+      const proj = project(f, g, o, r);
+      if (test(proj, o ? 0.3 : 0.5)) continue;
+      const d = Math.abs(devPct(proj[key], goal));
+      if (!best || d < best.d - 1e-9) best = { g, d, proj };
+    }
+    return best;
+  };
+
+  if (gap > 0) {
+    // Additions
+    for (const role of roles) for (const f of pool[role] || []) {
+      if (!(f.per100[key] > 0) || !(f.per100.kcal > 0)) continue;
+      tally.candidates++;
+      const best = bestPortion(f, role, null, 0);
+      if (best) found.push({ type: "addition", f, role, o: null, r: 0, ...best });
+    }
+    // Replacements: some or all of one food in the day for a different, fresh food of a role that fits the same meal
+    for (const o of items) {
+      if (o.role === "veg" || o.role === "oil") continue;
+      const fits = SLOT_ROLES[o.slot] || MAIN_SLOT;
+      const canRemoveAll = o.kind !== "filler" || items.some((x) => x !== o && x.slot === o.slot && x.kind === "filler");
+      const rounded = (x) => (o.role === "egg" ? o.g : Math.round(x / 5) * 5);
+      const rs = [...new Set([o.g, rounded(o.g * 0.5), rounded(o.g / 3)])].filter((r) => r >= (o.role === "egg" ? 50 : 5) && r <= o.g && (r === o.g ? canRemoveAll : o.g - r >= LIMITS[o.role][0]));
+      if (!rs.length) continue;
+      for (const role of roles) {
+        if (!fits.includes(role) || (o.kind === "protein" && !PROTEIN_ROLES.includes(role))) continue;
+        for (const f of pool[role] || []) {
+          if (f.id === o.food.id || inDay.has(f.id) || !(f.per100[key] > 0) || !(f.per100.kcal > 0)) continue;
+          tally.pairs++;
+          for (const r of rs) {
+            const best = bestPortion(f, role, o, r);
+            if (best) found.push({ type: "replacement", f, role, o, r, ...best });
+          }
+        }
+      }
+    }
   }
-  picks.sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.density - a.density);
-  return picks.slice(0, max).map((c) => ({
-    food_id: c.f.id, food: c.f.name, role: c.role, grams: c.g,
-    ...(household({ role: c.role, g: c.g }) ? { household: household({ role: c.role, g: c.g }) } : {}),
-    adds: { [key]: round(c.gain, 1), kcal: round(c.kcal) },
-  }));
+
+  const rank = (c) => {
+    const proj = c.proj;
+    const corrected = devPct(proj[key], goal) >= -TARGET_TOLERANCE[key];
+    return [corrected ? 0 : 1, budget === "low" ? COST_TIER[c.role] : 0, Math.round(Math.abs(proj.kcal - energyRef) / energyRef * 100), c.f.peak ? 0 : 1, fishFirst && key === "protein_g" && c.role === "fish" ? 0 : 1, COST_TIER[c.role], Math.round(c.d), c.type === "replacement" ? 0 : 1, c.f.id];
+  };
+  const cmp = (a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) { if (x[i] !== y[i]) return typeof x[i] === "number" ? x[i] - y[i] : String(x[i]).localeCompare(String(y[i])); } return 0; };
+  const pick = (list, n) => {
+    const out = [], foods = new Set(), origs = new Set(), rolesSeen = new Set();
+    const sorted = [...list].sort(cmp);
+    for (const pass of [0, 1]) for (const c of sorted) {
+      if (out.length >= n || out.includes(c) || foods.has(c.f.id) || (c.o && origs.has(c.o)) || (pass === 0 && rolesSeen.has(c.role))) continue;
+      out.push(c); foods.add(c.f.id); rolesSeen.add(c.role); if (c.o) origs.add(c.o);
+    }
+    return out;
+  };
+  const chosen = [...pick(found.filter((c) => c.type === "replacement"), max.replacement), ...pick(found.filter((c) => c.type === "addition"), max.addition)];
+
+  const slotFor = (role) => {
+    const ok = slots.map(([slot, share]) => ({ slot, load: sumOf(items.filter((i) => i.slot === slot), "kcal") / Math.max(targets.energy_kcal * share, 1) })).filter((x) => (SLOT_ROLES[x.slot] || MAIN_SLOT).includes(role));
+    return ok.length ? ok.sort((a, b) => a.load - b.load)[0].slot : null;
+  };
+  const suggestions = chosen.map((c) => {
+    const proj = {};
+    for (const k of NUTRIENTS) proj[k] = round(sumOf(items, k) + ((c.f.per100[k] ?? 0) * c.g) / 100 - (c.o ? ((c.o.food.per100[k] ?? 0) * c.r) / 100 : 0), k === "kcal" ? 0 : 1);
+    const gross = { [key]: round(((c.f.per100[key] ?? 0) * c.g) / 100, 1), kcal: round(((c.f.per100.kcal ?? 0) * c.g) / 100) };
+    const removed = c.o ? { [key]: round(((c.o.food.per100[key] ?? 0) * c.r) / 100, 1), kcal: round(((c.o.food.per100.kcal ?? 0) * c.r) / 100) } : null;
+    const net = { [key]: round(gross[key] - (removed ? removed[key] : 0), 1), kcal: round(gross.kcal - (removed ? removed.kcal : 0)) };
+    const hh = household({ role: c.role, g: c.g });
+    const meal = c.o ? c.o.slot : slotFor(c.role);
+    const hhOrig = c.o ? household({ role: c.o.role, g: c.r }) : null;
+    const eDev = round(devPct(proj.kcal, targets.energy_kcal), 1);
+    const missing = NUTRIENTS.filter((k) => c.f.per100[k] === null);
+    const corrected = devPct(proj[key], goal) >= -TARGET_TOLERANCE[key];
+    return {
+      for: key, type: c.type,
+      food_id: c.f.id, food: c.f.name, role: c.role, grams: c.g, ...(hh ? { household: hh } : {}),
+      suggested: { food_id: c.f.id, food: c.f.name, role: c.role, grams: c.g, ...(hh ? { household: hh } : {}), ...(meal ? { meal } : {}), ...(c.f.avail === "peak" ? { availability: "peak season" } : c.f.avail === "in_season" ? { availability: "in season" } : {}) },
+      original: c.o ? { food_id: c.o.food.id, food: c.o.food.name, role: c.o.role, meal: c.o.slot, grams_in_plan: c.o.g, replace_grams: c.r, remaining_grams: c.o.g - c.r, ...(hhOrig ? { household: hhOrig } : {}), removes: removed } : null,
+      adds: gross,
+      net_change: net,
+      projected_day_totals: proj,
+      projected_macro_percent_of_energy: macroPercentOfEnergy(proj),
+      projected_versus_target: { energy_kcal: eDev, protein_g: pctOf(proj.protein_g, targets.protein_g), carbs_g: pctOf(proj.carbs_g, targets.carbs_g), fat_g: pctOf(proj.fat_g, targets.fat_g) },
+      energy_check: { reference_kcal: round(energyRef), tolerance_percent: tolE, projected_kcal: proj.kcal, within_tolerance: proj.kcal >= lo && proj.kcal <= hi },
+      corrects_shortfall: corrected,
+      closes_percent_of_gap: gap > 0 ? round(Math.min(100, (net[key] / gap) * 100)) : null,
+      reason: c.type === "replacement"
+        ? `Swap ${c.r} g of ${c.o.food.name} (${c.o.slot.replace(/_/g, " ")}) for ${c.g} g of ${c.f.name}: ${signed(net[key])} g ${name} and ${signed(net.kcal)} kcal, so the day is ${proj.kcal} kcal (${signed(eDev)}% of the energy target) with ${proj[key]} g ${name}${corrected ? ", back within tolerance" : `, closing ${gap > 0 ? round(Math.min(100, (net[key] / gap) * 100)) : 0}% of the gap`}.`
+        : `Add ${c.g} g of ${c.f.name}${meal ? ` (${meal.replace(/_/g, " ")})` : ""}: ${signed(net[key])} g ${name} and ${signed(net.kcal)} kcal, so the day is ${proj.kcal} kcal (${signed(eDev)}% of the energy target) with ${proj[key]} g ${name}${corrected ? ", back within tolerance" : `, closing ${gap > 0 ? round(Math.min(100, (net[key] / gap) * 100)) : 0}% of the gap`}.`,
+      ...(missing.length ? { incomplete_nutrients: missing, note: "The food table has no value for these nutrients in the suggested food, so the projected totals for them are minimums." } : {}),
+    };
+  });
+
+  let reason = null, blocked = [];
+  if (!suggestions.length) {
+    const energyWord = `${round(lo)} to ${round(hi)} kcal (${tolE}% of ${round(energyRef)} kcal)`;
+    if (poolCount === 0) {
+      blocked.push("no_foods_available");
+      reason = `No ${name} foods are left for this day after the plan's filters${filters.length ? ` (${filters.join("; ")})` : ""}.`;
+    } else if (tally.closes_gap === 0) {
+      blocked.push("portion_limits");
+      reason = `Even the largest practical portions do not close enough of the ${round(gap, 1)} g ${name} gap, as an addition (at least half) or a swap (at least 30%): the largest extra portions suggested are ${roles.filter((r) => pool[r]?.length).map((r) => `${EXTRA_PORTION_MAX[r] ?? LIMITS[r][1]} g of ${r}`).join(", ")}.`;
+    } else {
+      const why = [];
+      if (tally.energy_high) { blocked.push("energy_above_tolerance"); why.push(`take the day's energy above ${round(hi)} kcal, outside the ${energyWord} range`); }
+      if (tally.energy_low) { blocked.push("energy_below_tolerance"); why.push(`leave energy below ${round(lo)} kcal, outside the ${energyWord} range`); }
+      for (const m of MACRO_KEYS) if (tally.macro[m]) { blocked.push(`${KEY_NAME[m]}_out_of_tolerance`); why.push(`push ${KEY_NAME[m]} outside its ${TARGET_TOLERANCE[m]}% tolerance`); }
+      if (tally.overshoot) { blocked.push("overshoots_target"); why.push(`overshoot the ${name} target`); }
+      reason = `Portions large enough to close the ${round(gap, 1)} g ${name} gap exist, but they ${why.join(", and ")}. ${tally.pairs ? "Swaps were checked as well as additions." : "No food in this day could be swapped out without leaving a meal without its staple or relish."}`;
+    }
+    if (budget === "low" && KEY_ROLES[key].some((r) => COST_TIER[r] >= 4)) reason += " Meat was not offered because budget is low.";
+  }
+  return { suggestions, reason, blocked_by: blocked };
 }
-const suggestionText = (list, key) => list.map((o) => `about ${o.grams} g of ${o.food} (+${o.adds[key]} g ${key === "protein_g" ? "protein" : "carbohydrate"}, +${o.adds.kcal} kcal)`).join("; or ");
+
+/** The sentence fragment that goes after a below-target warning: swaps first (they hold energy), then additions, or why neither exists. */
+function shortfallText(key, gap, adj, atEnergyTarget) {
+  const name = KEY_NAME[key];
+  const reps = adj.suggestions.filter((s) => s.type === "replacement");
+  const adds = adj.suggestions.filter((s) => s.type === "addition");
+  const day = (s) => `day would be ${s.projected_day_totals.kcal} kcal and ${s.projected_day_totals[key]} g ${name}`;
+  const parts = [];
+  if (reps.length) parts.push(` Energy-aware replacements (gap ${gap} g): ${reps.map((s) => `swap ${s.original.replace_grams} g of ${s.original.food} for about ${s.grams} g of ${s.food} (net ${signed(s.net_change[key])} g ${name}, ${signed(s.net_change.kcal)} kcal; ${day(s)})`).join("; or ")}.`);
+  if (adds.length) parts.push(` Practical additions from the foods available for this plan (gap ${gap} g): ${adds.map((s) => `about ${s.grams} g of ${s.food} (+${s.adds[key]} g ${name}, +${s.adds.kcal} kcal; ${day(s)})`).join("; or ")}.`);
+  else if (reps.length) parts.push(` Practical additions from the foods available for this plan (gap ${gap} g): none that keep energy within ${TARGET_TOLERANCE.energy_kcal}% of the target.`);
+  if (atEnergyTarget && adds.length) parts.push(" The day already meets its energy target, so these additions would take energy above it (within the tolerance); the replacements keep energy level.");
+  else if (atEnergyTarget && reps.length) parts.push(" The day already meets its energy target, so any addition would take energy above it beyond the tolerance: only replacements are offered.");
+  if (!adj.suggestions.length) parts.push(` No single available food could cover at least half of this gap within normal portion sizes and the energy tolerance. ${adj.reason}`);
+  return parts.join("");
+}
 
 const totals = (items) => {
   const out = {};
@@ -612,6 +773,9 @@ export function generateMealPlan(body, foodRows, opts = {}) {
   const grocery = new Map();
   const dataGaps = {};
   const dayTotals = [];
+  // With a carbohydrate target the day's energy is a result, so the energy reference for adjustments is what the three macro targets imply.
+  const energyRef = carbMode ? round(targets.protein_g * 4 + targets.fat_g * 9 + targets.carbs_g * 4) : targets.energy_kcal;
+  const activeFilters = [diet !== "omnivore" ? `${diet} diet` : null, avoid.length ? `avoid list: ${avoid.join(", ")}` : null, excludeIds.length ? "excluded food ids" : null, ctx.rules.length ? `dietary rules: ${ctx.rules.join(", ")}` : null, ctx.seasonal ? "seasonal availability" : null, ctx.budget === "low" ? "low budget (no meat)" : null].filter(Boolean);
 
   for (let d = 0; d < days; d++) {
     const month = monthOfDay(d), date = dateOfDay(d);
@@ -629,26 +793,34 @@ export function generateMealPlan(body, foodRows, opts = {}) {
     const eDiff = pctOf(dayT.kcal, targets.energy_kcal), pDiff = pctOf(dayT.protein_g, targets.protein_g), cDiff = pctOf(dayT.carbs_g, targets.carbs_g);
     if (!carbMode && Math.abs(eDiff) > 7) dayWarn.push(`Energy is ${eDiff > 0 ? "above" : "below"} the target by ${Math.abs(eDiff)}%: ${eDiff < 0 ? "portions of these foods are at their limits. Add oil, groundnuts, bread or milk, or raise the number of meals." : "the smallest sensible portions already supply more than the target."}`);
     const atEnergyTarget = !carbMode && eDiff !== null && eDiff >= -3;
-    const energyNote = atEnergyTarget ? " The day already meets its energy target, so these would take energy above it: swap one of the day's foods for one of these, or accept the shortfall." : "";
     const suggested = [];
+    const unresolved = [];
+    const dayFilters = meatFree ? [...activeFilters, "meat-free day"] : activeFilters;
+    const adjust = (key, diff) => {
+      const gap = round(targets[key] - dayT[key], 1);
+      const adj = suggestAdjustments({ pool: dayPool, items, slots, key, targets, energyRef, budget: ctx.budget, region: ctx.region, filters: dayFilters });
+      suggested.push(...adj.suggestions);
+      if (!adj.suggestions.length) unresolved.push({ for: key, shortfall_g: gap, shortfall_percent: Math.abs(diff), reason: adj.reason, blocked_by: adj.blocked_by });
+      return { gap, adj };
+    };
     if (cDiff !== null && cDiff > TARGET_TOLERANCE.carbs_g && carbMode) dayWarn.push(`Carbohydrate is above the target by ${cDiff}%.`);
     if (cDiff !== null && cDiff < -TARGET_TOLERANCE.carbs_g) {
-      const gap = round(targets.carbs_g - dayT.carbs_g, 1);
-      const opts = suggestAdditions(dayPool, items, "carbs_g", gap);
-      suggested.push(...opts.map((o) => ({ for: "carbs_g", ...o })));
-      dayWarn.push(`Carbohydrate is below the target by ${Math.abs(cDiff)}% (${dayT.carbs_g} g of ${targets.carbs_g} g).${opts.length ? ` Practical additions from the foods available for this plan (gap ${gap} g): ${suggestionText(opts, "carbs_g")}.${energyNote}` : " No single available food could cover at least half of this gap within normal portion sizes."}`);
+      const { gap, adj } = adjust("carbs_g", cDiff);
+      dayWarn.push(`Carbohydrate is below the target by ${Math.abs(cDiff)}% (${dayT.carbs_g} g of ${targets.carbs_g} g).${shortfallText("carbs_g", gap, adj, atEnergyTarget)}`);
     }
     if (pDiff !== null && pDiff > TARGET_TOLERANCE.protein_g) dayWarn.push(`Protein is above the target by ${pDiff}%.`);
     if (pDiff !== null && pDiff < -TARGET_TOLERANCE.protein_g) {
-      const gap = round(targets.protein_g - dayT.protein_g, 1);
       const proteinItems = items.filter((i) => i.kind === "protein");
       const atLimits = proteinItems.length > 0 && proteinItems.every((i) => i.g >= i.max - 2.5);
-      const opts = suggestAdditions(dayPool, items, "protein_g", gap);
-      suggested.push(...opts.map((o) => ({ for: "protein_g", ...o })));
-      dayWarn.push(`Protein is below the target by ${Math.abs(pDiff)}% (${dayT.protein_g} g of ${targets.protein_g} g).${atLimits ? " The protein foods are already at their portion limits." : ""}${opts.length ? ` Practical additions from the foods available for this plan (gap ${gap} g): ${suggestionText(opts, "protein_g")}.${energyNote}` : " No single available food could cover at least half of this gap within normal portion sizes."}`);
+      const { gap, adj } = adjust("protein_g", pDiff);
+      dayWarn.push(`Protein is below the target by ${Math.abs(pDiff)}% (${dayT.protein_g} g of ${targets.protein_g} g).${atLimits ? " The protein foods are already at their portion limits." : ""}${shortfallText("protein_g", gap, adj, atEnergyTarget)}`);
     }
     const fDiff = pctOf(dayT.fat_g, targets.fat_g);
-    if (Math.abs(fDiff) > 20) dayWarn.push(`Fat is ${fDiff > 0 ? "above" : "below"} the target by ${Math.abs(fDiff)}%: the foods chosen carry ${fDiff > 0 ? "more" : "less"} fat than the oil portion can offset.`);
+    if (Math.abs(fDiff) > 20) {
+      let fatText = "";
+      if (fDiff < -TARGET_TOLERANCE.fat_g) { const { gap, adj } = adjust("fat_g", fDiff); fatText = shortfallText("fat_g", gap, adj, atEnergyTarget); }
+      dayWarn.push(`Fat is ${fDiff > 0 ? "above" : "below"} the target by ${Math.abs(fDiff)}%: the foods chosen carry ${fDiff > 0 ? "more" : "less"} fat than the oil portion can offset.${fatText}`);
+    }
     const checks = {};
     for (const [col, limit] of Object.entries(limits)) { checks[col] = { limit, day: dayT[col], within_limit: dayT[col] <= limit }; if (dayT[col] > limit) dayWarn.push(`${col} is ${dayT[col]}, above the limit of ${limit}.`); }
 
@@ -683,6 +855,7 @@ export function generateMealPlan(body, foodRows, opts = {}) {
       macro_percent_of_energy: macroPercentOfEnergy(dayT),
       macro_energy_kcal: round(dayT.protein_g * 4 + dayT.carbs_g * 4 + dayT.fat_g * 9),
       ...(suggested.length ? { suggested_adjustments: suggested } : {}),
+      ...(unresolved.length ? { unresolved_shortfalls: unresolved } : {}),
       versus_target: { energy_kcal: { target: targets.energy_kcal, day: dayT.kcal, difference_percent: eDiff }, protein_g: { target: targets.protein_g, day: dayT.protein_g, difference_percent: pDiff }, carbs_g: { target: targets.carbs_g, day: dayT.carbs_g, difference_percent: cDiff }, fat_g: { target: targets.fat_g, day: dayT.fat_g, difference_percent: fDiff } },
       food_groups: [...new Set(items.map((i) => GROUP_OF[i.role]))],
       ...(Object.keys(checks).length ? { limit_checks: checks } : {}),
