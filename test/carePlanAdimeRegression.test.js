@@ -278,7 +278,7 @@ describe("3. CKD with impaired renal function", () => {
   });
 
   // Known gaps (see the summary that came with this file). Each describes what a clinician would expect.
-  test("hyperkalaemia (K 5.9) is raised above 'info' severity", { todo: "results_outside_range is info; only LOW electrolytes escalate to high" }, async () => {
+  test("hyperkalaemia (K 5.9) is raised above 'info' severity", async () => {
     const d = await ok(CKD);
     const hit = d.clinical_warnings.find((w) => ["high", "critical"].includes(w.severity) && /potassium/i.test(`${w.message} ${w.basis.join(" ")}`));
     assert.ok(hit, "expected a high-severity warning that names potassium");
@@ -327,7 +327,7 @@ describe("4. diabetes with hyperglycaemia", () => {
     assert.match(g.why, /glycaemic control is unknown/);
   });
 
-  test("hyperglycaemia (glucose 16.5, HbA1c 10.2) is raised above 'info' severity", { todo: "results_outside_range is info; no dedicated hyperglycaemia warning" }, async () => {
+  test("hyperglycaemia (glucose 16.5, HbA1c 10.2) is raised above 'info' severity", async () => {
     const d = await ok(DIABETES);
     const hit = d.clinical_warnings.find((w) => ["moderate", "high", "critical"].includes(w.severity) && /glucose|hba1c/i.test(`${w.message} ${w.basis.join(" ")}`) && w.id !== "condition_specific_targets");
     assert.ok(hit, "expected a warning of at least moderate severity naming glucose or HbA1c");
@@ -400,7 +400,7 @@ describe("5. patient at high refeeding risk", () => {
     assert.ok(!d.clinical_warnings.some((w) => w.id === "not_boolean:clinical.prefeeding_electrolytes_severely_low"));
   });
 
-  test("a large loss over a non-standard period (60 or 120 days) is still graded and diagnosed", { todo: "weightLossSignificance only grades 7/30/91/182 days (with tolerances); 35.5% over 60 days returns 'no-standard-threshold': no NC-3.2, no weight-loss warning" }, async () => {
+  test("a large loss over a non-standard period (60 or 120 days) is still graded and diagnosed", async () => {
     for (const days of [60, 120]) {
       const d = await ok({ ...REFEEDING, anthropometry: { ...REFEEDING.anthropometry, weight_loss_days: days } });
       assert.ok(codes(d).includes("NC-3.2"), `NC-3.2 at ${days} days`);

@@ -13,7 +13,7 @@
 // confirmed or provisional, codes are checked against the configured NCP terminology edition, duplicates are merged or suppressed, every
 // assumption is listed, and the note says it needs a clinician's review.
 
-import { whoAdultBmiClass, weightLossSignificance } from "./fhirNcp.js";
+import { whoAdultBmiClass, weightLossSignificanceBracketed as weightLossSignificance } from "./fhirNcp.js";
 import { screenAdultRefeedingRisk, electrolyteStatus } from "./refeedingRiskScreen.js";
 import { normalizeSexMF } from "./energyEngine.js";
 import { findMissingInformation, buildClinicalWarnings, dataCompleteness, inputQualityWarnings } from "./carePlanGaps.js";

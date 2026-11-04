@@ -206,6 +206,19 @@ export function weightLossSignificance(lossPct, periodDays) {
   return { interval: iv.label, level: "not-significant" };
 }
 
+// Care-plan grading for a period that is not one of the standard intervals. A loss over N days also happened
+// within every longer standard interval, so it is graded against the next longer one (60 days -> 3 months,
+// 120 days -> 6 months). That can only understate, never overstate, the significance. Periods past 6 months
+// (plus tolerance) are still not graded, and the result says which threshold was used.
+export function weightLossSignificanceBracketed(lossPct, periodDays) {
+  const exact = weightLossSignificance(lossPct, periodDays);
+  if (!exact || exact.level !== "no-standard-threshold") return exact;
+  const iv = WEIGHT_LOSS_INTERVALS.find((i) => periodDays < i.days);
+  if (!iv) return exact;
+  const level = lossPct > iv.severe ? "severe" : lossPct >= iv.significant ? "significant" : "not-significant";
+  return { interval: `${periodDays} days (graded against the ${iv.label} threshold)`, level, graded_against: iv.label };
+}
+
 // ─── $screen — NRS-2002 (Nutritional Risk Screening, hospital adults) ──────
 //
 // Two-stage tool, implemented as printed in the supplied appendix:
