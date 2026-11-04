@@ -540,7 +540,17 @@ describe("response structure", () => {
       assert.deepEqual(Object.keys(d.adime.assessment), ["anthropometric", "weight_history", "biochemical", "clinical", "client_history", "dietary", "requirements", "refeeding_risk", "refeeding_screen"]);
       assert.deepEqual(Object.keys(d.adime.diagnosis), ["statements", "none_identified", "context_conditions", "terminology", "suppressed", "merged_codes", "not_supported", "note"]);
       assert.deepEqual(Object.keys(d.adime.intervention).slice(0, 5), ["prescription", "goals", "strategies", "education", "coordination"]);
-      assert.deepEqual(Object.keys(d.adime.monitoring_evaluation), ["next_review", "indicators", "note"]);
+      assert.deepEqual(Object.keys(d.adime.monitoring_evaluation), ["next_review", "risk", "indicators", "targets_to_set", "note"]);
+      const me = d.adime.monitoring_evaluation;
+      assert.ok(["refeeding_high", "refeeding_moderate", "refeeding_unresolved", "high", "routine"].includes(me.risk.tier));
+      assert.ok(me.indicators.length > 0);
+      for (const m of me.indicators) {
+        for (const k of ["indicator", "target", "frequency", "review_timeframe"]) assert.ok(typeof m[k] === "string" && m[k].trim() !== "", `${m.indicator}: ${k}`);
+        assert.ok(["patient_specific", "provisional_estimate", "protocol", "reference_range", "clinician_to_set"].includes(m.target_status), `${m.indicator}: target_status`);
+        assert.equal(m.risk_tier, me.risk.tier);
+        if (m.target_status === "clinician_to_set") assert.ok(Array.isArray(m.needs) && m.needs.length > 0, `${m.indicator}: says what is needed`);
+      }
+      assert.deepEqual(me.targets_to_set.map((t) => t.indicator), me.indicators.filter((m) => m.target_status === "clinician_to_set").map((m) => m.indicator));
       assert.deepEqual(Object.keys(d.subject), ["name", "id", "sex", "age_years", "age_months", "setting", "group"]);
       assert.equal(d.subject.group, "adult");
       assert.ok(!Number.isNaN(Date.parse(d.generated_at)));
