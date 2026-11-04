@@ -219,3 +219,32 @@ describe("nothing else changes", () => {
     for (const { s } of adjustments(d)) for (const k of ["for", "food_id", "food", "role", "grams", "adds"]) assert.ok(k in s, k);
   });
 });
+
+describe("documentation matches the response", () => {
+  const d = gen({ energy_kcal: 2000, days: 3, protein_pct: 25 });
+  const all = adjustments(d).map(({ s }) => s);
+  const unresolved = gen({ energy_kcal: 2000, days: 2, protein_pct: 35 }).plan.flatMap((day) => day.unresolved_shortfalls || []);
+
+  test("every field documented in /meal-plan/reference is on a real suggestion", async () => {
+    const { mealPlanReference } = await import("../src/mealPlan.js");
+    const doc = mealPlanReference().data.suggested_adjustments;
+    assert.ok(all.some((s) => s.type === "replacement") && all.some((s) => s.type === "addition"));
+    for (const name of Object.keys(doc.fields).flatMap((k) => k.split(", "))) {
+      if (name === "original") continue;
+      assert.ok(all.some((s) => name in s), `documented field ${name} is missing from every suggestion`);
+    }
+    assert.ok(all.filter((s) => s.type === "replacement").every((s) => s.original && "removes" in s.original));
+    assert.ok(all.filter((s) => s.type === "addition").every((s) => s.original === null));
+  });
+  test("the OpenAPI schemas list the fields the endpoint returns, and every blocked_by code is documented", async () => {
+    const { readFileSync } = await import("node:fs");
+    const yaml = readFileSync(new URL("../openapi.yaml", import.meta.url), "utf8");
+    const req = (name) => new RegExp(`    ${name}:[\\s\\S]*?required: \\[([^\\]]+)\\]`).exec(yaml)[1].split(",").map((x) => x.trim());
+    for (const f of req("MealPlanAdjustment")) assert.ok(all.every((s) => f in s), `openapi requires ${f}`);
+    for (const f of req("MealPlanUnresolvedShortfall")) assert.ok(unresolved.length && unresolved.every((u) => f in u), `openapi requires ${f}`);
+    const codes = /blocked_by:\s*\n\s*type: array\s*\n\s*items: \{type: string, enum: \[([^\]]+)\]/.exec(yaml)[1].split(",").map((x) => x.trim());
+    const { mealPlanReference } = await import("../src/mealPlan.js");
+    const text = mealPlanReference().data.suggested_adjustments.unresolved_shortfalls;
+    for (const u of unresolved) for (const c of u.blocked_by) { assert.ok(codes.includes(c), `${c} is in the OpenAPI enum`); assert.ok(text.includes(c), `${c} is in the reference`); }
+  });
+});

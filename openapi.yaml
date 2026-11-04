@@ -9408,7 +9408,11 @@ paths:
       description: Builds 1 to 7 days of meals (porridge or root for breakfast; nsima with vegetable and protein relishes for lunch and dinner;
         snacks) from cooked and ready-to-eat rows of the foods table, then sizes the grams toward the protein, fat and energy (or carbohydrate)
         targets within normal portion limits. Targets are aims, not guarantees. Each day shows its difference from target, target_check and the method text
-        say whether they were reached, and below-target protein or carbohydrate warnings name foods from the available pool that could help close the gap.
+        say whether they were reached. A day below its protein, carbohydrate or fat target by more than the tolerance gets suggested_adjustments, which are energy-aware
+        options labelled replacement (swap some of one food in the day for another in the same meal) or addition, each with the original food, the suggested
+        food, portions and the projected day totals (see MealPlanAdjustment). They come only from foods the plan itself may use, so the diet, avoid list,
+        excluded ids, dietary rules, season, meat-free days and low budget are respected, and each keeps energy within 7% of its target. When none qualifies,
+        the day has unresolved_shortfalls explaining why (see MealPlanUnresolvedShortfall).
         Returns each day versus its targets, nutrients per day, a summary (average per day and a shopping list for the days requested; the older week block is
         kept for existing clients) and a payload for POST /dietary-assessment. options.carbohydrate_target explains carbohydrate_target_followed. Read only.
         Ages 2 years and over. A planning aid, not a prescription.
@@ -12105,6 +12109,83 @@ components:
             - $ref: '#/components/schemas/ListSuccess'
             - $ref: '#/components/schemas/CursorSuccess'
   schemas:
+    MealPlanAdjustment:
+      type: object
+      description: 'One entry of plan[].suggested_adjustments in POST /meal-plan/generate. A change to a day that closes part or all of a protein, carbohydrate or fat shortfall while keeping energy within tolerance.'
+      required: [for, type, food_id, food, role, grams, suggested, original, adds, net_change, projected_day_totals, projected_macro_percent_of_energy, projected_versus_target, energy_check, corrects_shortfall, reason]
+      properties:
+        for: {type: string, enum: [protein_g, carbs_g, fat_g], description: 'the shortfall this addresses'}
+        type: {type: string, enum: [replacement, addition]}
+        food_id: {type: integer, description: 'the suggested food (also in suggested; kept for older clients)'}
+        food: {type: string}
+        role: {type: string}
+        grams: {type: number}
+        household: {type: string, description: 'approximate household measure for grams, when the role has one'}
+        suggested:
+          type: object
+          properties:
+            food_id: {type: integer}
+            food: {type: string}
+            role: {type: string}
+            grams: {type: number}
+            household: {type: string}
+            meal: {type: string, description: 'the meal it goes in'}
+            availability: {type: string, enum: [in season, peak season]}
+        original:
+          nullable: true
+          description: 'replacements only; null for additions'
+          type: object
+          properties:
+            food_id: {type: integer}
+            food: {type: string}
+            role: {type: string}
+            meal: {type: string}
+            grams_in_plan: {type: number}
+            replace_grams: {type: number, description: 'how much of the original comes out'}
+            remaining_grams: {type: number}
+            household: {type: string}
+            removes: {type: object, description: 'the nutrient named in for, and kcal, that come out', additionalProperties: {type: number}}
+        adds: {type: object, description: 'what the suggested food contributes: the nutrient named in for, and kcal', additionalProperties: {type: number}}
+        net_change: {type: object, description: 'the day''s overall change (adds minus removes)', additionalProperties: {type: number}}
+        projected_day_totals: {type: object, description: 'every nutrient of the day after the change; a nutrient with no table value counts as 0', additionalProperties: {type: number}}
+        projected_macro_percent_of_energy:
+          type: object
+          properties:
+            protein: {type: number}
+            carbohydrate: {type: number}
+            fat: {type: number}
+        projected_versus_target:
+          type: object
+          description: 'percent difference from target after the change'
+          properties:
+            energy_kcal: {type: number}
+            protein_g: {type: number}
+            carbs_g: {type: number}
+            fat_g: {type: number}
+        energy_check:
+          type: object
+          properties:
+            reference_kcal: {type: number, description: 'the energy target, or in a carb_g_per_day plan the energy the macro targets imply'}
+            tolerance_percent: {type: number}
+            projected_kcal: {type: number}
+            within_tolerance: {type: boolean}
+        corrects_shortfall: {type: boolean, description: 'true when the nutrient is back within its tolerance; false for a partial correction'}
+        closes_percent_of_gap: {type: number, nullable: true}
+        reason: {type: string}
+        incomplete_nutrients: {type: array, items: {type: string}, description: 'nutrients the table has no value for in the suggested food, so their projected totals are minimums'}
+        note: {type: string}
+    MealPlanUnresolvedShortfall:
+      type: object
+      description: 'One entry of plan[].unresolved_shortfalls: a below-target nutrient for which no adjustment qualified.'
+      required: [for, shortfall_g, shortfall_percent, reason, blocked_by]
+      properties:
+        for: {type: string, enum: [protein_g, carbs_g, fat_g]}
+        shortfall_g: {type: number}
+        shortfall_percent: {type: number}
+        reason: {type: string}
+        blocked_by:
+          type: array
+          items: {type: string, enum: [no_foods_available, portion_limits, energy_above_tolerance, energy_below_tolerance, protein_out_of_tolerance, carbohydrate_out_of_tolerance, fat_out_of_tolerance, overshoots_target]}
     EpidemiologyRule:
       type: object
       required: [variable]
