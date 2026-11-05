@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.82.0
+ * Version: 1.83.0
+ * v1.83.0 changes: two-way integration with the CNR Machine Learning Laboratory (src/mlLab.js, no SQL). Admin routes GET /ml/status, GET /ml/models and POST /ml/assess/{slug} send measurements to the lab and relay its risk estimates
+ *   (decision support, never a diagnosis; nothing stored). POST /hooks/ml-lab receives signed model.deployed / model.rolled_back / model.retired events from the lab. Secrets: ML_LAB_KEY, ML_LAB_WEBHOOK_SECRET; var ML_LAB_URL.
  * v1.82.0 changes: one-call care plan (src/carePlan.js, no SQL). POST /care-plan/adime takes the patient's data (anthropometry, optional labs, NFPE, diet, conditions) and returns a finished ADIME note:
  *   assessment from the existing engines (WHO growth, energy, biochemistry, NFPE, dietary assessment), provisional PES nutrition diagnoses, energy and protein prescription, goals and strategies,
  *   optional Malawian meal plan, monitoring and evaluation, and a Markdown note. Engines that fail are listed under sections_unavailable. GET /care-plan/reference. Any valid key, reads only.
@@ -781,6 +783,7 @@ import { handleAdminSummary, runScheduledSummaries } from "./summaryEmail.js";
 import { handleSurveillanceReport, runScheduledSurveillanceReport } from "./surveillanceEmail.js";
 import { handleDhis2, runScheduledDhis2Push } from "./dhis2Push.js";
 import { handleOpenmrs } from "./openmrsPush.js";
+import { handleMlLab, handleMlLabWebhook } from "./mlLab.js";
 import { generateMealPlan, mealPlanReference, FOOD_SELECT as MEAL_FOOD_SELECT } from "./mealPlan.js";
 import { parseCarePlanRequest, buildCarePlan, carePlanReference, CARE_PLAN_DX_ORDER } from "./carePlan.js";
 import { configuredEdition } from "./pesRules.js";
@@ -890,7 +893,7 @@ async function loadMealFoods(db) {
   }
   return mealFoodsCache.rows;
 }
-const CNR_VERSION = "1.82.0";
+const CNR_VERSION = "1.83.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -982,11 +985,13 @@ function isOpenRoute(resource, method, param) {
  *  - /developer/keys: the caller's Supabase login access token (handleDeveloperKeys)
  *  - POST /rag/webhook: the shared secret in x-webhook-secret (handleRagWebhook)
  *  - POST /hooks/signup: the shared secret in x-webhook-secret (handleSignupWebhook)
+ *  - POST /hooks/ml-lab: an HMAC-SHA256 signature and timestamp from the ML laboratory (handleMlLabWebhook)
  */
 function usesOwnCredential(resource, method, param) {
   if (resource === "developer" && param === "keys") return true;
   if (resource === "rag" && param === "webhook" && method === "POST") return true;
   if (resource === "hooks" && param === "signup" && method === "POST") return true;
+  if (resource === "hooks" && param === "ml-lab" && method === "POST") return true;
   return false;
 }
 
@@ -1730,6 +1735,12 @@ function routePolicy(resource, method, param, action) {
   if (resource === "hooks" && param === "signup" && method === "POST") {
     return { auth: "secret", rate: { limit: 60, windowSeconds: 60, scope: "ip" } };
   }
+  // ML laboratory -> model status events. Authenticated inside the handler by an HMAC signature and timestamp.
+  if (resource === "hooks" && param === "ml-lab" && method === "POST") {
+    return { auth: "secret", rate: { limit: 60, windowSeconds: 60, scope: "ip" } };
+  }
+  // ML laboratory client (src/mlLab.js): sends measurements to the lab and relays risk estimates. Patient-level, so admin key only.
+  if (resource === "ml") return { auth: "admin", rate: { limit: 30, windowSeconds: 60, scope: "admin" } };
   // Supabase storage trigger -> auto-ingest. Authenticated inside the handler
   // by the x-webhook-secret header (the admin key never lives in the database).
   if (isRagWebhook) {
@@ -10308,6 +10319,10 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
       return await handleGrowth(request, url, db, param || null);
     }
 
+    case "ml": {
+      return await handleMlLab(request, env, param || null, action || null, { success, err, json, parseBody });
+    }
+
     case "openmrs": {
       return await handleOpenmrs(request, env, param || null, { success, err, json, parseBody });
     }
@@ -10658,6 +10673,7 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
 
     case "hooks": {
       if (param === "signup") return await handleSignupWebhook(request, env, ctx, { success, err });
+      if (param === "ml-lab") return await handleMlLabWebhook(request, env, ctx, { success, err });
       return notFound();
     }
 

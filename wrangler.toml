@@ -26,6 +26,8 @@ account_id = "2d878c3281833694bc40ceecd6cf889f"
 #   npx wrangler secret put GROQ_API_KEY
 #   npx wrangler secret put GROQ_VISION_MODEL   (optional override)
 #   npx wrangler secret put INGEST_WEBHOOK_SECRET (shared secret for POST /rag/webhook)
+#   npx wrangler secret put ML_LAB_KEY            (ML Laboratory link, src/mlLab.js: a lab key with the "service" role, created under Access in the lab dashboard)
+#   npx wrangler secret put ML_LAB_WEBHOOK_SECRET (32+ chars, same value as CNR_WEBHOOK_SECRET on the lab; verifies POST /hooks/ml-lab)
 #   npx wrangler secret put SIGNUP_WEBHOOK_SECRET (shared secret for POST /hooks/signup, the Telegram sign-up notice; same value as in sql/044)
 #   npx wrangler secret put GMAIL_CLIENT_ID      (developer emails, src/welcomeEmail.js: OAuth client from Google Cloud)
 #   npx wrangler secret put GMAIL_CLIENT_SECRET
@@ -70,6 +72,8 @@ account_id = "2d878c3281833694bc40ceecd6cf889f"
 # Authentication is not configurable: every route needs a valid API key except GET /,
 # GET /health and the FHIR conformance reads. Do not add a switch for it here.
 FHIR_AUDIT_STORE = "true"
+# ML Laboratory (src/mlLab.js): address of the lab API. The link stays off until the ML_LAB_KEY secret is set too.
+ML_LAB_URL = "https://ml.chakudya.xyz"
 # Free plan allows only 1,000 KV puts/day. "true" keeps rate-limit and usage counters in memory and
 # writes them to KV in batches (about 1 put per 20 requests / per minute) instead of 1-2 puts per request.
 KV_SAVER = "true"

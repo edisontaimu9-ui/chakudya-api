@@ -31,6 +31,7 @@ export const EVENTS = {
   "key.created":           { emoji: "🔑", title: "API key created" },
   "key.revoked":           { emoji: "🗝️", title: "API key revoked" },
   "email.failed":          { emoji: "📧", title: "Developer email not sent" },
+  "ml.model":              { emoji: "🧠", title: "ML laboratory: model status changed" },
   "dhis2.push_failed":     { emoji: "📤", title: "DHIS2 / OpenHIM push failed" },
   "api.error":             { emoji: "🚨", title: "API error (5xx)" },
   "upstream.failure":      { emoji: "⚠️", title: "Upstream service failing" },

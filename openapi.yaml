@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.82.0
+  version: 1.83.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -11873,6 +11873,96 @@ paths:
           description: Missing or invalid API key
         '429':
           description: Rate limited
+  /ml/status:
+    get:
+      tags:
+      - ML Laboratory
+      summary: ML laboratory link status (admin key)
+      description: 'Lab reachability, whether the service key is accepted, deployed models and the last event the lab sent per model.'
+      responses:
+        '200':
+          description: Status
+        '401':
+          description: Missing or invalid API key
+        '403':
+          description: Admin key required
+        '503':
+          description: ML_LAB_URL or ML_LAB_KEY not configured
+  /ml/models:
+    get:
+      tags:
+      - ML Laboratory
+      summary: Deployed models and their feature contract (admin key)
+      responses:
+        '200':
+          description: Models with the features each expects
+        '409':
+          description: Relayed from the lab
+        '502':
+          description: Lab unreachable or key rejected
+  /ml/assess/{slug}:
+    post:
+      tags:
+      - ML Laboratory
+      summary: Risk estimates from a deployed model (admin key, decision support only)
+      description: 'Up to 50 cases, each an opaque case_ref plus measurements. Never a diagnosis. 409 when no model is deployed for the slug.'
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cases]
+              properties:
+                cases:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [case_ref, features]
+                    properties:
+                      case_ref:
+                        type: string
+                        description: 'Opaque reference only CNR can map to a person. No names, emails, phones or ID numbers.'
+                      features:
+                        type: object
+                        description: 'Measurements named in GET /ml/models'
+            example:
+              cases:
+              - case_ref: cnr-8f3a21
+                features: {age_months: 20, weight_kg: 6.1}
+      responses:
+        '200':
+          description: One risk estimate per case_ref, with model version and caveats
+        '400':
+          description: Invalid request
+        '409':
+          description: No approved model is deployed for this slug
+        '422':
+          description: Invalid feature, relayed from the lab
+        '429':
+          description: Lab rate limit
+        '502':
+          description: Lab unreachable, paused, or key rejected
+  /hooks/ml-lab:
+    post:
+      tags:
+      - ML Laboratory
+      summary: Signed model-status event from the lab
+      description: 'Verified with HMAC-SHA256 over "<x-ml-lab-timestamp>.<body>" (x-ml-lab-signature: sha256=<hex>), five-minute window. Not for people.'
+      responses:
+        '200':
+          description: Accepted (or a duplicate event_id)
+        '401':
+          description: Bad signature or stale timestamp
+        '503':
+          description: ML_LAB_WEBHOOK_SECRET not configured
   /renal-nutrition/food-plan:
     post:
       tags:
