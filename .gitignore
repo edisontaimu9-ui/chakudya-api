@@ -14,3 +14,4 @@ node_modules/
 *.zip
 ingest-preview.json
 ingest-progress-*.json
+Metabolism-simulator-/
