@@ -4,6 +4,7 @@
 //   GET  /surveillance/reference   (any API key)  districts, population groups, indicators, accepted fields, method notes
 //   GET  /surveillance/summary     (admin key)    how much data, where from, national prevalence per indicator
 //   GET  /surveillance/hotspots    (admin key)    districts with significantly higher burden than the national figure
+//   GET  /surveillance/export      (admin key)    district-by-month counts as CSV (or JSON) for analysis; small cells left out
 //   GET  /surveillance/trends      (admin key)    monthly series, trend test, change vs the same month last year
 //   GET  /surveillance/alerts      (admin key)    early warning: districts where the recent months are higher than the baseline
 //   GET  /surveillance/insights    (admin key)    the above combined into prioritised, actionable findings
@@ -668,6 +669,48 @@ export function analyseHotspots(rows, group, indicator, { minN = DEFAULT_MIN_N, 
   };
 }
 
+/* ───────────────────────── export (district by month) ───────────────────────── */
+
+export const EXPORT_COLUMNS = ["month", "district", "region", "population_group", "indicator", "examined", "cases", "severe_cases"];
+const EXPORT_ROWS_PER_CALL = 900; // stays under a typical 1,000-row database response limit
+const EXPORT_MAX_CALLS = 40;
+
+/**
+ * Flattens counts rows (by district AND month) into one row per month, district, group and indicator:
+ * how many were examined, how many were cases, and how many were severe (blank where the indicator has no severe level).
+ * A cell with fewer than `cell` examined is left out and counted in `suppressed`, so no small number leaves the system.
+ */
+export function exportRows(rows, { cell = DEFAULT_MIN_CELL } = {}) {
+  const out = [];
+  let suppressed = 0;
+  for (const r of rows) {
+    const def = INDICATORS[r.indicator];
+    if (!def || !r.district || !r.month) continue;
+    const t = tally(r.counts, def);
+    if (t.n < cell) { suppressed += 1; continue; }
+    out.push({
+      month: String(r.month).slice(0, 7), district: r.district, region: r.region, population_group: r.population_group,
+      indicator: r.indicator, examined: t.n, cases: t.cases, severe_cases: t.hasSevere ? t.severe : "",
+    });
+  }
+  out.sort((a, b) => a.month.localeCompare(b.month) || a.district.localeCompare(b.district) || a.population_group.localeCompare(b.population_group) || a.indicator.localeCompare(b.indicator));
+  return { rows: out, suppressed };
+}
+
+/** RFC 4180 CSV: header row, LF line ends, fields quoted only when they need it. */
+export function toCsv(rows, columns = EXPORT_COLUMNS) {
+  const cellText = (v) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [columns.join(","), ...rows.map((r) => columns.map((c) => cellText(r[c])).join(","))].join("\n") + "\n";
+}
+
+/** Months per database call so one call stays under the row limit (28 districts x indicators x months). */
+export function exportChunkMonths(indicatorCount) {
+  return Math.max(1, Math.floor(EXPORT_ROWS_PER_CALL / (DISTRICTS.length * Math.max(1, indicatorCount))));
+}
+
 /** Monthly series for one (group, indicator) with a trend test. rows: counts by month (optionally one district). */
 export function analyseTrend(rows, group, indicator, from, to, { cell = DEFAULT_MIN_CELL } = {}) {
   const def = INDICATORS[indicator];
@@ -1128,7 +1171,7 @@ export function referenceData(env) {
 
 /* ───────────────────────── HTTP handler ───────────────────────── */
 
-const GET_ROUTES = ["summary", "hotspots", "trends", "alerts", "insights"];
+const GET_ROUTES = ["summary", "hotspots", "trends", "alerts", "insights", "export"];
 
 function unavailable(success, note) {
   return success({ available: false, note }, { message: "Surveillance data not available" });
@@ -1158,6 +1201,7 @@ function parseIndicator(sp, { required = false } = {}) {
  */
 export async function handleSurveillance(request, url, db, env, param, helpers, fetchRows, now = new Date()) {
   const { success, err, notFound, parseBody, json } = helpers;
+  const raw_ = helpers.raw; // plain-body response (used by the CSV export)
   const method = request.method;
   const cell = minCell(env);
 
@@ -1189,7 +1233,7 @@ export async function handleSurveillance(request, url, db, env, param, helpers, 
     return success(data, { message: `Stored ${data.stored} record(s)` });
   }
 
-  if (!GET_ROUTES.includes(param)) return notFound("Surveillance route (use /surveillance/records, reference, summary, hotspots, trends, alerts or insights)");
+  if (!GET_ROUTES.includes(param)) return notFound("Surveillance route (use /surveillance/records, reference, summary, hotspots, trends, alerts, insights or export)");
   if (method !== "GET") return err("Method not allowed", 405);
   if (!db) return err("Database not configured", 503);
   const store = makeStore(db);
@@ -1239,6 +1283,44 @@ export async function handleSurveillance(request, url, db, env, param, helpers, 
         }
       }
       return success({ available: true, window: windowOut, minimum_records_to_compare: minN, results, data_caveat: DATA_CAVEAT }, { message: "Hotspot analysis" });
+    }
+
+    if (param === "export") {
+      const ind = parseIndicator(sp);
+      if (ind.error) return err(ind.error);
+      const g = groupsFor(sp, ind.indicator);
+      if (g.error) return err(g.error);
+      const format = (sp.get("format") || "csv").toLowerCase();
+      if (format !== "csv" && format !== "json") return err("'format' must be csv or json");
+      // Plan the database calls first so an over-large request is refused before any work is done.
+      const plan = [];
+      for (const group of g.groups) {
+        const k = ind.indicator ? 1 : INDICATOR_NAMES.filter((i) => INDICATORS[i].groups.includes(group)).length;
+        const step = exportChunkMonths(k);
+        for (let m = from; m <= to; m = addMonths(m, step)) plan.push({ group, from: m, to: addMonths(m, step - 1) < to ? addMonths(m, step - 1) : to });
+      }
+      if (plan.length > EXPORT_MAX_CALLS) return err("That export is too large for one request. Narrow it with ?population_group=, ?indicator= or a shorter ?months=");
+      const raw = [];
+      for (const p of plan) {
+        const res = await store.counts({ from: p.from, to: p.to, group: p.group, indicator: ind.indicator, byDistrict: true, byMonth: true });
+        if (!res.ok) return storageMissing(res) ? err(note, 503) : err("Could not read surveillance data", 502);
+        raw.push(...res.rows);
+      }
+      const flat = exportRows(raw, { cell });
+      if (format === "json") {
+        return success({
+          available: true, window: windowOut, minimum_cell_size: cell, columns: EXPORT_COLUMNS, rows: flat.rows,
+          rows_hidden_for_privacy: flat.suppressed, data_caveat: DATA_CAVEAT,
+        }, { message: "District-by-month counts" });
+      }
+      const name = `surveillance_district_month_${windowOut.from}_${windowOut.to}.csv`;
+      return raw_(toCsv(flat.rows), 200, {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${name}"`,
+        "Cache-Control": "no-store",
+        "X-Rows-Hidden-For-Privacy": String(flat.suppressed),
+        "Access-Control-Expose-Headers": "Content-Disposition, X-Rows-Hidden-For-Privacy",
+      });
     }
 
     if (param === "trends") {

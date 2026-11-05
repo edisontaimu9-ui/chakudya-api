@@ -8468,6 +8468,7 @@ function handleRoot(env) {
         "GET    /surveillance/summary    (admin key) → records by group, setting and region, districts reporting, national prevalence per indicator (?from=&to=&months=)",
         "GET    /surveillance/hotspots   (admin key) → districts significantly above the national figure for an indicator (?population_group=&indicator=&min_n=); pass indicator to list every district",
         "GET    /surveillance/trends     (admin key) → monthly series, trend test and change vs the same month last year (?indicator= required, ?population_group=&district=&months=)",
+        "GET    /surveillance/export     (admin key) → district-by-month counts for analysis: one row per month, district, group and indicator with examined, cases, severe_cases; CSV by default (?format=json for JSON); ?population_group=&indicator=&from=&to=&months=; cells under the minimum size are left out",
         "GET    /surveillance/alerts     (admin key) → early warning: districts where the recent months are higher than the baseline (?recent_months=3&baseline_months=9&min_increase_pp=2)",
         "GET    /surveillance/insights   (admin key) → hotspots, rising districts, national trends and data gaps as prioritised insights with suggested actions and research questions",
         "GET    /energy/factors         (API key) → activity and stress factors, PAL categories, activity table, IOM equations, reference tables",
@@ -10335,7 +10336,8 @@ async function dispatch(request, url, db, env, resource, param, ctx, action, adm
         if (!ok) throw new Error(body?.message || `Query failed (${status})`);
         return Array.isArray(body) ? body : [];
       };
-      return await handleSurveillance(request, url, db, env, param || null, { success, err, notFound, parseBody, json }, fetchRows);
+      const raw = (body, status = 200, headers = {}) => new Response(body, { status, headers: { ...CORS_HEADERS, ...headers } });
+      return await handleSurveillance(request, url, db, env, param || null, { success, err, notFound, parseBody, json, raw }, fetchRows);
     }
 
     case "energy": {

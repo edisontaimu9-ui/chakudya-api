@@ -6,6 +6,7 @@ import {
   wilson, binomialUpperTail, benjaminiHochberg, trendTest, twoProportionZ, weightedSlope,
   parseMonth, addMonths, monthsBetween, resolveWindow, analyseHotspots, analyseTrend, analyseAlerts,
   dataQuality, buildInsights, handleSurveillance, referenceData, DISTRICTS, INDICATORS, consolidateAcute, fmtP,
+  exportRows, toCsv, exportChunkMonths, EXPORT_COLUMNS,
 } from "../src/surveillance.js";
 
 const NOW = new Date("2026-10-22T09:00:00Z");
@@ -33,6 +34,7 @@ const helpers = {
   err: (message, status = 400) => ({ ok: false, message, status }),
   notFound: (what) => ({ ok: false, message: `${what} not found`, status: 404 }),
   json: (body, status = 200) => ({ ok: false, body, status }),
+  raw: (body, status = 200, headers = {}) => ({ ok: true, raw: true, body, status, headers }),
   parseBody: async (req) => req._body ?? null,
 };
 const req = (method, body) => ({ method, _body: body });
@@ -555,6 +557,95 @@ describe("handleSurveillance", () => {
     assert.equal((await call("GET", "summary?months=99", "summary", scenarioDb())).status, 400);
     assert.equal((await call("POST", "summary", "summary", scenarioDb())).status, 405);
     assert.equal((await call("GET", "nope", "nope", scenarioDb())).status, 404);
+  });
+});
+
+describe("district-by-month export", () => {
+  const row = (month, district, counts, indicator = "stunting") => ({ month, district, region: "Southern", population_group: "under5", indicator, counts });
+
+  test("flattens to examined, cases and severe; leaves small cells out and counts them", () => {
+    const { rows, suppressed } = exportRows([
+      row("2026-09-01", "Zomba", { normal: 80, moderate: 15, severe: 5 }),
+      row("2026-09-01", "Likoma", { normal: 6, moderate: 2 }),                       // 8 examined, under the cell size of 10
+      row("2026-08-01", "Zomba", { normal: 70, moderate: 20, severe: 10 }),
+      row("2026-08-01", "Zomba", { no: 90, yes: 10 }, "anaemia_suspected"),           // risk indicator: no severe level
+    ], { cell: 10 });
+    assert.equal(suppressed, 1);
+    assert.deepEqual(rows.map((r) => [r.month, r.indicator, r.examined, r.cases, r.severe_cases]), [
+      ["2026-08", "anaemia_suspected", 100, 10, ""],
+      ["2026-08", "stunting", 100, 30, 10],
+      ["2026-09", "stunting", 100, 20, 5],
+    ]);
+    assert.ok(!JSON.stringify(rows).includes("Likoma"), "a suppressed district's counts are not exported");
+  });
+  test("ignores rows with no district or month and unknown indicators", () => {
+    const { rows } = exportRows([row(null, "Zomba", { normal: 50 }), row("2026-09-01", null, { normal: 50 }), row("2026-09-01", "Zomba", { normal: 50 }, "sugar")], { cell: 10 });
+    assert.equal(rows.length, 0);
+  });
+  test("CSV has a header, LF line ends and quotes only where needed", () => {
+    const csv = toCsv([{ month: "2026-09", district: "Nkhata Bay", region: "Northern", population_group: "under5", indicator: "stunting", examined: 100, cases: 20, severe_cases: 5 }, { district: 'A "b", c' }]);
+    const lines = csv.split("\n");
+    assert.equal(lines[0], EXPORT_COLUMNS.join(","));
+    assert.equal(lines[1], "2026-09,Nkhata Bay,Northern,under5,stunting,100,20,5");
+    assert.equal(lines[2], ',"A ""b"", c",,,,,,');
+    assert.ok(csv.endsWith("\n") && !csv.includes("\r"));
+  });
+  test("chunks months so one call stays under the row limit", () => {
+    assert.equal(exportChunkMonths(1), 32);
+    assert.equal(exportChunkMonths(12), 2);
+    assert.ok(DISTRICTS.length * 12 * exportChunkMonths(12) <= 900);
+  });
+
+  const url = (path) => new URL(`https://x/surveillance/${path}`);
+  const exportDb = (seen = []) => fakeDb((fn, a) => {
+    if (fn !== "surveillance_counts") return { ok: false, status: 404, body: null };
+    seen.push(a);
+    assert.equal(a.p_by_district, true);
+    assert.equal(a.p_by_month, true);
+    const rows = monthsBetween(a.p_from, a.p_to).flatMap((m) => [
+      { month: m, district: "Zomba", region: "Southern", population_group: a.p_group, indicator: a.p_indicator || "stunting", counts: { normal: 80, moderate: 15, severe: 5 } },
+      { month: m, district: "Likoma", region: "Northern", population_group: a.p_group, indicator: a.p_indicator || "stunting", counts: { normal: 4 } },
+    ]);
+    return okRows(rows);
+  });
+  const call = (path, db, env = { SURVEILLANCE_STORE: "true" }) => handleSurveillance(req("GET"), url(path), db, env, "export", helpers, fetchRows, NOW);
+
+  test("route returns a CSV file with the suppressed-row count in a header", async () => {
+    const r = await call("export?population_group=under5&indicator=stunting&months=3", exportDb());
+    assert.equal(r.status, 200);
+    assert.match(r.headers["Content-Type"], /^text\/csv/);
+    assert.match(r.headers["Content-Disposition"], /surveillance_district_month_2026-08_2026-10\.csv/);
+    assert.equal(r.headers["X-Rows-Hidden-For-Privacy"], "3");
+    const lines = r.body.trim().split("\n");
+    assert.equal(lines.length, 4); // header + Zomba x 3 months
+    assert.equal(lines[1], "2026-08,Zomba,Southern,under5,stunting,100,20,5");
+    assert.ok(!r.body.includes("Likoma"));
+  });
+  test("format=json gives the same rows with the privacy count and caveat", async () => {
+    const r = await call("export?population_group=under5&indicator=stunting&months=2&format=json", exportDb());
+    assert.equal(r.data.rows.length, 2);
+    assert.equal(r.data.rows_hidden_for_privacy, 2);
+    assert.deepEqual(r.data.columns, EXPORT_COLUMNS);
+    assert.match(r.data.data_caveat, /not a random survey/);
+  });
+  test("splits a long window into several calls and keeps every month", async () => {
+    const seen = [];
+    const r = await call("export?population_group=under5&months=12&format=json", exportDb(seen));
+    assert.ok(seen.length > 1 && seen.every((a) => a.p_group === "under5"));
+    assert.equal(new Set(r.data.rows.map((x) => x.month)).size, 12);
+  });
+  test("bad parameters are refused and a missing table is a 503", async () => {
+    assert.equal((await call("export?format=xml", exportDb())).status, 400);
+    assert.equal((await call("export?indicator=sugar", exportDb())).status, 400);
+    assert.equal((await call("export?population_group=elderly", exportDb())).status, 400);
+    assert.equal((await call("export?months=99", exportDb())).status, 400);
+    const missing = fakeDb(() => ({ ok: false, status: 404, body: { code: "PGRST202", message: "Could not find the function public.surveillance_counts" } }));
+    const r = await call("export?population_group=under5&indicator=stunting", missing);
+    assert.equal(r.status, 503);
+    assert.match(r.message, /037/);
+  });
+  test("POST is not allowed", async () => {
+    assert.equal((await handleSurveillance(req("POST"), url("export"), exportDb(), {}, "export", helpers, fetchRows, NOW)).status, 405);
   });
 });
 
