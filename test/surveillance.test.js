@@ -7,6 +7,7 @@ import {
   parseMonth, addMonths, monthsBetween, resolveWindow, analyseHotspots, analyseTrend, analyseAlerts,
   dataQuality, buildInsights, handleSurveillance, referenceData, DISTRICTS, INDICATORS, consolidateAcute, fmtP,
   exportRows, toCsv, exportChunkMonths, EXPORT_COLUMNS,
+  trainingColumns, trainingRows, anyUndernutrition, TRAINING_LABEL, TRAINING_PAGE, TRAINING_MAX_PAGES,
 } from "../src/surveillance.js";
 
 const NOW = new Date("2026-10-22T09:00:00Z");
@@ -694,5 +695,141 @@ describe("registry sanity", () => {
   test("reference output is JSON-serialisable and complete", () => {
     const r = referenceData({});
     assert.ok(JSON.parse(JSON.stringify(r)).indicators.acute_malnutrition.derived);
+  });
+});
+
+
+/* ───── record-level training export (for the ML laboratory) ───── */
+
+describe("training export", () => {
+  const rec = (i, over = {}) => ({
+    id: i, observed_month: "2026-09-01", district: "Zomba", region: "Southern", sex: i % 2 ? "female" : "male", age_band: "6-23m", setting: "community",
+    indicators: { stunting: "normal", wasting: "normal", underweight: "normal", low_dietary_diversity: "no", food_insecure_household: "no", recent_diarrhoea: "no" }, ...over,
+  });
+  const many = (n, over = {}, start = 1) => Array.from({ length: n }, (_, i) => rec(start + i, { sex: "female", ...over }));
+
+  test("columns: identifiers, the group's indicators, then the derived label", () => {
+    const c = trainingColumns("under5");
+    assert.deepEqual(c.slice(0, 6), ["month", "district", "region", "sex", "age_band", "setting"]);
+    assert.ok(c.includes("food_insecure_household") && c.includes("not_exclusively_breastfed"));
+    assert.ok(!c.includes("adult_underweight") && !c.includes("thinness"));
+    assert.equal(c[c.length - 1], TRAINING_LABEL);
+    assert.ok(!trainingColumns("adult").includes(TRAINING_LABEL), "no undernutrition label for adults");
+    for (const bad of ["submission_id", "source", "created_at", "id", "weight_kg", "muac_cm"]) assert.ok(!c.includes(bad));
+  });
+
+  test("any_undernutrition follows the registry case definition", () => {
+    assert.equal(anyUndernutrition({ stunting: "moderate", wasting: "normal", underweight: "normal" }), "yes");
+    assert.equal(anyUndernutrition({ stunting: "normal", wasting: "", underweight: "severe" }), "yes");
+    assert.equal(anyUndernutrition({ stunting: "normal", wasting: "normal", underweight: "" }), "no");
+    assert.equal(anyUndernutrition({ stunting: "", wasting: "", underweight: "" }), "", "nothing recorded is not a negative");
+  });
+
+  test("groups smaller than the minimum are left out and counted, and the rest is kept", () => {
+    const rows = [...many(12), ...many(4, { district: "Likoma", region: "Northern" }, 100)];
+    const out = trainingRows(rows, "under5", { cell: 10 });
+    assert.equal(out.exported, 12);
+    assert.equal(out.hidden_rows, 4);
+    assert.equal(out.hidden_groups, 1);
+    assert.ok(!JSON.stringify(out.rows).includes("Likoma"));
+  });
+
+  test("the size rule counts rows sharing month, district, sex, age band AND setting", () => {
+    const rows = [...many(6, { setting: "community" }), ...many(6, { setting: "facility" }, 50)];
+    assert.equal(trainingRows(rows, "under5", { cell: 10 }).exported, 0, "6 + 6 across two settings is not 10 in any one group");
+    assert.equal(trainingRows(rows, "under5", { cell: 5 }).exported, 12);
+  });
+
+  test("rows carry no id, app label or timestamp, and unknown values read as not recorded", () => {
+    const withExtras = many(10).map((r, i) => ({ ...r, submission_id: `s${i}`, source: "oasis", created_at: "2026-09-02T10:00:00Z" }));
+    withExtras[0].indicators = { ...withExtras[0].indicators, stunting: "banana" };
+    const out = trainingRows(withExtras, "under5", { cell: 10 });
+    const text = JSON.stringify(out.rows);
+    for (const leak of ["submission_id", "oasis", "created_at", "\"id\""]) assert.ok(!text.includes(leak));
+    assert.ok(out.rows.some((r) => r.stunting === "" && r[TRAINING_LABEL] === "no"), "banana became not recorded; wasting/underweight still say no");
+    assert.deepEqual(Object.keys(out.rows[0]), out.columns);
+  });
+
+  test("output order does not depend on arrival order, so an unchanged dataset gives the same file", () => {
+    const rows = many(30, {}, 1).map((r, i) => ({ ...r, indicators: { ...r.indicators, recent_diarrhoea: i % 3 ? "no" : "yes" } }));
+    const a = toCsv(trainingRows(rows, "under5", { cell: 10 }).rows, trainingColumns("under5"));
+    const b = toCsv(trainingRows([...rows].reverse(), "under5", { cell: 10 }).rows, trainingColumns("under5"));
+    assert.equal(a, b);
+  });
+
+  test("rows without a month or district are skipped, not exported", () => {
+    const out = trainingRows([...many(10), rec(900, { district: null }), rec(901, { observed_month: null })], "under5", { cell: 10 });
+    assert.equal(out.skipped, 2);
+    assert.equal(out.exported, 10);
+  });
+
+  /* ── route ── */
+  const url = (q = "") => new URL(`https://x/surveillance/training-export${q}`);
+  const call = (q, db, env = { SURVEILLANCE_STORE: "true", SURVEILLANCE_MIN_CELL: "10" }, method = "GET") =>
+    handleSurveillance(req(method), url(q), db, env, "training-export", helpers, fetchRows, NOW);
+  const pagedDb = (all, seen = []) => fakeDb((fn, a) => {
+    if (fn !== "surveillance_training_rows") return { ok: false, status: 404, body: null };
+    seen.push(a);
+    return okRows(all.filter((r) => r.id > a.p_after).slice(0, a.p_limit));
+  });
+
+  test("returns a CSV with the label column named in a header, and the privacy count", async () => {
+    const all = [...many(12), ...many(3, { district: "Likoma", region: "Northern" }, 100)];
+    const r = await call("?population_group=under5&months=3", pagedDb(all));
+    assert.equal(r.status, 200);
+    assert.match(r.headers["Content-Type"], /^text\/csv/);
+    assert.match(r.headers["Content-Disposition"], /surveillance_training_under5_2026-08_2026-10\.csv/);
+    assert.equal(r.headers["X-Rows-Hidden-For-Privacy"], "3");
+    assert.equal(r.headers["X-Label-Column"], TRAINING_LABEL);
+    assert.equal(r.headers["X-Minimum-Group-Size"], "10");
+    const lines = r.body.trim().split("\n");
+    assert.equal(lines.length, 13);
+    assert.match(lines[0], /^month,district,region,sex,age_band,setting,stunting,/);
+    assert.ok(lines[0].endsWith(`,${TRAINING_LABEL}`));
+    assert.ok(!r.body.includes("Likoma"));
+  });
+
+  test("defaults to under5, and json carries columns, the quasi-identifiers and the caveat", async () => {
+    const r = await call("?format=json", pagedDb(many(10)));
+    assert.equal(r.data.population_group, "under5");
+    assert.equal(r.data.label_column, TRAINING_LABEL);
+    assert.deepEqual(r.data.quasi_identifiers, ["month", "district", "sex", "age_band", "setting"]);
+    assert.equal(r.data.rows.length, 10);
+    assert.match(r.data.data_caveat, /not a random survey/);
+  });
+
+  test("reads every page, by key, until a short page", async () => {
+    const seen = [];
+    const all = many(TRAINING_PAGE * 2 + 50);
+    const r = await call("?format=json", pagedDb(all, seen));
+    assert.equal(r.data.rows.length, all.length);
+    assert.equal(seen.length, 3);
+    assert.deepEqual(seen.map((a) => a.p_after), [0, TRAINING_PAGE, TRAINING_PAGE * 2]);
+  });
+
+  test("a request too large for one call is refused rather than cut short", async () => {
+    const endless = fakeDb((fn, a) => okRows(Array.from({ length: TRAINING_PAGE }, (_, i) => rec(a.p_after + i + 1))));
+    const r = await call("?months=36", endless);
+    assert.equal(r.status, 400);
+    assert.match(r.message, /too large/);
+  });
+
+  test("bad parameters, wrong method and a missing function are handled", async () => {
+    assert.equal((await call("?population_group=elderly", pagedDb([]))).status, 400);
+    assert.equal((await call("?format=xml", pagedDb([]))).status, 400);
+    assert.equal((await call("?months=99", pagedDb([]))).status, 400);
+    assert.equal((await call("", pagedDb([]), undefined, "POST")).status, 405);
+    const missing = fakeDb(() => ({ ok: false, status: 404, body: { code: "PGRST202", message: "Could not find the function public.surveillance_training_rows" } }));
+    const r = await call("", missing);
+    assert.equal(r.status, 503);
+    assert.match(r.message, /050/);
+  });
+
+  test("the SQL function never selects an identifier, app label, timestamp or measurement", () => {
+    const sql = readFileSync(new URL("../sql/050_add_surveillance_training_rows.sql", import.meta.url), "utf8");
+    const select = sql.slice(sql.indexOf("select r.id"), sql.indexOf("from surveillance_records"));
+    for (const col of ["submission_id", "source", "created_at", "population_group"]) assert.ok(!select.includes(col), col);
+    assert.match(sql, /grant execute[^;]*service_role/);
+    assert.match(sql, /revoke all[^;]*anon/);
   });
 });

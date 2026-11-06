@@ -5,13 +5,16 @@
 //   GET  /surveillance/summary     (admin key)    how much data, where from, national prevalence per indicator
 //   GET  /surveillance/hotspots    (admin key)    districts with significantly higher burden than the national figure
 //   GET  /surveillance/export      (admin key)    district-by-month counts as CSV (or JSON) for analysis; small cells left out
+//   GET  /surveillance/training-export (admin key) record-level, de-identified rows for the ML laboratory (small groups left out)
 //   GET  /surveillance/trends      (admin key)    monthly series, trend test, change vs the same month last year
 //   GET  /surveillance/alerts      (admin key)    early warning: districts where the recent months are higher than the baseline
 //   GET  /surveillance/insights    (admin key)    the above combined into prioritised, actionable findings
 //
 // Privacy by design: only coarse, non-identifying fields are accepted (an unknown field is rejected, so a name or phone
 // number can never be stored by accident). Raw measurements are classified and then discarded; only the outcome is kept.
-// Reads return aggregates only, and any cell with fewer than SURVEILLANCE_MIN_CELL records (default 10) is suppressed.
+// Reads return aggregates only, and any cell with fewer than SURVEILLANCE_MIN_CELL records (default 10) is suppressed. The one exception is
+// /surveillance/training-export: the same coarse, classified rows, one per screened person, for model training. It carries no id, app label or
+// timestamp, and it releases a row only when at least SURVEILLANCE_MIN_CELL rows share its month, district, sex, age band and setting.
 //
 // IMPORTANT: this is programme (screening) data, not a random survey. Figures describe the people who were screened.
 // Use them to prioritise and to ask better questions, and confirm with a representative survey (SMART, DHS, MICS)
@@ -570,6 +573,11 @@ export function makeStore(db) {
       if (!res.ok || !Array.isArray(res.body)) return { ok: false, status: res.status, body: res.body };
       return { ok: true, rows: res.body };
     },
+    async records({ from, to, group, after = 0, limit = TRAINING_PAGE }) {
+      const res = await db.rpc("surveillance_training_rows", { p_from: from, p_to: to, p_group: group, p_after: after, p_limit: limit });
+      if (!res.ok || !Array.isArray(res.body)) return { ok: false, status: res.status, body: res.body };
+      return { ok: true, rows: res.body };
+    },
     async volume({ from, to, group = null }) {
       const res = await db.rpc("surveillance_volume", { p_from: from, p_to: to, p_group: group });
       if (!res.ok || !Array.isArray(res.body)) return { ok: false, status: res.status, body: res.body };
@@ -710,6 +718,78 @@ export function toCsv(rows, columns = EXPORT_COLUMNS) {
 export function exportChunkMonths(indicatorCount) {
   return Math.max(1, Math.floor(EXPORT_ROWS_PER_CALL / (DISTRICTS.length * Math.max(1, indicatorCount))));
 }
+
+/* ───────────────────────── training export (record level, de-identified) ───────────────────────── */
+// For the ML laboratory's training sync. One row per screened person, with the same coarse columns the table stores and the
+// classified indicators, never an id, an app label, a timestamp or a raw measurement (none are kept). Privacy rules, applied here
+// before anything leaves: (1) a row is exported only when at least `cell` rows share its month, district, sex, age band and setting
+// (k-anonymity on those quasi-identifiers; smaller groups are left out and counted); (2) rows are sorted by their own content, so the
+// order says nothing about when a record arrived and an unchanged dataset gives an identical file (the lab skips unchanged exports).
+
+export const TRAINING_ID_COLUMNS = ["month", "district", "region", "sex", "age_band", "setting"];
+export const TRAINING_QUASI_IDENTIFIERS = ["month", "district", "sex", "age_band", "setting"];
+export const TRAINING_LABEL = "any_undernutrition";
+const TRAINING_LABEL_SOURCES = ["stunting", "wasting", "underweight"];
+export const TRAINING_PAGE = 900;
+export const TRAINING_MAX_PAGES = 60; // 54,000 rows per request
+
+/** Indicators a group can carry, in the registry order. */
+export const trainingIndicators = (group) => INDICATOR_NAMES.filter((i) => INDICATORS[i].groups.includes(group));
+
+/** Columns of the training export for a group: identifiers, one column per indicator, then the derived label when the group has undernutrition indicators. */
+export function trainingColumns(group) {
+  const cols = [...TRAINING_ID_COLUMNS, ...trainingIndicators(group)];
+  if (TRAINING_LABEL_SOURCES.some((i) => INDICATORS[i].groups.includes(group))) cols.push(TRAINING_LABEL);
+  return cols;
+}
+
+/**
+ * any_undernutrition: "yes" when stunting, wasting or underweight is moderate or severe (the registry's own case definition, so
+ * the WHO classification done at ingestion stays the single source of truth); "no" when at least one of them was recorded and none
+ * is a case; empty when none was recorded.
+ */
+export function anyUndernutrition(statuses) {
+  let seen = false;
+  for (const name of TRAINING_LABEL_SOURCES) {
+    const v = statuses[name];
+    if (!v) continue;
+    seen = true;
+    if (INDICATORS[name].case.includes(v)) return "yes";
+  }
+  return seen ? "no" : "";
+}
+
+/**
+ * records: rows from surveillance_training_rows. Returns { rows, columns, exported, hidden_rows, hidden_groups, skipped }.
+ * `skipped` counts rows without a month or district (nothing to group them by).
+ */
+export function trainingRows(records, group, { cell = DEFAULT_MIN_CELL } = {}) {
+  const columns = trainingColumns(group);
+  const names = trainingIndicators(group);
+  const prepared = [];
+  let skipped = 0;
+  for (const r of records) {
+    const month = r?.observed_month ? String(r.observed_month).slice(0, 7) : "";
+    if (!month || !r.district) { skipped += 1; continue; }
+    const ind = r.indicators && typeof r.indicators === "object" ? r.indicators : {};
+    const statuses = {};
+    for (const name of names) {
+      const v = ind[name];
+      statuses[name] = typeof v === "string" && INDICATORS[name].statuses.includes(v) ? v : ""; // an unknown value is treated as not recorded
+    }
+    const row = { month, district: r.district, region: r.region ?? "", sex: r.sex || "unknown", age_band: r.age_band || "", setting: r.setting || "unknown", ...statuses };
+    if (columns.includes(TRAINING_LABEL)) row[TRAINING_LABEL] = anyUndernutrition(statuses);
+    prepared.push(row);
+  }
+  const sizes = new Map();
+  const key = (row) => TRAINING_QUASI_IDENTIFIERS.map((c) => row[c]).join("\u0001");
+  for (const row of prepared) sizes.set(key(row), (sizes.get(key(row)) || 0) + 1);
+  const rows = prepared.filter((row) => sizes.get(key(row)) >= cell);
+  const hiddenGroups = [...sizes.values()].filter((n) => n < cell).length;
+  rows.sort((a, b) => { for (const c of columns) { const d = String(a[c]).localeCompare(String(b[c])); if (d) return d; } return 0; });
+  return { rows, columns, exported: rows.length, hidden_rows: prepared.length - rows.length, hidden_groups: hiddenGroups, skipped };
+}
+
 
 /** Monthly series for one (group, indicator) with a trend test. rows: counts by month (optionally one district). */
 export function analyseTrend(rows, group, indicator, from, to, { cell = DEFAULT_MIN_CELL } = {}) {
@@ -1171,7 +1251,7 @@ export function referenceData(env) {
 
 /* ───────────────────────── HTTP handler ───────────────────────── */
 
-const GET_ROUTES = ["summary", "hotspots", "trends", "alerts", "insights", "export"];
+const GET_ROUTES = ["summary", "hotspots", "trends", "alerts", "insights", "export", "training-export"];
 
 function unavailable(success, note) {
   return success({ available: false, note }, { message: "Surveillance data not available" });
@@ -1233,7 +1313,7 @@ export async function handleSurveillance(request, url, db, env, param, helpers, 
     return success(data, { message: `Stored ${data.stored} record(s)` });
   }
 
-  if (!GET_ROUTES.includes(param)) return notFound("Surveillance route (use /surveillance/records, reference, summary, hotspots, trends, alerts, insights or export)");
+  if (!GET_ROUTES.includes(param)) return notFound("Surveillance route (use /surveillance/records, reference, summary, hotspots, trends, alerts, insights, export or training-export)");
   if (method !== "GET") return err("Method not allowed", 405);
   if (!db) return err("Database not configured", 503);
   const store = makeStore(db);
@@ -1320,6 +1400,40 @@ export async function handleSurveillance(request, url, db, env, param, helpers, 
         "Cache-Control": "no-store",
         "X-Rows-Hidden-For-Privacy": String(flat.suppressed),
         "Access-Control-Expose-Headers": "Content-Disposition, X-Rows-Hidden-For-Privacy",
+      });
+    }
+
+    if (param === "training-export") {
+      const groupRaw = sp.get("population_group") || "under5";
+      if (!GROUPS.includes(groupRaw)) return err(`'population_group' must be one of: ${GROUPS.join(", ")}`);
+      const format = (sp.get("format") || "csv").toLowerCase();
+      if (format !== "csv" && format !== "json") return err("'format' must be csv or json");
+      const records = [];
+      let after = 0;
+      for (let page = 0; ; page++) {
+        if (page >= TRAINING_MAX_PAGES) return err("That export is too large for one request. Narrow it with a shorter ?months= or ?from=&to=");
+        const res = await store.records({ from, to, group: groupRaw, after });
+        if (!res.ok) return storageMissing(res) ? err("Training rows are not readable. Run sql/050_add_surveillance_training_rows.sql in Supabase (after 037).", 503) : err("Could not read surveillance data", 502);
+        records.push(...res.rows);
+        if (res.rows.length < TRAINING_PAGE) break;
+        const last = Number(res.rows[res.rows.length - 1]?.id);
+        if (!Number.isFinite(last) || last <= after) return err("Could not read surveillance data", 502);
+        after = last;
+      }
+      const out = trainingRows(records, groupRaw, { cell });
+      const meta = { population_group: groupRaw, label_column: out.columns.includes(TRAINING_LABEL) ? TRAINING_LABEL : null, quasi_identifiers: TRAINING_QUASI_IDENTIFIERS };
+      if (format === "json") {
+        return success({ available: true, window: windowOut, minimum_group_size: cell, ...meta, columns: out.columns, rows: out.rows, rows_hidden_for_privacy: out.hidden_rows, groups_hidden_for_privacy: out.hidden_groups, data_caveat: DATA_CAVEAT }, { message: "Record-level training rows" });
+      }
+      const name = `surveillance_training_${groupRaw}_${windowOut.from}_${windowOut.to}.csv`;
+      return raw_(toCsv(out.rows, out.columns), 200, {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${name}"`,
+        "Cache-Control": "no-store",
+        "X-Rows-Hidden-For-Privacy": String(out.hidden_rows),
+        "X-Minimum-Group-Size": String(cell),
+        "X-Label-Column": meta.label_column || "",
+        "Access-Control-Expose-Headers": "Content-Disposition, X-Rows-Hidden-For-Privacy, X-Minimum-Group-Size, X-Label-Column",
       });
     }
 

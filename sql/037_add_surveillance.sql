@@ -6,7 +6,8 @@
 -- the DISTRICT (and its region), the population group, sex, a coarse AGE BAND, the setting (facility,
 -- community, school ...), an optional app label, and the classified outcomes (e.g. {"stunting":"severe"}).
 -- submission_id is a random token made by the client app, used only so a re-sent record is not counted twice.
--- The Worker is the only reader (RLS is on, no policies) and never returns rows, only aggregates.
+-- The Worker is the only reader (RLS is on, no policies) and returns only aggregates, with one exception: the de-identified,
+-- size-suppressed training export added in 050 (admin key only).
 
 create table if not exists surveillance_records (
   id               bigint generated always as identity primary key,
