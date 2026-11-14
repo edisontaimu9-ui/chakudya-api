@@ -2242,12 +2242,15 @@ async function handleFavorites(request, url, db) {
 async function handleHistory(request, url, db) {
   const method = request.method;
 
+  const caller = callerOf(request);
+
   if (method === "GET") {
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
     const resourceType = url.searchParams.get("resource_type") || "";
 
-    const filters = { user_id: `eq.${userId}` };
+    const filters = { user_id: `eq.${scoped.id}` };
     if (resourceType) filters["resource_type"] = `eq.${resourceType}`;
 
     const limit = limitParam(url);
@@ -2259,13 +2262,15 @@ async function handleHistory(request, url, db) {
       order: "viewed_at.desc",
     });
     if (!ok) return err(body?.message || "Query failed", status);
-    return listSuccess(body, { count: total, limit, offset });
+    return listSuccess(unscopeRows(caller, body), { count: total, limit, offset });
   }
 
   if (method === "POST") {
     const payload = await parseBody(request);
     const parsed = validateFavoritePayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     // Upsert, not insert — repeat views of the same resource update
     // viewed_at in place rather than piling up duplicate rows, so
@@ -2274,7 +2279,7 @@ async function handleHistory(request, url, db) {
     const { ok, status, body } = await db.upsert(
       "view_history",
       {
-        user_id: parsed.userId,
+        user_id: scoped.id,
         resource_type: parsed.resourceType,
         resource_id: parsed.resourceId,
         viewed_at: new Date().toISOString(),
@@ -2282,7 +2287,7 @@ async function handleHistory(request, url, db) {
       "user_id,resource_type,resource_id"
     );
     if (!ok) return err(body?.message || "History log failed", status);
-    return success(body, { message: "Logged" });
+    return success(unscopeRows(caller, body), { message: "Logged" });
   }
 
   return err("Method not allowed", 405);

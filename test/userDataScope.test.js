@@ -173,4 +173,41 @@ describe("favorites are kept per developer", () => {
   });
 });
 
+// ── History ─────────────────────────────────────────────────────────────────
+describe("history is kept per developer", () => {
+  const view = { user_id: "bob", resource_type: "packaged", resource_id: 5 };
+
+  test("logging a view returns the client's own user_id", async () => {
+    const r = await call("devA", "POST", "/history", view);
+    assert.equal(r.status, 200);
+    const row = Array.isArray(r.body.data) ? r.body.data[0] : r.body.data;
+    assert.equal(row.user_id, "bob");
+    assert.ok(tables.view_history.some((x) => x.user_id === "u:dev-a:bob"));
+  });
+
+  test("the owner reads it back", async () => {
+    const r = await call("devA2", "GET", "/history?user_id=bob");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.length, 1);
+    assert.equal(r.body.data[0].user_id, "bob");
+  });
+
+  test("another developer sees nothing", async () => {
+    const r = await call("devB", "GET", "/history?user_id=bob");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.length, 0);
+  });
+
+  test("another developer logging the same user_id gets a separate row", async () => {
+    await call("devB", "POST", "/history", view);
+    assert.equal(tables.view_history.filter((x) => x.resource_id === 5).length, 2);
+    assert.equal((await call("devA", "GET", "/history?user_id=bob")).body.data.length, 1);
+  });
+
+  test("missing or too long user_id is a 400", async () => {
+    assert.equal((await call("devA", "GET", "/history")).status, 400);
+    assert.equal((await call("devA", "POST", "/history", { ...view, user_id: "y".repeat(201) })).status, 400);
+  });
+});
+
 export { tables, sent };
