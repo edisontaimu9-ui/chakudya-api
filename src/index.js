@@ -2352,6 +2352,7 @@ function validateLogPayload(payload) {
 /** GET/POST/DELETE /log — nutrition diary entries (breakfast/lunch/snack/dinner) for a user_id. */
 async function handleFoodLog(request, url, db, id) {
   const method = request.method;
+  const caller = callerOf(request);
 
   if (method === "GET") {
     if (id) {
@@ -2360,17 +2361,19 @@ async function handleFoodLog(request, url, db, id) {
       return success(body);
     }
 
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
     const date = url.searchParams.get("date") || "";
     if (date && !DATE_RE.test(date)) return err("'date' must be in YYYY-MM-DD format");
 
-    const filters = { user_id: `eq.${userId}` };
+    const filters = { user_id: `eq.${scoped.id}` };
     if (date) filters["entry_date"] = `eq.${date}`;
 
     return await paginatedList(db, "food_log_entries", url, {
       filters,
       order: "entry_date.desc,created_at.desc",
+      enrichRow: (row) => unscopeRow(caller, row),
     });
   }
 
@@ -2379,26 +2382,29 @@ async function handleFoodLog(request, url, db, id) {
     const payload = await parseBody(request);
     const parsed = validateLogPayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const { ok, status, body } = await db.insert("food_log_entries", {
-      user_id: parsed.userId,
+      user_id: scoped.id,
       meal_type: parsed.mealType,
       calories: parsed.calories,
       food_name: parsed.foodName,
       ...(parsed.entryDate ? { entry_date: parsed.entryDate } : {}),
     });
     if (!ok) return err(body?.message || "Log entry failed", status);
-    return success(body, { message: "Logged" });
+    return success(unscopeRows(caller, body), { message: "Logged" });
   }
 
   if (method === "DELETE") {
     if (!id) return err("Entry id required, e.g. DELETE /log/5?user_id=...");
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required to delete a log entry");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required to delete a log entry");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const { ok, status, body } = await db.removeWhere("food_log_entries", {
       id: `eq.${id}`,
-      user_id: `eq.${userId}`,
+      user_id: `eq.${scoped.id}`,
     });
     if (!ok) return err(body?.message || "Delete failed", status);
     const removed = Array.isArray(body) ? body.length : 0;

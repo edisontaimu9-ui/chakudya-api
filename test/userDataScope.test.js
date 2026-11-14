@@ -210,4 +210,45 @@ describe("history is kept per developer", () => {
   });
 });
 
+// ── Food log ────────────────────────────────────────────────────────────────
+describe("food log entries are kept per developer", () => {
+  const entry = { user_id: "carol", meal_type: "lunch", calories: 450, food_name: "nsima", entry_date: "2026-11-10" };
+  let entryId;
+
+  test("logging a meal returns the client's own user_id", async () => {
+    const r = await call("devA", "POST", "/log", entry);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.user_id, "carol");
+    entryId = r.body.data.id;
+    assert.equal(tables.food_log_entries.find((x) => x.id === entryId).user_id, "u:dev-a:carol");
+  });
+
+  test("the owner lists it", async () => {
+    const r = await call("devA2", "GET", "/log?user_id=carol&date=2026-11-10");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.length, 1);
+    assert.equal(r.body.data[0].user_id, "carol");
+  });
+
+  test("another developer lists nothing", async () => {
+    const r = await call("devB", "GET", "/log?user_id=carol");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.length, 0);
+  });
+
+  test("another developer cannot delete it, even with the right id and user_id", async () => {
+    const r = await call("devB", "DELETE", `/log/${entryId}?user_id=carol`);
+    assert.equal(r.status, 404);
+    assert.ok(tables.food_log_entries.some((x) => x.id === entryId));
+  });
+
+  test("bad input is refused", async () => {
+    assert.equal((await call("devA", "GET", "/log")).status, 400);
+    assert.equal((await call("devA", "POST", "/log", { ...entry, user_id: "" })).status, 400);
+    assert.equal((await call("devA", "POST", "/log", { ...entry, user_id: "z".repeat(201) })).status, 400);
+    assert.equal((await call("devA", "DELETE", `/log/${entryId}`)).status, 400);
+    assert.equal((await call(null, "GET", "/log?user_id=carol")).status, 401);
+  });
+});
+
 export { tables, sent };
