@@ -8153,6 +8153,9 @@ async function handleMemory(request, url, db, env, param, ctx) {
     if (!session_id) return err("'session_id' is required");
     if (!content || !String(content).trim()) return err("'content' is required");
     if (!["fact", "summary"].includes(kind)) return err("'kind' must be 'fact' or 'summary'");
+    const caller = callerOf(request);
+    const scoped = scopeId(caller, session_id, "session_id");
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     let embedding;
     try {
@@ -8162,7 +8165,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
     }
 
     const { ok, status, body: row } = await db.insert("assistant_memory", {
-      session_id,
+      session_id: scoped.id,
       patient_label: patient_label || null,
       content: String(content).trim(),
       kind,
@@ -8170,7 +8173,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
       consolidated: false,
     });
     if (!ok) return err(row?.message || "Write failed", status);
-    return success(row, { message: "Memory written" });
+    return success(unscopeRow(caller, row, "session_id"), { message: "Memory written" });
   }
 
   // ── POST /memory/recall (preferred) or GET /memory/recall?session_id=...&query=...&top_k=5 (legacy) ──
@@ -8193,18 +8196,20 @@ async function handleMemory(request, url, db, env, param, ctx) {
     }
     if (!sessionId) return err("'session_id' is required");
     if (!query) return err("'query' is required");
+    const caller = callerOf(request);
+    const scoped = scopeId(caller, sessionId, "session_id");
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const cappedTopK = Math.min(topK, 20);
 
-    // Cache key includes session_id so one patient's recall can never be
-    // served from another session's cache entry. Short TTL (2 min) because
-    // a session's facts can change mid-conversation via /memory/write —
-    // this is only meant to absorb rapid repeat/near-repeat recalls within
-    // the same short window, not to serve stale clinical context.
-    const cacheKeyParts = ["memory", sessionId, String(cappedTopK), normalizeQueryText(query)];
+    // Cache key uses the stored (developer-tagged) session id, so one
+    // developer's recall can never be served from another's cache entry.
+    // Short TTL (2 min) because a session's facts can change mid-conversation
+    // via /memory/write — this is only meant to absorb rapid repeat recalls.
+    const cacheKeyParts = ["memory", scoped.id, String(cappedTopK), normalizeQueryText(query)];
     const cached = await getQueryCache(env, "memcache", cacheKeyParts);
     if (cached) {
-      return success(cached.rows, {
+      return success(unscopeRows(caller, cached.rows, "session_id"), {
         session_id: sessionId,
         query,
         count: cached.rows.length,
@@ -8221,7 +8226,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
 
     const { ok, status, body: rows } = await db.rpc("match_memory", {
       query_embedding: queryEmbedding,
-      match_session_id: sessionId,
+      match_session_id: scoped.id,
       match_count: cappedTopK,
     });
     if (!ok) return err(rows?.message || "Recall failed", status);
@@ -8229,7 +8234,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
     const rowList = Array.isArray(rows) ? rows : [];
     putQueryCache(env, ctx, "memcache", cacheKeyParts, { rows: rowList }, MEMORY_RECALL_CACHE_TTL_SECONDS);
 
-    return success(rowList, {
+    return success(unscopeRows(caller, rowList, "session_id"), {
       session_id: sessionId,
       query,
       count: rowList.length,

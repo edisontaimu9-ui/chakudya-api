@@ -313,4 +313,43 @@ describe("food log summary is kept per developer", () => {
   });
 });
 
+// ── Assistant memory ────────────────────────────────────────────────────────
+describe("assistant memory is kept per developer", () => {
+  test("writing returns the client's own session_id", async () => {
+    const r = await call("devA", "POST", "/memory/write", { session_id: "visit-1", content: "Allergic to groundnuts" });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.session_id, "visit-1");
+    assert.ok(tables.assistant_memory.some((x) => x.session_id === "u:dev-a:visit-1"));
+  });
+
+  test("the owner recalls it (POST and GET)", async () => {
+    const post = await call("devA", "POST", "/memory/recall", { session_id: "visit-1", query: "allergies" });
+    assert.equal(post.status, 200);
+    assert.equal(post.body.data.length, 1);
+    assert.equal(post.body.data[0].session_id, "visit-1");
+    assert.equal(post.body.session_id, "visit-1");
+    const get = await call("devA2", "GET", "/memory/recall?session_id=visit-1&query=allergy");
+    assert.equal(get.body.data.length, 1);
+  });
+
+  test("another developer recalls nothing, even right after the owner (no cache leak)", async () => {
+    const r = await call("devB", "POST", "/memory/recall", { session_id: "visit-1", query: "allergies" });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.length, 0);
+  });
+
+  test("the lookup sent to the database uses the tagged id", () => {
+    const rpc = sent.filter((s) => s.table === "rpc:match_memory").map((s) => s.body.match_session_id);
+    assert.ok(rpc.includes("u:dev-b:visit-1"));
+    assert.ok(!rpc.includes("visit-1"));
+  });
+
+  test("bad input is refused", async () => {
+    assert.equal((await call("devA", "POST", "/memory/write", { content: "x" })).status, 400);
+    assert.equal((await call("devA", "POST", "/memory/write", { session_id: "s".repeat(201), content: "x" })).status, 400);
+    assert.equal((await call("devA", "POST", "/memory/recall", { query: "x" })).status, 400);
+    assert.equal((await call(null, "POST", "/memory/recall", { session_id: "visit-1", query: "x" })).status, 401);
+  });
+});
+
 export { tables, sent };
