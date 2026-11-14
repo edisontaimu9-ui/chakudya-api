@@ -251,4 +251,32 @@ describe("food log entries are kept per developer", () => {
   });
 });
 
+describe("reading one food log entry by id", () => {
+  let entryId;
+  before(async () => {
+    const r = await call("devA", "POST", "/log", { user_id: "dan", meal_type: "dinner", calories: 300 });
+    entryId = r.body.data.id;
+  });
+
+  test("the owner can read it", async () => {
+    const r = await call("devA", "GET", `/log/${entryId}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.user_id, "dan");
+  });
+
+  test("another developer gets 404, the same as a missing entry", async () => {
+    const other = await call("devB", "GET", `/log/${entryId}`);
+    const missing = await call("devB", "GET", "/log/999999");
+    assert.equal(other.status, 404);
+    assert.equal(missing.status, 404);
+    assert.equal(other.body.message, missing.body.message);
+  });
+
+  test("an old entry without a tag gets 404", async () => {
+    const id = nextId++;
+    tables.food_log_entries.push({ id, user_id: "dan", meal_type: "snack", calories: 1 });
+    assert.equal((await call("devA", "GET", `/log/${id}`)).status, 404);
+  });
+});
+
 export { tables, sent };

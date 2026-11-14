@@ -2357,8 +2357,9 @@ async function handleFoodLog(request, url, db, id) {
   if (method === "GET") {
     if (id) {
       const { ok, body } = await db.selectOne("food_log_entries", id);
-      if (!ok) return notFound("Log entry");
-      return success(body);
+      // Another developer's entry gets the same 404 as a missing one, so ids can't be probed.
+      if (!ok || !ownsId(caller, body?.user_id)) return notFound("Log entry");
+      return success(unscopeRow(caller, body));
     }
 
     if (!url.searchParams.get("user_id")) return err("'user_id' query param is required");
