@@ -1460,9 +1460,9 @@ function routePolicy(resource, method, param, action) {
     return { auth: "key", rate: { limit: 10, windowSeconds: 60, scope: "ip" } };
   }
 
-  // Favorites/history — no admin gate (same public, self-declared-identity
-  // model as memory/write and memory/recall: the client supplies its own
-  // user_id, there's no server-side account system). Writes capped tighter
+  // Favorites/history — any valid key. The client picks the user_id; it is
+  // stored under the caller's developer account (src/userScope.js), so keys
+  // never see another developer's rows. Writes capped tighter
   // than reads.
   if (isFavorites || isHistory) {
     return isWrite
@@ -1470,7 +1470,7 @@ function routePolicy(resource, method, param, action) {
       : { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
 
-  // Food log (nutrition diary) — same public, self-declared-identity model
+  // Food log (nutrition diary) — same user_id model
   // as favorites/history above. Writes (log a meal, delete an entry) capped
   // tighter than reads; /log/summary is a read.
   if (isLog) {
@@ -2130,10 +2130,10 @@ async function handleBulkInsert(request, db, table, { requiredField, label } = {
 
 // ─── FAVORITES / RECENTLY VIEWED ─────────────────────────────────────────────
 //
-// No user-account system exists in this API (same trust model as the
-// memory system's session_id: the client generates and keeps its own
-// identifier — a device id, an app-level user id, whatever — and passes
-// it on every call). `user_id` here plays exactly that role.
+// The client picks the user_id (a device id, its own user id...) and sends
+// it on every call. We store it under the caller's developer account
+// (src/userScope.js), so the same user_id from another developer is a
+// different user.
 //
 // Two tables, deliberately NOT hydrated with the underlying food/product
 // row — these endpoints return just the (user_id, resource_type,
@@ -2295,9 +2295,8 @@ async function handleHistory(request, url, db) {
 
 // ─── FOOD LOG (NUTRITION DIARY) ──────────────────────────────────────────────
 //
-// Same public, self-declared-identity model as favorites/history: no
-// server-side account system, the client generates and keeps its own
-// user_id and passes it on every call.
+// Same user_id model as favorites/history: the client picks it, and it is
+// stored under the caller's developer account (src/userScope.js).
 //
 // Each row is one logged item under one of the four meal slots
 // (breakfast/lunch/snack/dinner) with its calorie count for a given day.
