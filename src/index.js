@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.83.0
+ * Version: 1.84.0
+ * v1.84.0 changes: user data is private to each developer (src/userScope.js, no SQL). /favorites, /history, /log, /log/summary, /memory/write, /memory/recall and the session_id in /rag/ask now store the
+ *   client's id with the developer account in front (u:<owner_user_id>, k:<key id> for admin keys, root), so another developer using the same id sees nothing. GET /log/{id} now checks the owner too. Same requests and responses; old untagged rows are no longer returned.
  * v1.83.0 changes: two-way integration with the CNR Machine Learning Laboratory (src/mlLab.js, no SQL). Admin routes GET /ml/status, GET /ml/models and POST /ml/assess/{slug} send measurements to the lab and relay its risk estimates
  *   (decision support, never a diagnosis; nothing stored). POST /hooks/ml-lab receives signed model.deployed / model.rolled_back / model.retired events from the lab. Secrets: ML_LAB_KEY, ML_LAB_WEBHOOK_SECRET; var ML_LAB_URL.
  * v1.82.0 changes: one-call care plan (src/carePlan.js, no SQL). POST /care-plan/adime takes the patient's data (anthropometry, optional labs, NFPE, diet, conditions) and returns a finished ADIME note:
@@ -894,7 +896,7 @@ async function loadMealFoods(db) {
   }
   return mealFoodsCache.rows;
 }
-const CNR_VERSION = "1.83.0";
+const CNR_VERSION = "1.84.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
