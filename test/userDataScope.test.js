@@ -352,4 +352,19 @@ describe("assistant memory is kept per developer", () => {
   });
 });
 
+describe("/rag/ask only pulls in the caller's own memory", () => {
+  test("the memory lookup uses the caller's tagged session id", async () => {
+    sent.length = 0;
+    await call("devB", "POST", "/rag/ask", { query: "what should this patient avoid?", session_id: "visit-1" });
+    const ids = sent.filter((s) => s.table === "rpc:match_memory").map((s) => s.body.match_session_id);
+    assert.ok(ids.length > 0, "memory lookup should have run");
+    assert.ok(ids.every((id) => id === "u:dev-b:visit-1"), `got ${ids.join(", ")}`);
+  });
+
+  test("a session_id over 200 characters is a 400", async () => {
+    const r = await call("devA", "POST", "/rag/ask", { query: "x", session_id: "s".repeat(201) });
+    assert.equal(r.status, 400);
+  });
+});
+
 export { tables, sent };

@@ -7860,6 +7860,14 @@ async function handleRagAsk(request, url, db, env, ctx, body) {
 
   if (!query || !String(query).trim()) return err("'query' is required");
 
+  // Memory is looked up under the caller's developer account (src/userScope.js).
+  let scopedSessionId = null;
+  if (session_id) {
+    const scoped = scopeId(callerOf(request), session_id, "session_id");
+    if (scoped.error) return err(scoped.error, scoped.status);
+    scopedSessionId = scoped.id;
+  }
+
   const VALID_CONTEXTS = ["clinical", "general", "both"];
   if (!VALID_CONTEXTS.includes(context)) {
     return err(`'context' must be one of: ${VALID_CONTEXTS.join(", ")} (got "${context}")`);
@@ -7923,11 +7931,11 @@ async function handleRagAsk(request, url, db, env, ctx, body) {
 
   // ── 3. Optional session memory tie-in (Write → Consolidate → Recall → Apply) ──
   let memoryRows = [];
-  if (session_id && results.semantic?.embedding) {
+  if (scopedSessionId && results.semantic?.embedding) {
     try {
       const { ok, body: rows } = await db.rpc("match_memory", {
         query_embedding: results.semantic.embedding,
-        match_session_id: session_id,
+        match_session_id: scopedSessionId,
         match_count: 3,
       });
       if (ok && Array.isArray(rows)) memoryRows = rows;
