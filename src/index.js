@@ -2428,6 +2428,8 @@ async function handleLogSummary(request, url, db) {
 
   const userId = url.searchParams.get("user_id");
   if (!userId) return err("'user_id' query param is required");
+  const scoped = scopeId(callerOf(request), userId);
+  if (scoped.error) return err(scoped.error, scoped.status);
 
   const period = (url.searchParams.get("period") || "daily").toLowerCase();
   if (!["daily", "weekly"].includes(period)) {
@@ -2442,7 +2444,7 @@ async function handleLogSummary(request, url, db) {
   if (period === "daily") {
     const dateStr = toDateOnly(anchor);
     const { ok, status, body } = await db.select("food_log_entries", {
-      filters: { user_id: `eq.${userId}`, entry_date: `eq.${dateStr}` },
+      filters: { user_id: `eq.${scoped.id}`, entry_date: `eq.${dateStr}` },
       limit: 500,
       order: "created_at.asc",
     });
@@ -2474,7 +2476,7 @@ async function handleLogSummary(request, url, db) {
   const endStr = toDateOnly(anchor);
 
   const { ok, status, body } = await db.select("food_log_entries", {
-    filters: { user_id: `eq.${userId}`, entry_date: `gte.${startStr}` },
+    filters: { user_id: `eq.${scoped.id}`, entry_date: `gte.${startStr}` },
     limit: 1000,
     order: "entry_date.asc",
   });

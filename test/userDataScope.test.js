@@ -279,4 +279,38 @@ describe("reading one food log entry by id", () => {
   });
 });
 
+describe("food log summary is kept per developer", () => {
+  before(async () => {
+    await call("devA", "POST", "/log", { user_id: "erin", meal_type: "breakfast", calories: 200, entry_date: "2026-11-11" });
+    await call("devB", "POST", "/log", { user_id: "erin", meal_type: "breakfast", calories: 900, entry_date: "2026-11-11" });
+  });
+
+  test("daily totals only count the caller's own entries", async () => {
+    const a = await call("devA", "GET", "/log/summary?user_id=erin&date=2026-11-11");
+    const b = await call("devB", "GET", "/log/summary?user_id=erin&date=2026-11-11");
+    assert.equal(a.status, 200);
+    assert.equal(a.body.data.total_calories, 200);
+    assert.equal(a.body.data.user_id, "erin");
+    assert.equal(b.body.data.total_calories, 900);
+  });
+
+  test("weekly totals only count the caller's own entries", async () => {
+    const r = await call("devA", "GET", "/log/summary?user_id=erin&period=weekly&date=2026-11-12");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.total_calories, 200);
+  });
+
+  test("a developer with no entries for that user gets zero", async () => {
+    tables.api_keys.push({ id: nextId++, key_hash: sha("cnr_dev_c"), label: "t", role: "consumer", owner_user_id: "dev-c", revoked_at: null });
+    KEYS.devC = { token: "cnr_dev_c" };
+    const r = await call("devC", "GET", "/log/summary?user_id=erin&date=2026-11-11");
+    assert.equal(r.body.data.total_calories, 0);
+  });
+
+  test("missing or too long user_id is a 400", async () => {
+    assert.equal((await call("devA", "GET", "/log/summary")).status, 400);
+    assert.equal((await call("devA", "GET", `/log/summary?user_id=${"q".repeat(201)}`)).status, 400);
+  });
+});
+
 export { tables, sent };
