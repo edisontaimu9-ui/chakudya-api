@@ -367,4 +367,26 @@ describe("/rag/ask only pulls in the caller's own memory", () => {
   });
 });
 
+describe("/batch sub-requests are scoped the same way", () => {
+  before(async () => {
+    await call("devA", "POST", "/favorites", { user_id: "fay", resource_type: "food", resource_id: 77 });
+  });
+
+  test("the owner sees the row through /batch", async () => {
+    const r = await call("devA", "POST", "/batch", { requests: [{ id: "f", method: "GET", path: "/favorites?user_id=fay" }] });
+    assert.equal(r.status, 200);
+    const sub = r.body.data?.[0] ?? r.body.responses?.[0];
+    assert.equal(sub.status, 200);
+    assert.equal(sub.body.data.length, 1);
+    assert.equal(sub.body.data[0].user_id, "fay");
+  });
+
+  test("another developer sees nothing through /batch", async () => {
+    const r = await call("devB", "POST", "/batch", { requests: [{ id: "f", method: "GET", path: "/favorites?user_id=fay" }] });
+    const sub = r.body.data?.[0] ?? r.body.responses?.[0];
+    assert.equal(sub.status, 200);
+    assert.equal(sub.body.data.length, 0);
+  });
+});
+
 export { tables, sent };
