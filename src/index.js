@@ -864,6 +864,7 @@ import {
 } from "./fhirGovernance.js";
 import { assessmentOperationFor, questionnaireResource, questionnaireSearchBundle } from "./fhirAssessment.js";
 import { capSearchTerms } from "./searchTerms.js";
+import { setCaller, callerOf, scopeId, ownsId, unscopeRow, unscopeRows } from "./userScope.js";
 
 // ─── VERSION ─────────────────────────────────────────────────────────────────
 // Single source of truth for the version reported by GET / (handleRoot).
@@ -1106,7 +1107,11 @@ async function resolveCredential(request, env, db, ctx) {
     .catch(() => {});
   if (ctx?.waitUntil) ctx.waitUntil(bump);
 
-  return { valid: true, label: row.label, isRoot: false, keyId: row.id, role: row.role || "admin", fhirScopes: parseScopes(row.fhir_scopes) ?? [] };
+  return {
+    valid: true, label: row.label, isRoot: false, keyId: row.id, role: row.role || "admin",
+    ownerUserId: row.owner_user_id ?? null, // developer account that owns the key (used to keep user data separate)
+    fhirScopes: parseScopes(row.fhir_scopes) ?? [],
+  };
 }
 
 // ─── FHIR ACCESS GATE + AUDIT CONTEXT ───────────────────────────────────────
@@ -11196,6 +11201,7 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
       tellSecurity(notifyAuthFailure); // a bad or missing key on an admin route
       return { response: unauthorized() };
     }
+    setCaller(request, admin);
 
     // Managing other API keys is root-only — a per-consumer key can't
     // mint or revoke keys, so a single leaked non-root key can't escalate.
@@ -11235,6 +11241,7 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
       // A token was sent but matched no key: a failed authentication. (No token at all is not counted on ordinary routes.)
       if (!caller.valid && getBearerToken(request)) tellSecurity(notifyAuthFailure);
       if (!open && !caller.valid) return { response: keyRequired(env) };
+      setCaller(request, caller); // lets user-data handlers keep each developer's data separate (src/userScope.js)
       if (caller.valid && caller.role === CONSUMER_ROLE && caller.keyId != null) consumer = caller;
     }
   }
