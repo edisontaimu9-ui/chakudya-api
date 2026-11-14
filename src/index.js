@@ -2183,42 +2183,50 @@ function validateFavoritePayload(payload) {
 /** GET/POST /favorites, DELETE /favorites — save/list/remove a food-like resource for a user_id. */
 async function handleFavorites(request, url, db) {
   const method = request.method;
+  const caller = callerOf(request);
 
   if (method === "GET") {
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
     const resourceType = url.searchParams.get("resource_type") || "";
 
-    const filters = { user_id: `eq.${userId}` };
+    const filters = { user_id: `eq.${scoped.id}` };
     if (resourceType) filters["resource_type"] = `eq.${resourceType}`;
 
-    return await paginatedList(db, "favorites", url, { filters, order: "created_at.desc" });
+    return await paginatedList(db, "favorites", url, {
+      filters, order: "created_at.desc", enrichRow: (row) => unscopeRow(caller, row),
+    });
   }
 
   if (method === "POST") {
     const payload = await parseBody(request);
     const parsed = validateFavoritePayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     // Idempotent: favoriting something already favorited isn't an error —
     // upsert on the (user_id, resource_type, resource_id) unique
     // constraint just returns the existing row unchanged.
     const { ok, status, body } = await db.upsert(
       "favorites",
-      { user_id: parsed.userId, resource_type: parsed.resourceType, resource_id: parsed.resourceId },
+      { user_id: scoped.id, resource_type: parsed.resourceType, resource_id: parsed.resourceId },
       "user_id,resource_type,resource_id"
     );
     if (!ok) return err(body?.message || "Favorite failed", status);
-    return success(body, { message: "Saved to favorites" });
+    return success(unscopeRows(caller, body), { message: "Saved to favorites" });
   }
 
   if (method === "DELETE") {
     const payload = await parseBody(request);
     const parsed = validateFavoritePayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const { ok, status, body } = await db.removeWhere("favorites", {
-      user_id: `eq.${parsed.userId}`,
+      user_id: `eq.${scoped.id}`,
       resource_type: `eq.${parsed.resourceType}`,
       resource_id: `eq.${parsed.resourceId}`,
     });
