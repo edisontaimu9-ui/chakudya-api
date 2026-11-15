@@ -13,12 +13,16 @@ services:
     working_dir: /app
     volumes: [".:/src:ro"]
     # Copy the repo so node_modules from Windows never leaks into Linux.
-    command: >
-      sh -c "cp -r /src/. /app && rm -rf node_modules .wrangler && npm ci --omit=dev --silent &&
-             sed -i '/^\\[ai\\]/,/^binding/d' wrangler.toml &&
-             npx -y wrangler@4.149.0 dev --ip 0.0.0.0 --port 8787 --log-level warn
-               --var SUPABASE_URL:http://supabase:54321 --var SUPABASE_KEY:fake
-               --var ADMIN_API_KEY:docker-root-key --var COHERE_API_KEY:fake"
+    # The Workers AI binding needs a Cloudflare login, so it is removed from the copy.
+    command:
+      - sh
+      - -c
+      - >-
+        cp -r /src/. /app && rm -rf node_modules .wrangler && npm ci --omit=dev --silent &&
+        sed -i '/^\[ai\]/,/^binding/d' wrangler.toml &&
+        npx -y wrangler@4.149.0 dev --ip 0.0.0.0 --port 8787 --log-level warn
+        --var SUPABASE_URL:http://supabase:54321 --var SUPABASE_KEY:fake
+        --var ADMIN_API_KEY:docker-root-key --var COHERE_API_KEY:fake
     environment:
       WRANGLER_SEND_METRICS: "false"
       CI: "true"
