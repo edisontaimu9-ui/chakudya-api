@@ -6,7 +6,7 @@ services:
     image: node:22-slim
     working_dir: /app
     volumes: [".:/app:ro"]
-    command: node test/docker/fake-supabase.mjs
+    command: node docker/fake-supabase.mjs
 
   worker:
     image: node:22
@@ -32,5 +32,5 @@ services:
     image: node:22-slim
     working_dir: /app
     volumes: [".:/app:ro"]
-    command: sh -c "apt-get update -qq >/dev/null && apt-get install -y -qq curl >/dev/null && bash test/docker/check-user-scope.sh"
+    command: sh -c "apt-get update -qq >/dev/null && apt-get install -y -qq curl >/dev/null && bash docker/check-user-scope.sh"
     depends_on: [worker]
