@@ -1,8 +1,8 @@
 -- Chakudya Nutrition Registry
 -- Migration: food_log_entries — nutrition diary entries for GET/POST/DELETE
--- /log and the GET /log/summary daily/weekly aggregate. Same public,
--- self-declared-identity model as favorites/view_history (no server-side
--- account system; user_id is whatever the client supplies).
+-- /log and the GET /log/summary daily/weekly aggregate. user_id is chosen
+-- by the client; since v1.84.0 the API stores it with the developer's
+-- account in front (see src/userScope.js).
 -- Safe to re-run: uses IF NOT EXISTS throughout.
 
 create table if not exists public.food_log_entries (

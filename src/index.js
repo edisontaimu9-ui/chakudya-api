@@ -3,7 +3,9 @@
  * Cloudflare Worker · Supabase REST backend (no SDK, pure fetch)
  * ---------------------------------------------------------------
  * Author : Edison Taimu 
- * Version: 1.83.0
+ * Version: 1.84.0
+ * v1.84.0 changes: user data is private to each developer (src/userScope.js, no SQL). /favorites, /history, /log, /log/summary, /memory/write, /memory/recall and the session_id in /rag/ask now store the
+ *   client's id with the developer account in front (u:<owner_user_id>, k:<key id> for admin keys, root), so another developer using the same id sees nothing. GET /log/{id} now checks the owner too. Same requests and responses; old untagged rows are no longer returned.
  * v1.83.0 changes: two-way integration with the CNR Machine Learning Laboratory (src/mlLab.js, no SQL). Admin routes GET /ml/status, GET /ml/models and POST /ml/assess/{slug} send measurements to the lab and relay its risk estimates
  *   (decision support, never a diagnosis; nothing stored). POST /hooks/ml-lab receives signed model.deployed / model.rolled_back / model.retired events from the lab. Secrets: ML_LAB_KEY, ML_LAB_WEBHOOK_SECRET; var ML_LAB_URL.
  * v1.82.0 changes: one-call care plan (src/carePlan.js, no SQL). POST /care-plan/adime takes the patient's data (anthropometry, optional labs, NFPE, diet, conditions) and returns a finished ADIME note:
@@ -864,6 +866,7 @@ import {
 } from "./fhirGovernance.js";
 import { assessmentOperationFor, questionnaireResource, questionnaireSearchBundle } from "./fhirAssessment.js";
 import { capSearchTerms } from "./searchTerms.js";
+import { setCaller, callerOf, scopeId, ownsId, unscopeRow, unscopeRows } from "./userScope.js";
 
 // ─── VERSION ─────────────────────────────────────────────────────────────────
 // Single source of truth for the version reported by GET / (handleRoot).
@@ -893,7 +896,7 @@ async function loadMealFoods(db) {
   }
   return mealFoodsCache.rows;
 }
-const CNR_VERSION = "1.83.0";
+const CNR_VERSION = "1.84.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -1106,7 +1109,11 @@ async function resolveCredential(request, env, db, ctx) {
     .catch(() => {});
   if (ctx?.waitUntil) ctx.waitUntil(bump);
 
-  return { valid: true, label: row.label, isRoot: false, keyId: row.id, role: row.role || "admin", fhirScopes: parseScopes(row.fhir_scopes) ?? [] };
+  return {
+    valid: true, label: row.label, isRoot: false, keyId: row.id, role: row.role || "admin",
+    ownerUserId: row.owner_user_id ?? null, // developer account that owns the key (used to keep user data separate)
+    fhirScopes: parseScopes(row.fhir_scopes) ?? [],
+  };
 }
 
 // ─── FHIR ACCESS GATE + AUDIT CONTEXT ───────────────────────────────────────
@@ -1455,9 +1462,9 @@ function routePolicy(resource, method, param, action) {
     return { auth: "key", rate: { limit: 10, windowSeconds: 60, scope: "ip" } };
   }
 
-  // Favorites/history — no admin gate (same public, self-declared-identity
-  // model as memory/write and memory/recall: the client supplies its own
-  // user_id, there's no server-side account system). Writes capped tighter
+  // Favorites/history — any valid key. The client picks the user_id; it is
+  // stored under the caller's developer account (src/userScope.js), so keys
+  // never see another developer's rows. Writes capped tighter
   // than reads.
   if (isFavorites || isHistory) {
     return isWrite
@@ -1465,7 +1472,7 @@ function routePolicy(resource, method, param, action) {
       : { auth: "key", rate: { limit: 100, windowSeconds: 60, scope: "ip" } };
   }
 
-  // Food log (nutrition diary) — same public, self-declared-identity model
+  // Food log (nutrition diary) — same user_id model
   // as favorites/history above. Writes (log a meal, delete an entry) capped
   // tighter than reads; /log/summary is a read.
   if (isLog) {
@@ -2125,10 +2132,10 @@ async function handleBulkInsert(request, db, table, { requiredField, label } = {
 
 // ─── FAVORITES / RECENTLY VIEWED ─────────────────────────────────────────────
 //
-// No user-account system exists in this API (same trust model as the
-// memory system's session_id: the client generates and keeps its own
-// identifier — a device id, an app-level user id, whatever — and passes
-// it on every call). `user_id` here plays exactly that role.
+// The client picks the user_id (a device id, its own user id...) and sends
+// it on every call. We store it under the caller's developer account
+// (src/userScope.js), so the same user_id from another developer is a
+// different user.
 //
 // Two tables, deliberately NOT hydrated with the underlying food/product
 // row — these endpoints return just the (user_id, resource_type,
@@ -2178,42 +2185,50 @@ function validateFavoritePayload(payload) {
 /** GET/POST /favorites, DELETE /favorites — save/list/remove a food-like resource for a user_id. */
 async function handleFavorites(request, url, db) {
   const method = request.method;
+  const caller = callerOf(request);
 
   if (method === "GET") {
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
     const resourceType = url.searchParams.get("resource_type") || "";
 
-    const filters = { user_id: `eq.${userId}` };
+    const filters = { user_id: `eq.${scoped.id}` };
     if (resourceType) filters["resource_type"] = `eq.${resourceType}`;
 
-    return await paginatedList(db, "favorites", url, { filters, order: "created_at.desc" });
+    return await paginatedList(db, "favorites", url, {
+      filters, order: "created_at.desc", enrichRow: (row) => unscopeRow(caller, row),
+    });
   }
 
   if (method === "POST") {
     const payload = await parseBody(request);
     const parsed = validateFavoritePayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     // Idempotent: favoriting something already favorited isn't an error —
     // upsert on the (user_id, resource_type, resource_id) unique
     // constraint just returns the existing row unchanged.
     const { ok, status, body } = await db.upsert(
       "favorites",
-      { user_id: parsed.userId, resource_type: parsed.resourceType, resource_id: parsed.resourceId },
+      { user_id: scoped.id, resource_type: parsed.resourceType, resource_id: parsed.resourceId },
       "user_id,resource_type,resource_id"
     );
     if (!ok) return err(body?.message || "Favorite failed", status);
-    return success(body, { message: "Saved to favorites" });
+    return success(unscopeRows(caller, body), { message: "Saved to favorites" });
   }
 
   if (method === "DELETE") {
     const payload = await parseBody(request);
     const parsed = validateFavoritePayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const { ok, status, body } = await db.removeWhere("favorites", {
-      user_id: `eq.${parsed.userId}`,
+      user_id: `eq.${scoped.id}`,
       resource_type: `eq.${parsed.resourceType}`,
       resource_id: `eq.${parsed.resourceId}`,
     });
@@ -2229,12 +2244,15 @@ async function handleFavorites(request, url, db) {
 async function handleHistory(request, url, db) {
   const method = request.method;
 
+  const caller = callerOf(request);
+
   if (method === "GET") {
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
     const resourceType = url.searchParams.get("resource_type") || "";
 
-    const filters = { user_id: `eq.${userId}` };
+    const filters = { user_id: `eq.${scoped.id}` };
     if (resourceType) filters["resource_type"] = `eq.${resourceType}`;
 
     const limit = limitParam(url);
@@ -2246,13 +2264,15 @@ async function handleHistory(request, url, db) {
       order: "viewed_at.desc",
     });
     if (!ok) return err(body?.message || "Query failed", status);
-    return listSuccess(body, { count: total, limit, offset });
+    return listSuccess(unscopeRows(caller, body), { count: total, limit, offset });
   }
 
   if (method === "POST") {
     const payload = await parseBody(request);
     const parsed = validateFavoritePayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     // Upsert, not insert — repeat views of the same resource update
     // viewed_at in place rather than piling up duplicate rows, so
@@ -2261,7 +2281,7 @@ async function handleHistory(request, url, db) {
     const { ok, status, body } = await db.upsert(
       "view_history",
       {
-        user_id: parsed.userId,
+        user_id: scoped.id,
         resource_type: parsed.resourceType,
         resource_id: parsed.resourceId,
         viewed_at: new Date().toISOString(),
@@ -2269,7 +2289,7 @@ async function handleHistory(request, url, db) {
       "user_id,resource_type,resource_id"
     );
     if (!ok) return err(body?.message || "History log failed", status);
-    return success(body, { message: "Logged" });
+    return success(unscopeRows(caller, body), { message: "Logged" });
   }
 
   return err("Method not allowed", 405);
@@ -2277,9 +2297,8 @@ async function handleHistory(request, url, db) {
 
 // ─── FOOD LOG (NUTRITION DIARY) ──────────────────────────────────────────────
 //
-// Same public, self-declared-identity model as favorites/history: no
-// server-side account system, the client generates and keeps its own
-// user_id and passes it on every call.
+// Same user_id model as favorites/history: the client picks it, and it is
+// stored under the caller's developer account (src/userScope.js).
 //
 // Each row is one logged item under one of the four meal slots
 // (breakfast/lunch/snack/dinner) with its calorie count for a given day.
@@ -2334,25 +2353,29 @@ function validateLogPayload(payload) {
 /** GET/POST/DELETE /log — nutrition diary entries (breakfast/lunch/snack/dinner) for a user_id. */
 async function handleFoodLog(request, url, db, id) {
   const method = request.method;
+  const caller = callerOf(request);
 
   if (method === "GET") {
     if (id) {
       const { ok, body } = await db.selectOne("food_log_entries", id);
-      if (!ok) return notFound("Log entry");
-      return success(body);
+      // Another developer's entry gets the same 404 as a missing one, so ids can't be probed.
+      if (!ok || !ownsId(caller, body?.user_id)) return notFound("Log entry");
+      return success(unscopeRow(caller, body));
     }
 
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
     const date = url.searchParams.get("date") || "";
     if (date && !DATE_RE.test(date)) return err("'date' must be in YYYY-MM-DD format");
 
-    const filters = { user_id: `eq.${userId}` };
+    const filters = { user_id: `eq.${scoped.id}` };
     if (date) filters["entry_date"] = `eq.${date}`;
 
     return await paginatedList(db, "food_log_entries", url, {
       filters,
       order: "entry_date.desc,created_at.desc",
+      enrichRow: (row) => unscopeRow(caller, row),
     });
   }
 
@@ -2361,26 +2384,29 @@ async function handleFoodLog(request, url, db, id) {
     const payload = await parseBody(request);
     const parsed = validateLogPayload(payload);
     if (parsed.error) return err(parsed.error);
+    const scoped = scopeId(caller, parsed.userId);
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const { ok, status, body } = await db.insert("food_log_entries", {
-      user_id: parsed.userId,
+      user_id: scoped.id,
       meal_type: parsed.mealType,
       calories: parsed.calories,
       food_name: parsed.foodName,
       ...(parsed.entryDate ? { entry_date: parsed.entryDate } : {}),
     });
     if (!ok) return err(body?.message || "Log entry failed", status);
-    return success(body, { message: "Logged" });
+    return success(unscopeRows(caller, body), { message: "Logged" });
   }
 
   if (method === "DELETE") {
     if (!id) return err("Entry id required, e.g. DELETE /log/5?user_id=...");
-    const userId = url.searchParams.get("user_id");
-    if (!userId) return err("'user_id' query param is required to delete a log entry");
+    if (!url.searchParams.get("user_id")) return err("'user_id' query param is required to delete a log entry");
+    const scoped = scopeId(caller, url.searchParams.get("user_id"));
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const { ok, status, body } = await db.removeWhere("food_log_entries", {
       id: `eq.${id}`,
-      user_id: `eq.${userId}`,
+      user_id: `eq.${scoped.id}`,
     });
     if (!ok) return err(body?.message || "Delete failed", status);
     const removed = Array.isArray(body) ? body.length : 0;
@@ -2403,6 +2429,8 @@ async function handleLogSummary(request, url, db) {
 
   const userId = url.searchParams.get("user_id");
   if (!userId) return err("'user_id' query param is required");
+  const scoped = scopeId(callerOf(request), userId);
+  if (scoped.error) return err(scoped.error, scoped.status);
 
   const period = (url.searchParams.get("period") || "daily").toLowerCase();
   if (!["daily", "weekly"].includes(period)) {
@@ -2417,7 +2445,7 @@ async function handleLogSummary(request, url, db) {
   if (period === "daily") {
     const dateStr = toDateOnly(anchor);
     const { ok, status, body } = await db.select("food_log_entries", {
-      filters: { user_id: `eq.${userId}`, entry_date: `eq.${dateStr}` },
+      filters: { user_id: `eq.${scoped.id}`, entry_date: `eq.${dateStr}` },
       limit: 500,
       order: "created_at.asc",
     });
@@ -2449,7 +2477,7 @@ async function handleLogSummary(request, url, db) {
   const endStr = toDateOnly(anchor);
 
   const { ok, status, body } = await db.select("food_log_entries", {
-    filters: { user_id: `eq.${userId}`, entry_date: `gte.${startStr}` },
+    filters: { user_id: `eq.${scoped.id}`, entry_date: `gte.${startStr}` },
     limit: 1000,
     order: "entry_date.asc",
   });
@@ -7833,6 +7861,14 @@ async function handleRagAsk(request, url, db, env, ctx, body) {
 
   if (!query || !String(query).trim()) return err("'query' is required");
 
+  // Memory is looked up under the caller's developer account (src/userScope.js).
+  let scopedSessionId = null;
+  if (session_id) {
+    const scoped = scopeId(callerOf(request), session_id, "session_id");
+    if (scoped.error) return err(scoped.error, scoped.status);
+    scopedSessionId = scoped.id;
+  }
+
   const VALID_CONTEXTS = ["clinical", "general", "both"];
   if (!VALID_CONTEXTS.includes(context)) {
     return err(`'context' must be one of: ${VALID_CONTEXTS.join(", ")} (got "${context}")`);
@@ -7896,11 +7932,11 @@ async function handleRagAsk(request, url, db, env, ctx, body) {
 
   // ── 3. Optional session memory tie-in (Write → Consolidate → Recall → Apply) ──
   let memoryRows = [];
-  if (session_id && results.semantic?.embedding) {
+  if (scopedSessionId && results.semantic?.embedding) {
     try {
       const { ok, body: rows } = await db.rpc("match_memory", {
         query_embedding: results.semantic.embedding,
-        match_session_id: session_id,
+        match_session_id: scopedSessionId,
         match_count: 3,
       });
       if (ok && Array.isArray(rows)) memoryRows = rows;
@@ -8126,6 +8162,9 @@ async function handleMemory(request, url, db, env, param, ctx) {
     if (!session_id) return err("'session_id' is required");
     if (!content || !String(content).trim()) return err("'content' is required");
     if (!["fact", "summary"].includes(kind)) return err("'kind' must be 'fact' or 'summary'");
+    const caller = callerOf(request);
+    const scoped = scopeId(caller, session_id, "session_id");
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     let embedding;
     try {
@@ -8135,7 +8174,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
     }
 
     const { ok, status, body: row } = await db.insert("assistant_memory", {
-      session_id,
+      session_id: scoped.id,
       patient_label: patient_label || null,
       content: String(content).trim(),
       kind,
@@ -8143,7 +8182,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
       consolidated: false,
     });
     if (!ok) return err(row?.message || "Write failed", status);
-    return success(row, { message: "Memory written" });
+    return success(unscopeRow(caller, row, "session_id"), { message: "Memory written" });
   }
 
   // ── POST /memory/recall (preferred) or GET /memory/recall?session_id=...&query=...&top_k=5 (legacy) ──
@@ -8166,18 +8205,20 @@ async function handleMemory(request, url, db, env, param, ctx) {
     }
     if (!sessionId) return err("'session_id' is required");
     if (!query) return err("'query' is required");
+    const caller = callerOf(request);
+    const scoped = scopeId(caller, sessionId, "session_id");
+    if (scoped.error) return err(scoped.error, scoped.status);
 
     const cappedTopK = Math.min(topK, 20);
 
-    // Cache key includes session_id so one patient's recall can never be
-    // served from another session's cache entry. Short TTL (2 min) because
-    // a session's facts can change mid-conversation via /memory/write —
-    // this is only meant to absorb rapid repeat/near-repeat recalls within
-    // the same short window, not to serve stale clinical context.
-    const cacheKeyParts = ["memory", sessionId, String(cappedTopK), normalizeQueryText(query)];
+    // Cache key uses the stored (developer-tagged) session id, so one
+    // developer's recall can never be served from another's cache entry.
+    // Short TTL (2 min) because a session's facts can change mid-conversation
+    // via /memory/write — this is only meant to absorb rapid repeat recalls.
+    const cacheKeyParts = ["memory", scoped.id, String(cappedTopK), normalizeQueryText(query)];
     const cached = await getQueryCache(env, "memcache", cacheKeyParts);
     if (cached) {
-      return success(cached.rows, {
+      return success(unscopeRows(caller, cached.rows, "session_id"), {
         session_id: sessionId,
         query,
         count: cached.rows.length,
@@ -8194,7 +8235,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
 
     const { ok, status, body: rows } = await db.rpc("match_memory", {
       query_embedding: queryEmbedding,
-      match_session_id: sessionId,
+      match_session_id: scoped.id,
       match_count: cappedTopK,
     });
     if (!ok) return err(rows?.message || "Recall failed", status);
@@ -8202,7 +8243,7 @@ async function handleMemory(request, url, db, env, param, ctx) {
     const rowList = Array.isArray(rows) ? rows : [];
     putQueryCache(env, ctx, "memcache", cacheKeyParts, { rows: rowList }, MEMORY_RECALL_CACHE_TTL_SECONDS);
 
-    return success(rowList, {
+    return success(unscopeRows(caller, rowList, "session_id"), {
       session_id: sessionId,
       query,
       count: rowList.length,
@@ -11196,6 +11237,7 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
       tellSecurity(notifyAuthFailure); // a bad or missing key on an admin route
       return { response: unauthorized() };
     }
+    setCaller(request, admin);
 
     // Managing other API keys is root-only — a per-consumer key can't
     // mint or revoke keys, so a single leaked non-root key can't escalate.
@@ -11235,6 +11277,7 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
       // A token was sent but matched no key: a failed authentication. (No token at all is not counted on ordinary routes.)
       if (!caller.valid && getBearerToken(request)) tellSecurity(notifyAuthFailure);
       if (!open && !caller.valid) return { response: keyRequired(env) };
+      setCaller(request, caller); // lets user-data handlers keep each developer's data separate (src/userScope.js)
       if (caller.valid && caller.role === CONSUMER_ROLE && caller.keyId != null) consumer = caller;
     }
   }

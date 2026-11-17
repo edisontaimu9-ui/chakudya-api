@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.83.0
+  version: 1.84.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -6656,7 +6656,7 @@ paths:
       tags:
       - Food Log
       summary: List nutrition diary entries (API key, opt-in identity)
-      description: 'Same client-supplied user_id model as favorites/history - no server-side account system.
+      description: 'You choose the user_id. It only works with your own API keys, so other developers cannot see these entries.
 
         '
       parameters:
@@ -12128,7 +12128,7 @@ components:
       name: user_id
       in: query
       required: true
-      description: Client-supplied identifier - no server-side account system exists.
+      description: An id you choose for your user (up to 200 characters). It only works with your own API keys; other developers using the same id see their own data.
       schema:
         type: string
     ResourceType:

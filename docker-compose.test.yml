@@ -1,0 +1,36 @@
+# Local check of user-data scoping in the real Workers runtime.
+#   docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from check
+# Uses a fake in-memory Supabase. No real keys or data are needed or touched.
+services:
+  supabase:
+    image: node:22-slim
+    working_dir: /app
+    volumes: [".:/app:ro"]
+    command: node docker/fake-supabase.mjs
+
+  worker:
+    image: node:22
+    working_dir: /app
+    volumes: [".:/src:ro"]
+    # Copy the repo so node_modules from Windows never leaks into Linux.
+    # The Workers AI binding needs a Cloudflare login, so it is removed from the copy.
+    command:
+      - sh
+      - -c
+      - >-
+        cp -r /src/. /app && rm -rf node_modules .wrangler && npm ci --omit=dev --silent &&
+        sed -i '/^\[ai\]/,/^binding/d' wrangler.toml &&
+        npx -y wrangler@4.149.0 dev --ip 0.0.0.0 --port 8787 --log-level warn
+        --var SUPABASE_URL:http://supabase:54321 --var SUPABASE_KEY:fake
+        --var ADMIN_API_KEY:docker-root-key --var COHERE_API_KEY:fake
+    environment:
+      WRANGLER_SEND_METRICS: "false"
+      CI: "true"
+    depends_on: [supabase]
+
+  check:
+    image: node:22-slim
+    working_dir: /app
+    volumes: [".:/app:ro"]
+    command: sh -c "apt-get update -qq >/dev/null && apt-get install -y -qq curl >/dev/null && bash docker/check-user-scope.sh"
+    depends_on: [worker]

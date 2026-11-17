@@ -447,7 +447,7 @@ The edge cache above only applies to `GET` requests — `/rag/retrieve` and `/me
 | `POST /rag/retrieve` | 10 min | `context` + `top_k` + normalized query text |
 | `POST`/`GET /memory/recall` | 2 min | `session_id` + `top_k` + normalized query text |
 
-`/memory/recall`'s key always includes `session_id`, so one patient session can never be served from another's cache entry. Its TTL is deliberately short (2 min, vs 10 min for RAG) because a session's facts can change mid-conversation via `/memory/write` — this cache is only meant to absorb rapid repeat/near-repeat recalls, not to serve stale clinical context.
+`/memory/recall`'s key always includes your account and the `session_id`, so one patient session can never be served from another's cache entry. Its TTL is deliberately short (2 min, vs 10 min for RAG) because a session's facts can change mid-conversation via `/memory/write` — this cache is only meant to absorb rapid repeat/near-repeat recalls, not to serve stale clinical context.
 
 `/rag/ingest` and `/memory/write` are never cached — caching a write risks silently dropping a distinct document or fact on what looks like a "repeat" call.
 
@@ -2509,13 +2509,25 @@ alter table packaged_foods add column if not exists ai_confidence numeric;
 alter table packaged_foods add column if not exists ocr_raw jsonb;
 ```
 
+### Your users' data is private to your account
+
+`/favorites`, `/history`, `/log` and `/memory` don't have user accounts.
+You pick the `user_id` (or `session_id`) yourself, for example a device id
+or your app's own user id, and send it on every call.
+
+That id only works with your API keys. If another developer sends the same
+`user_id` with their key, they see their own data, not yours. All the keys
+you create on the docs site share the same data, so you can rotate a key
+without losing anything.
+
+- Ids can be up to 200 characters.
+- You get back exactly the id you sent.
+- Data saved before `v1.84.0` is not linked to any account, so it no longer shows up.
+
 ### Favorites & History
 
-No user-account system exists in this API — same model as the memory
-system's `session_id`: the client generates and keeps its own identifier
-(a device id, an app-level user id, whatever) and passes it as `user_id`
-on every call. These endpoints need an API key and are rate-limited, not
-admin-gated, since there's no server-side account to authenticate against.
+Saved and recently viewed foods for one of your users. Needs an API key. See
+[Your users' data is private to your account](#your-users-data-is-private-to-your-account).
 
 Rows are **not** hydrated with the underlying food data — just the
 `(user_id, resource_type, resource_id)` linkage plus a timestamp. Look up
@@ -2572,8 +2584,8 @@ create index if not exists view_history_user_id_idx on view_history(user_id, vie
 
 ### Food Log (nutrition diary)
 
-Same self-declared-identity model (API key required, but no per-user accounts) as Favorites & History above —
-no server-side account system, `user_id` is whatever the client supplies.
+A food diary for one of your users. Needs an API key. Like favorites, the `user_id`
+only works with your own keys; another developer's entry returns `404`.
 
 **`GET /log?user_id=...&date=YYYY-MM-DD`** *(date optional)* — diary
 entries, newest first. Supports `limit`/`offset`.
@@ -2713,6 +2725,8 @@ shape, same query params.
 Per-session clinical scratchpad for Oasis AI. Scoped by `session_id` (the
 app's own `SESSION_ID`, regenerated per page load) — this is intentionally
 session-scoped working memory, not a long-term cross-visit profile.
+A `session_id` only works with your own API keys (see
+[Your users' data is private to your account](#your-users-data-is-private-to-your-account)).
 
 - `POST /memory/write` *(API key, rate-limited)*
 - `POST /memory/recall` *(API key, rate-limited — preferred)* / `GET /memory/recall` *(deprecated, same params as query string)*
@@ -2759,6 +2773,9 @@ session ("Consolidate"):
 ```json
 { "session_id": "S_ABC123_XYZ9" }
 ```
+
+This is an admin route, so it takes the stored id, which has the owner in front:
+`u:<developer id>:<session_id>` (or `root:<session_id>` for the root key).
 
 Sessions with fewer than 6 unconsolidated facts are skipped
 (`{"status":"skipped","reason":"Not enough unconsolidated facts yet"}`). When
