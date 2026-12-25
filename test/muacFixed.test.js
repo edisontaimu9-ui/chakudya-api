@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { parseMuacFixedQuery, classifyMuacFixed } from "../src/muacFixed.js";
 
 const q = (s) => parseMuacFixedQuery(new URLSearchParams(s));
-const c = (age, x) => classifyMuacFixed(age, x).status;
+const c = (age, x) => classifyMuacFixed(age, x, "who_hiv_2008").status;
 
-describe("classifyMuacFixed", () => {
+describe("scheme=who_hiv_2008", () => {
   test("6-11 months: <11 severe, 11-12 moderate, >12 normal", () => {
     assert.equal(c(8, 10.9), "severe");
     assert.equal(c(8, 11), "moderate");
@@ -33,9 +33,9 @@ describe("classifyMuacFixed", () => {
     assert.equal(c(360, 21.1), "normal");
   });
   test("group labels and cut-offs", () => {
-    assert.deepEqual(classifyMuacFixed(8, 11.5), { scheme: "who_hiv_2008", age_group: "6-11 months", status: "moderate", muac_cm: 11.5, cutoffs_cm: { severe_below: 11, normal_above: 12 } });
-    assert.equal(classifyMuacFixed(59, 12).age_group, "12-59 months");
-    assert.equal(classifyMuacFixed(60, 14).age_group, "5-9 years");
+    assert.deepEqual(classifyMuacFixed(8, 11.5, "who_hiv_2008"), { scheme: "who_hiv_2008", age_group: "6-11 months", status: "moderate", muac_cm: 11.5, cutoffs_cm: { severe_below: 11, normal_above: 12 } });
+    assert.equal(classifyMuacFixed(59, 12, "who_hiv_2008").age_group, "12-59 months");
+    assert.equal(classifyMuacFixed(60, 14, "who_hiv_2008").age_group, "5-9 years");
   });
 });
 
@@ -49,13 +49,13 @@ describe("scheme=cmam (6-59 months, 115 / 125 mm)", () => {
     assert.equal(k(6, 11.8), "moderate");
     assert.equal(k(59, 13), "normal");
   });
-  test("differs from the default scheme where expected (11.2 cm at 18 months)", () => {
+  test("differs from who_hiv_2008 where expected (11.2 cm at 18 months)", () => {
     assert.equal(c(18, 11.2), "moderate");
     assert.equal(k(18, 11.2), "severe");
   });
   test("parser: scheme validated, cmam limited to 6-59 months", () => {
     assert.equal(q("age_months=18&muac_cm=11&scheme=cmam").scheme, "cmam");
-    assert.equal(q("age_months=18&muac_cm=11").scheme, "who_hiv_2008");
+    assert.equal(q("age_months=18&muac_cm=11").scheme, "impow");
     assert.ok(q("age_months=60&muac_cm=14&scheme=cmam").error);
     assert.ok(q("age_months=18&muac_cm=11&scheme=bogus").error);
   });
@@ -72,5 +72,29 @@ describe("parseMuacFixedQuery", () => {
     assert.ok(q("age_months=8.5&muac_cm=11").error);
     assert.ok(q("age_months=8").error);                 // no muac
     assert.ok(q("age_months=8&muac_cm=115").error);     // mm passed as cm
+  });
+});
+
+describe("scheme=impow (default)", () => {
+  const k = (age, x, m) => classifyMuacFixed(age, x, undefined, m).status;
+  const band = (age, severe, normal, m) => {
+    assert.equal(k(age, severe - 0.1, m), "severe");
+    assert.equal(k(age, severe, m), "moderate");
+    assert.equal(k(age, normal - 0.1, m), "moderate");
+    assert.equal(k(age, normal, m), "normal");
+  };
+  test("Table 5: 6-59 months, 11.5 / 12.5", () => { band(6, 11.5, 12.5); band(59, 11.5, 12.5); });
+  test("Table 6: 5-9 years, 13.5 / 14.5", () => { band(60, 13.5, 14.5); band(119, 13.5, 14.5); });
+  test("Table 6: 10-14 years, 16 / 18.5", () => { band(120, 16, 18.5); band(179, 16, 18.5); });
+  test("Table 8: pregnant or breastfeeding, 19 / 22", () => { band(150, 19, 22, "pregnant"); band(300, 19, 22, "breastfeeding"); });
+  test("other people 15 years and over keep the who_hiv_2008 row", () => {
+    const r = classifyMuacFixed(360, 21);
+    assert.deepEqual([r.scheme, r.status], ["who_hiv_2008", "moderate"]);
+  });
+  test("maternal_status is validated", () => {
+    assert.equal(q("age_months=300&muac_cm=20&maternal_status=pregnant").maternalStatus, "pregnant");
+    assert.ok(q("age_months=60&muac_cm=20&maternal_status=pregnant").error);
+    assert.ok(q("age_months=300&muac_cm=20&maternal_status=x").error);
+    assert.ok(q("age_months=300&muac_cm=20&maternal_status=pregnant&scheme=who_hiv_2008").error);
   });
 });

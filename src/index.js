@@ -896,7 +896,7 @@ async function loadMealFoods(db) {
   }
   return mealFoodsCache.rows;
 }
-const CNR_VERSION = "1.84.0";
+const CNR_VERSION = "1.85.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -3266,17 +3266,19 @@ async function handleMuacFixed(request, url, param) {
   if (param !== "classify") return notFound("MUAC route (use /muac/classify)");
   const parsed = parseMuacFixedQuery(url.searchParams);
   if (parsed.error) return err(parsed.error);
-  const result = classifyMuacFixed(parsed.ageMonths, parsed.muacCm, parsed.scheme);
+  const result = classifyMuacFixed(parsed.ageMonths, parsed.muacCm, parsed.scheme, parsed.maternalStatus);
+  const sources = {
+    impow: "Malawi Ministry of Health, Guidelines for Integrated Management and Prevention of Nutritional Oedema and Wasting (IMPOW), 3rd edition, January 2025",
+    cmam: "WHO/UNICEF community screening MUAC cut-offs for 6-59 months (115 mm / 125 mm)",
+    who_hiv_2008: "WHO, Guideline for Integrated Approach to the National Care of HIV Infected Children (6 months - 14 years), 2008, as reproduced in the FANTA Ethiopia MUAC classification chart",
+  };
   return success(
     {
       age_months: parsed.ageMonths,
+      ...(parsed.maternalStatus ? { maternal_status: parsed.maternalStatus } : {}),
       ...result,
-      source: parsed.scheme === "cmam"
-        ? "WHO/UNICEF community screening MUAC cut-offs for 6-59 months (115 mm / 125 mm), as used by CMAM programmes"
-        : "WHO, Guideline for Integrated Approach to the National Care of HIV Infected Children (6 months - 14 years), 2008, as reproduced in the FANTA Ethiopia MUAC classification chart",
-      note: parsed.scheme === "cmam"
-        ? "Screening aid only, not a diagnosis. scheme=cmam: severe below 11.5 cm, moderate 11.5 to below 12.5 cm, normal 12.5 cm and above (6-59 months). Confirm with your national CMAM guideline and clinical assessment (oedema, weight-for-height/length)."
-        : "Screening aid only, not a diagnosis. Fixed MUAC cut-offs by age group: severe below the first value, moderate from there up to and including the second, normal above it. Adults means 15 years and over (both sexes; pregnancy is not distinguished). For 6-59 months these cut-offs differ from the WHO/UNICEF community screening cut-offs (115 mm severe, 125 mm moderate) that most CMAM programmes use: check which one your programme follows (add &scheme=cmam for the 115/125 mm cut-offs). For MUAC as a WHO z-score for age (3-60 months) use /muac-for-age/classify.",
+      source: sources[result.scheme],
+      note: "Screening aid only, not a diagnosis. Check for bilateral pitting oedema and assess weight-for-height/length or BMI-for-age. IMPOW cut-offs cover 6 months to under 15 years, and pregnant or breastfeeding women with maternal_status; other people aged 15 years and over use the who_hiv_2008 adult cut-offs.",
     },
     { message: "MUAC classification" }
   );

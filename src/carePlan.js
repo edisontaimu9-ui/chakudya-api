@@ -302,7 +302,7 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
     let basis = `Estimated total energy needs ${rec.kcal} kcal/day (${rec.id}). ${rec.reason}.${reeKcal ? ` For comparison, resting energy expenditure (REE) is ${round(reeKcal)} kcal/day; REE is not the total requirement.` : ""}`;
     let status = provisional ? "provisional_weight_based_estimate" : "equation_based_estimate";
     if (patient.child) {
-      if (childAcute) { kcal = null; status = "by_protocol"; basis = `Estimated maintenance ${rec.kcal} kcal/day is not the target: acute malnutrition is treated by protocol (RUTF/F-75/F-100 under the Malawi CMAM guidelines and WHO), not by an adult-style kcal figure.`; }
+      if (childAcute) { kcal = null; status = "by_protocol"; basis = `Estimated maintenance ${rec.kcal} kcal/day is not the target: acute malnutrition is treated by protocol (RUTF/F-75/F-100 under the Malawi IMPOW guidelines and WHO), not by an adult-style kcal figure.`; }
       else if (goal === "weight_gain") basis += " Weight gain wanted: add a catch-up allowance set by the clinician.";
     } else if (patient.pregnancy || patient.lactation) {
       basis += " Pregnancy/lactation add-ons are included.";

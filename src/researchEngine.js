@@ -465,7 +465,7 @@ function derive(vals, dates, o) {
     const months = Math.floor(age * 12);
     if (months < 6) flags.push(mkFlag("muac-status", "muac_under_6_months", "Fixed MUAC cut-offs start at 6 months; no status was assigned.", { severity: "info" }));
     else {
-      const scheme = o.muac_scheme ?? (months <= 59 ? "cmam" : "who_hiv_2008");
+      const scheme = o.muac_scheme ?? "impow";
       if (scheme === "cmam" && months > 59) flags.push(mkFlag("muac-status", "cmam_scheme_age", "The CMAM MUAC scheme covers 6 to 59 months only; no status was assigned.", { severity: "info" }));
       else { const c = classifyMuacFixed(months, vals.muac, scheme); put("muac-status", c.status, { scheme: c.scheme, age_group: c.age_group, cutoffs_cm: c.cutoffs_cm }); }
     }
@@ -551,7 +551,7 @@ function harmoniseOne(body, ctx = {}) {
   if (records.length > RESEARCH_LIMITS.max_records) return fail(`'records' is limited to ${RESEARCH_LIMITS.max_records} per request. Split larger datasets.`);
   if (!records.every(isObj)) return fail("Every item in 'records' must be an object.");
   const optErr = oneOf(body.unit_system, ["conventional", "si"], "unit_system") ?? oneOf(body.date_format, ["dmy", "mdy", "ymd"], "date_format") ?? oneOf(body.population, ["adult", "paediatric", "mixed"], "population")
-    ?? oneOf(body.glim_bmi_cutoffs, ["default", "asian"], "glim_bmi_cutoffs") ?? oneOf(body.muac_scheme, ["cmam", "who_hiv_2008"], "muac_scheme") ?? oneOf(body.implausible, ["flag", "null"], "implausible");
+    ?? oneOf(body.glim_bmi_cutoffs, ["default", "asian"], "glim_bmi_cutoffs") ?? oneOf(body.muac_scheme, ["impow", "cmam", "who_hiv_2008"], "muac_scheme") ?? oneOf(body.implausible, ["flag", "null"], "implausible");
   if (optErr) return fail(optErr);
   if (body.missing_codes !== undefined && (!Array.isArray(body.missing_codes) || body.missing_codes.length > 20)) return fail("'missing_codes' must be an array of up to 20 values, for example [-99, 999].");
   if (body.keep !== undefined && (!Array.isArray(body.keep) || body.keep.length > 20 || !body.keep.every((k) => typeof k === "string"))) return fail("'keep' must be an array of up to 20 column names to copy through unchanged.");
@@ -828,7 +828,7 @@ const DERIVED_DOC = [
   { name: "waist-to-height-ratio", requires: ["waist", "height"], rule: "waist / height, both in cm." },
   { name: "weight-change-percent", requires: ["weight-previous", "weight"], rule: "(earlier - current) / earlier x 100. Positive = loss, as in the FHIR operations." },
   { name: "weight-loss-significance", requires: ["weight-change-percent", "weight-change-interval"], rule: "Blackburn intervals (1 week, 1, 3, 6 months) via weightLossSignificance; only at those intervals, never extrapolated." },
-  { name: "muac-status", requires: ["muac", "age-years"], rule: "classifyMuacFixed: CMAM 11.5 / 12.5 cm for 6-59 months, WHO 2008 cut-offs above that. Override with muac_scheme." },
+  { name: "muac-status", requires: ["muac", "age-years"], rule: "classifyMuacFixed: Malawi IMPOW 2025 cut-offs to under 15 years, WHO 2008 adult cut-offs after. Override with muac_scheme." },
   { name: "protein-percent-energy / fat-percent-energy / carbohydrate-percent-energy", requires: ["energy-intake-kcal", "the macronutrient"], rule: "g x 4 / 9 / 4 kcal over energy, x 100." },
   { name: "protein-intake-g-per-kg / energy-intake-kcal-per-kg", requires: ["intake", "weight"], rule: "Intake per kg of current body weight." },
   { name: "glim-status", requires: ["at least one GLIM input", "age-years (adults)"], rule: "evaluateGlim (Cederholm 2019): one phenotypic and one etiologic criterion. 'insufficient-data' unless every criterion could be assessed or the criteria are already met." },

@@ -101,7 +101,7 @@ describe("WHO indicators at each visit", () => {
     near(v.indicators.muacz.z, (12.2 / M.muac(12) - 1) / 0.07);
     assert.equal(v.indicators.waz.status, "normal");
     assert.equal(v.indicators.muac_class.status, "moderate"); // 12.2 cm at 12 months, CMAM 115/125 mm
-    assert.equal(v.indicators.muac_class.scheme, "cmam");
+    assert.equal(v.indicators.muac_class.scheme, "impow");
     assert.equal(v.measurements.bmi, 16.59);
   });
   test("change since the previous visit and since baseline; a value missing at a visit is compared with the last one that has it", async () => {

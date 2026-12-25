@@ -27,7 +27,7 @@ info:
     there. Anonymous calls receive 401 with the code `api_key_required`. OAuth 2.0 was removed in v1.34.0.
 
     '
-  version: 1.84.0
+  version: 1.85.0
   contact:
     name: Edison Taimu
     x-location: Blantyre, Malawi
@@ -3185,11 +3185,8 @@ paths:
       tags:
       - MUAC fixed cut-offs
       summary: Classify MUAC with fixed age-group cut-offs (6 months to adult)
-      description: 'Severe / moderate / normal by age group (WHO 2008 HIV paediatric guideline, as reproduced by FANTA Ethiopia).
-        Pure calculation, no table. Moderate includes both end values. For 6-59 months these differ from the WHO/UNICEF 115
-        / 125 mm community screening cut-offs. Screening aid only, not a diagnosis.
-
-        '
+      description: 'Severe / moderate / normal by age group. Default: Malawi IMPOW 2025. Pure calculation, no table. Screening
+        aid only, not a diagnosis.'
       parameters:
       - name: age_months
         in: query
@@ -3210,16 +3207,22 @@ paths:
           type: number
       - name: scheme
         in: query
-        description: 'who_hiv_2008 (default; chart by age group, 6 months to adult) or cmam (WHO/UNICEF 115 / 125 mm community
-          cut-offs, 6-59 months only; 12.5 cm itself is normal)
-
-          '
+        description: 'impow (default), who_hiv_2008, or cmam (115 / 125 mm, 6-59 months only)'
         schema:
           type: string
           enum:
+          - impow
           - who_hiv_2008
           - cmam
-          default: who_hiv_2008
+          default: impow
+      - name: maternal_status
+        in: query
+        description: 'IMPOW Table 8 (19 / 22 cm). Needs age_months 120 or more.'
+        schema:
+          type: string
+          enum:
+          - pregnant
+          - breastfeeding
       responses:
         '200':
           description: Classification
@@ -4611,11 +4614,11 @@ paths:
           - standing
       - name: muac_scheme
         in: query
-        description: Fixed MUAC scheme; cmam covers 6-59 months only. Default is cmam for 6-59 months (matches acute_malnutrition_signals),
-          who_hiv_2008 otherwise.
+        description: Fixed MUAC scheme; cmam covers 6-59 months only. Default is impow.
         schema:
           type: string
           enum:
+          - impow
           - who_hiv_2008
           - cmam
       responses:
@@ -7392,7 +7395,7 @@ paths:
                 date_format: {type: string, enum: [dmy, mdy, ymd]}
                 population: {type: string, enum: [adult, paediatric, mixed]}
                 glim_bmi_cutoffs: {type: string, enum: [default, asian]}
-                muac_scheme: {type: string, enum: [cmam, who_hiv_2008]}
+                muac_scheme: {type: string, enum: [impow, cmam, who_hiv_2008]}
                 implausible: {type: string, enum: [flag, 'null']}
                 keep: {type: array, maxItems: 20, items: {type: string}}
                 assume_alive_without_death_date: {type: boolean}
@@ -7503,7 +7506,7 @@ paths:
                   type: object
                   properties:
                     implausible: {type: string, enum: [exclude, keep]}
-                    muac_scheme: {type: string, enum: [cmam, who_hiv_2008]}
+                    muac_scheme: {type: string, enum: [impow, cmam, who_hiv_2008]}
                     z_change_threshold: {type: number, minimum: 0.1, maximum: 3}
                     recovery_consecutive_visits: {type: integer, minimum: 1, maximum: 10}
                     population: {type: string, enum: [child, adult]}
@@ -7550,7 +7553,7 @@ paths:
                     include_visits: {type: boolean, description: 'full visit-by-visit detail for every participant'}
                     include_table: {type: boolean, description: 'flat participant-visit table'}
                     implausible: {type: string, enum: [exclude, keep]}
-                    muac_scheme: {type: string, enum: [cmam, who_hiv_2008]}
+                    muac_scheme: {type: string, enum: [impow, cmam, who_hiv_2008]}
                     z_change_threshold: {type: number}
                     recovery_consecutive_visits: {type: integer}
                     population: {type: string, enum: [child, adult]}

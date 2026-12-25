@@ -52,9 +52,9 @@ export function parseAssessQuery(searchParams) {
   }
   // Default matches the acute-malnutrition signals: CMAM (115/125 mm) for 6-59 months, so one MUAC
   // never reads "severe" in one block and "moderate" in another. Older children use the FANTA chart.
-  const defaultScheme = ageMonths >= 6 && ageMonths <= 59 ? "cmam" : "who_hiv_2008";
+  const defaultScheme = "impow";
   const scheme = (searchParams.get("muac_scheme") || defaultScheme).trim().toLowerCase();
-  if (!["who_hiv_2008", "cmam"].includes(scheme)) return { error: "'muac_scheme' must be who_hiv_2008 or cmam" };
+  if (!["impow", "who_hiv_2008", "cmam"].includes(scheme)) return { error: "'muac_scheme' must be impow, who_hiv_2008 or cmam" };
   return { sex, ageMonths, searchParams, muacScheme: scheme };
 }
 
@@ -239,11 +239,11 @@ export async function assessGrowth(query, fetchRows) {
   }
   let muacUsed = false;
   if (hasMuac && ageMonths >= 6 && ageMonths <= 59) {
-    const p = sub(base, MUAC_PARAMS); p.set("scheme", "cmam");
+    const p = sub(base, MUAC_PARAMS); p.set("scheme", "impow");
     const m = parseMuacFixedQuery(p);
     if (!m.error) {
       muacUsed = true;
-      const c = classifyMuacFixed(ageMonths, m.muacCm, "cmam");
+      const c = classifyMuacFixed(ageMonths, m.muacCm, "impow");
       if (c.status === "severe") { reasons.push(`MUAC ${c.muac_cm} cm (below 11.5 cm)`); bump("severe"); }
       else if (c.status === "moderate") { reasons.push(`MUAC ${c.muac_cm} cm (11.5 to below 12.5 cm)`); bump("moderate"); }
     }
@@ -253,7 +253,7 @@ export async function assessGrowth(query, fetchRows) {
       level,
       reasons,
       oedema_assessed: false,
-      note: "Signals only, using weight-for-length/height z-score (WHO) and MUAC 115/125 mm (WHO/UNICEF community cut-offs). Severe acute malnutrition is also diagnosed by bilateral pitting oedema, which this endpoint cannot assess; check for it, and follow your national CMAM guideline.",
+      note: "Signals only, using weight-for-length/height z-score (WHO) and MUAC 115/125 mm (WHO/UNICEF community cut-offs). Severe acute malnutrition is also diagnosed by bilateral pitting oedema, which this endpoint cannot assess; check for it, and follow the Malawi IMPOW guideline.",
     };
   }
 

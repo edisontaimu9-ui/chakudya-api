@@ -276,7 +276,7 @@ const CODE_SYSTEMS = {
     concepts: [
       c("z-score", "Z-score"), c("percentile", "Percentile"), c("status", "Growth status"),
       c("indicator", "Growth indicator", "Which WHO indicator this Observation is (see growth-indicator)"),
-      c("scheme", "Fixed MUAC scheme", "who_hiv_2008 or cmam"),
+      c("scheme", "Fixed MUAC scheme", "impow, who_hiv_2008 or cmam"),
       c("reason", "Reason", "Why an acute-malnutrition signal was raised"),
       c("oedema-assessed", "Oedema assessed", "Always false: bilateral pitting oedema cannot be assessed from measurements"),
     ],
@@ -400,7 +400,7 @@ const OPERATIONS = {
       P("birthDate", "date", 0, "1", "Use this or gestationalAgeWeeks."),
       P("referenceYear", "integer", 0, "1", "Fenton reference year, if not the default."),
       P("measured", "code", 0, "1", "lying | standing. How length/height was measured; default lying under 24 months, standing from 24."),
-      P("muacScheme", "code", 0, "1", "who_hiv_2008 | cmam. Fixed MUAC scheme; default cmam for 6-59 months."),
+      P("muacScheme", "code", 0, "1", "impow | who_hiv_2008 | cmam. Fixed MUAC scheme; default impow."),
       EFFECTIVE,
       P("measurement", "Element", 1, "*", "One or more measurements.", [
         part("type", "code", 1, "1", "weight | length | hc | bmi | muac (muac in cm or mm; each type at most once; length is length or height, see measured)"),

@@ -166,7 +166,7 @@ export function buildMonitoring(ctx) {
       review_timeframe: "each weekly CMAM review; non-response judged by the CMAM criteria (confirm at the site)",
     });
     add(anthro.muacMm
-      ? { domain: "Anthropometric", indicator: "MUAC (mm)", baseline: `${anthro.muacMm} mm`, target: `Above ${anthro.muacMm} mm and rising at each visit; discharge threshold per the Malawi CMAM guideline (confirm at the site)`, target_status: "protocol", frequency: "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" }
+      ? { domain: "Anthropometric", indicator: "MUAC (mm)", baseline: `${anthro.muacMm} mm`, target: `Above ${anthro.muacMm} mm and rising at each visit; discharge threshold per the Malawi IMPOW guideline (confirm at the site)`, target_status: "protocol", frequency: "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" }
       : { domain: "Anthropometric", indicator: "MUAC (mm)", target: "Rising at each visit toward the CMAM discharge threshold", target_status: "clinician_to_set", needs: ["baseline MUAC (anthropometry.muac_mm)"], frequency: "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" });
     const wfh = (parts.growth?.attention ?? []).find((a) => /weight_for_length|weight_for_height/.test(a.indicator));
     if (wfh) add({ domain: "Anthropometric", indicator: "Weight-for-length/height z-score", baseline: `z ${wfh.z_score ?? "?"} (${wfh.status})`, target: `Rising from z ${wfh.z_score ?? "baseline"} at each visit; discharge by CMAM criteria`, target_status: "protocol", frequency: "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" });

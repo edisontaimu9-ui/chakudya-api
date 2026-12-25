@@ -40,7 +40,7 @@ export const LONGITUDINAL_LIMITS = {
   max_table_rows: 3000,
 };
 
-const DEFAULTS = { z_change_threshold: 0.5, recovery_consecutive_visits: 2, implausible: "exclude", muac_scheme: "cmam", schedule_tolerance_days: 14 };
+const DEFAULTS = { z_change_threshold: 0.5, recovery_consecutive_visits: 2, implausible: "exclude", muac_scheme: "impow", schedule_tolerance_days: 14 };
 const ADULT_FROM_MONTHS = 229; // WHO references end at 19y 0m (228 months)
 const DAYS_PER_MONTH = 30.4375;
 const REF_CHUNK = 100;
@@ -166,7 +166,7 @@ function readOptions(raw) {
     o.implausible = raw.implausible;
   }
   if (!absent(raw.muac_scheme)) {
-    if (!["cmam", "who_hiv_2008"].includes(raw.muac_scheme)) return bad("muac_scheme must be cmam or who_hiv_2008");
+    if (!["impow", "cmam", "who_hiv_2008"].includes(raw.muac_scheme)) return bad("muac_scheme must be impow, cmam or who_hiv_2008");
     o.muac_scheme = raw.muac_scheme;
   }
   if (!absent(raw.population)) {
@@ -484,7 +484,7 @@ function computeIndicators(v, plan, refs, opts) {
   // Fixed MUAC cut-offs. With no age but options.population = adult, the adult group applies.
   const muacAge = a !== null ? a : plan.adult ? 360 : null;
   if (v.muacCm !== null && muacAge !== null && muacAge >= 6) {
-    const scheme = opts.muac_scheme === "cmam" && muacAge <= 59 ? "cmam" : "who_hiv_2008";
+    const scheme = opts.muac_scheme === "cmam" && muacAge > 59 ? "impow" : opts.muac_scheme;
     const c = classifyMuacFixed(muacAge, v.muacCm, scheme);
     ind.muac_class = { status: c.status, scheme: c.scheme, age_group: c.age_group };
   }
@@ -995,7 +995,7 @@ const SECTIONS = {
     age: "Age comes from birth_date, else the visit's age_months, else baseline_age_months moved forward by the elapsed time (flagged as estimated). Without any age, WHO z-scores and classes are not computed; changes and trends still are.",
     options: {
       implausible: "exclude (default) leaves WHO-implausible z-scores out of trends and conditions; keep includes them. Flagged either way",
-      muac_scheme: "cmam (default: 115/125 mm for 6-59 months, WHO/FANTA cut-offs otherwise) or who_hiv_2008 for all ages",
+      muac_scheme: "impow (default: Malawi IMPOW 2025 to under 15 years, adult cut-offs after), cmam (115/125 mm, 6-59 months) or who_hiv_2008",
       z_change_threshold: `a z-score trend is rising or falling when the change from first to last exceeds this (default ${DEFAULTS.z_change_threshold}; 0.1 to 3)`,
       recovery_consecutive_visits: `visits in a row without the condition that count as sustained recovery (default ${DEFAULTS.recovery_consecutive_visits}; 1 to 10)`,
       population: "child or adult: only needed when no age is given",
