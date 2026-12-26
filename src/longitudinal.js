@@ -73,7 +73,7 @@ export const CONDITIONS = {
   thinness: { population: "child", from: "baz", labels: ["none", "moderate", "severe"], definition: "BMI-for-age z < -2 (moderate), < -3 (severe); birth to 19 years" },
   overweight_obesity: { population: "child", from: "baz", labels: ["none", "overweight", "obesity"], definition: "BMI-for-age status 'overweight' or 'obesity' (under 5: above +2 and +3 SD; 5 to 19: above +1 and +2 SD)" },
   low_muac_for_age: { population: "child", from: "muacz", labels: ["none", "moderate", "severe"], definition: "MUAC-for-age z < -2 (moderate), < -3 (severe); 3 to 60 months" },
-  low_muac: { population: "any", from: "muac_class", labels: ["none", "moderate", "severe"], definition: "fixed MUAC cut-offs: CMAM 115/125 mm for 6-59 months (default), otherwise the WHO/FANTA age-group cut-offs" },
+  low_muac: { population: "any", from: "muac_class", labels: ["none", "moderate", "severe"], definition: "fixed MUAC cut-offs: IMPOW 115/125 mm for 6-59 months (default), otherwise the WHO/FANTA age-group cut-offs" },
   nutritional_oedema: { population: "any", from: "oedema", labels: ["none", "present"], definition: "bilateral pitting oedema recorded on the visit (oedema: true or false)" },
   adult_undernutrition: { population: "adult", from: "bmi", labels: ["none", "thinness", "severe thinness"], definition: "adult BMI < 18.5 (thinness), < 16 (severe thinness); not assessed in pregnancy" },
   adult_overweight_obesity: { population: "adult", from: "bmi", labels: ["none", "overweight", "obesity"], definition: "adult BMI 25 to < 30 (overweight), 30 or more (obesity); not assessed in pregnancy" },

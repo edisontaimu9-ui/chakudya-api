@@ -346,7 +346,7 @@ export function computeEnergyRequirements(input) {
     ree = { kcal: measured, method: "measured", label: "Measured REE (indirect calorimetry)", note: "The chapter says measurement is best, even in non-acute care." };
   } else if (ageYears >= 18 && heightGiven) {
     const k = mifflinStJeor({ sex, weightKg, heightCm, ageYears });
-    ree = { kcal: round(k, 1), method: "mifflin_st_jeor", label: "Mifflin-St Jeor", formula: sex === "male" ? "10 x kg + 6.25 x cm - 5 x age + 5" : "10 x kg + 6.25 x cm - 5 x age + 5 - 161" };
+    ree = { kcal: round(k, 1), method: "mifflin_st_jeor", label: "Mifflin-St Jeor", formula: sex === "male" ? "10 x kg + 6.25 x cm - 5 x age + 5" : "10 x kg + 6.25 x cm - 5 x age - 161" };
     if (k < 500) warnings.push("Predicted REE is unusually low. Check the weight, height and age entered.");
   } else if (ageYears < 18) {
     notes.push("Mifflin-St Jeor was built on and applied to adults, so no REE is predicted under 18. Use the IOM EER below, or supply measured_ree_kcal.");

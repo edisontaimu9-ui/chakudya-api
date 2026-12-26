@@ -107,7 +107,7 @@ describe("buildCarePlan, adults", () => {
 });
 
 describe("buildCarePlan, children", () => {
-  test("acute malnutrition: NI-5.2, no kcal figure, CMAM pathway", () => {
+  test("acute malnutrition: NI-5.2, no kcal figure, IMPOW pathway", () => {
     const req = parse({ patient: { sex: "female", age_months: 20, setting: "community" }, anthropometry: { weight_kg: 7.2, height_cm: 78, muac_mm: 110 } });
     const growth = { indicators: {}, not_assessed: [], attention: [{ indicator: "weight_for_length_height", status: "severe wasting", severity: "severe", z_score: -3.4 }], acute_malnutrition_signals: { level: "severe", reasons: ["weight-for-length/height z -3.4 (below -3)", "MUAC 11 cm (below 11.5 cm)"] } };
     const energy = computeEnergyRequirements({ sex: "female", age_months: 20, weight_kg: 7.2, height_cm: 78 }).data;
@@ -115,7 +115,9 @@ describe("buildCarePlan, children", () => {
     assert.equal(plan.adime.diagnosis.statements[0].code, "NI-5.2");
     assert.equal(plan.adime.diagnosis.statements[0].severity, "severe");
     assert.equal(plan.adime.intervention.prescription.energy_kcal, null);
-    assert.match(JSON.stringify(plan.adime.intervention.strategies), /CMAM/);
+    assert.match(JSON.stringify(plan.adime.intervention.strategies), /IMPOW/);
+    assert.equal(plan.adime.intervention.prescription.protein_g, null);
+    assert.doesNotMatch(JSON.stringify(plan), /CMAM|before nutrition starts \(ASPEN\)|could not be read here/);
     assert.equal(plan.adime.monitoring_evaluation.next_review, "weekly");
   });
   test("a growth lookup failure is reported, not fatal", () => {

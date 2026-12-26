@@ -131,7 +131,7 @@ const BMI_LEVELS = ["severe-thinness", "moderate-thinness", "mild-thinness", "no
 export const DERIVED_META = {
   "bmi-category": { kind: "category", domain: "anthropometry", label: "WHO adult BMI class", levels: BMI_LEVELS, rule: "WHO adult classes from BMI; adults only, not in pregnancy" },
   "weight-loss-significance": { kind: "category", domain: "anthropometry", label: "Significance of weight loss (Blackburn intervals)", levels: ["not-significant", "significant", "severe", "no-standard-threshold"], rule: "percent weight loss against the standard interval; only at 1 week, 1, 3 or 6 months" },
-  "muac-status": { kind: "category", domain: "anthropometry", label: "MUAC status", levels: ["normal", "moderate", "severe"], rule: "fixed MUAC cut-offs (CMAM 6-59 months, WHO 2008 above)" },
+  "muac-status": { kind: "category", domain: "anthropometry", label: "MUAC status", levels: ["normal", "moderate", "severe"], rule: "fixed MUAC cut-offs (IMPOW 6-59 months, WHO 2008 above)" },
   "glim-status": { kind: "category", domain: "clinical", label: "GLIM malnutrition status (adults)", levels: ["screen-negative", "criteria-not-met", "insufficient-data", "malnutrition-moderate", "malnutrition-severe"], rule: "GLIM (Cederholm 2019): one phenotypic and one etiologic criterion after a positive screen" },
   "mortality-28d": { kind: "boolean", domain: "outcome", label: "Died within 28 days of the index date", rule: "empty when follow-up is too short to know" },
   "mortality-90d": { kind: "boolean", domain: "outcome", label: "Died within 90 days of the index date", rule: "empty when follow-up is too short to know" },

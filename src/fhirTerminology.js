@@ -291,13 +291,13 @@ const CODE_SYSTEMS = {
       c("bmi-for-age", "BMI-for-age", "WHO 2006 under 5 years; WHO 2007 (Malawi MoH annex) for 5-19 years"),
       c("hc-for-age", "Head circumference-for-age", "WHO 2006, 0-60 months"),
       c("muac-for-age", "MUAC-for-age", "WHO 2006, 3-60 months"),
-      c("muac-fixed-cutoffs", "MUAC fixed cut-offs", "who_hiv_2008 chart or CMAM 115/125 mm"),
+      c("muac-fixed-cutoffs", "MUAC fixed cut-offs", "who_hiv_2008 chart or IMPOW 115/125 mm"),
       c("acute-malnutrition-signals", "Acute malnutrition signals", "Weight-for-length/height plus MUAC summary; oedema is not assessed"),
     ],
   },
   "acute-malnutrition-level": {
     title: "Acute malnutrition level",
-    description: "Signal level from weight-for-length/height and MUAC (CMAM 115/125 mm). A screening aid, not a diagnosis.",
+    description: "Signal level from weight-for-length/height and MUAC (IMPOW 115/125 mm). A screening aid, not a diagnosis.",
     concepts: [c("none", "None"), c("moderate", "Moderate"), c("severe", "Severe")],
   },
   "growth-status": {

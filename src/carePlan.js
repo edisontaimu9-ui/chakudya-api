@@ -163,7 +163,7 @@ function proteinTarget(req, illness, malnourished) {
   if (child) {
     if (ageYears < 1) return { perKg: null, basis: "Infants: breast milk or formula meets protein needs (DRI AI 1.52 g/kg to 6 months, RDA 1.2 g/kg 7 to 12 months). No separate protein target set." };
     const g = ageYears < 4 ? 1.05 : ageYears < 14 ? 0.95 : 0.85;
-    return { perKg: g, basis: `DRI RDA ${g} g/kg/day for this age${malnourished ? ". Catch-up growth needs more: follow the CMAM/inpatient protocol" : ""}` };
+    return { perKg: g, basis: `DRI RDA ${g} g/kg/day for this age${malnourished ? ". Catch-up growth needs more: follow the IMPOW/inpatient protocol" : ""}` };
   }
   if (pregnancy) return { perKg: 1.1, basis: "DRI RDA 1.1 g/kg/day (pregnancy, second and third trimester)" };
   if (lactation) return { perKg: 1.3, basis: "DRI RDA 1.3 g/kg/day (lactation)" };
@@ -254,6 +254,7 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
 
   const acute = parts.growth?.acute_malnutrition_signals ?? null;
   const childAcute = patient.child && ((acute && acute.level && acute.level !== "none") || anthro.oedema);
+  req = { ...req, severeAcute: acute?.level === "severe" || Boolean(anthro.oedema) };
   const aspenMal = aspen && /criteria_met/.test(aspen.status) && aspen.status !== "criteria_not_met";
   const underweightAdult = bmi !== null && !patient.child && bmi < 18.5;
   const sigLoss = weightHistory && ["significant", "severe"].includes(weightHistory.significance);
@@ -278,17 +279,18 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
     ? screen.missing_information.filter((m) => m.item.startsWith("baseline_"))
     : childReasons ? electrolyteStatus(parts.biochem?.results, labsError).filter((e) => e.state === "not_supplied" || e.state === "not_usable").map((e) => ({ item: `baseline_${e.id}`, message: `Baseline ${e.label} is not available (${e.reason}). It is not assumed to be normal.`, action: "Obtain it before nutrition starts (ASPEN)." })) : [];
   const severelyLow = clinical.electrolytesSeverelyLow;
+  if (childAcute) for (const m of missingLytes) m.action = "IMPOW lists urea and electrolytes for acutely unwell children and those referred for inpatient care.";
   const refeedingRisk = refeeding ? {
     possible: true,
     ...(screen ? { level: screen.level, method: screen.method } : {}),
     reasons: refeeding,
     missing_information: screen ? screen.missing_information : missingLytes,
-    advice: refeedingAdvice({ init, missingLytes, severelyLow }),
+    advice: childAcute ? CHILD_ACUTE_FEEDING_ADVICE : refeedingAdvice({ init, missingLytes, severelyLow }),
   } : null;
   const refeedingScreenOut = screen ? { ...screen } : null;
   if (screen && screen.status === "cannot_exclude") {
     warnings.push(`Refeeding risk could not be excluded: ${[...screen.missing_information.map((m) => m.item.replace(/^baseline_/, "baseline ").replace(/_/g, " ")), ...screen.not_graded.map((n) => n.criterion.replace(/_/g, " "))].join(", ")} not available or not gradable. Check potassium, phosphate and magnesium and the intake history before feeding starts.`);
-  } else if (refeedingRisk && missingLytes.length) {
+  } else if (refeedingRisk && missingLytes.length && !childAcute) {
     warnings.push(`Refeeding risk is flagged and baseline ${missingLytes.map((m) => m.item.replace("baseline_", "")).join(", ")} ${missingLytes.length > 1 ? "are" : "is"} missing. Obtain ${missingLytes.length > 1 ? "them" : "it"} before nutrition starts; not assumed normal.`);
   }
 
@@ -339,7 +341,9 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
       prescription.initial_energy_kcal_range = ini?.energy_kcal_range ?? null;
     }
   }
-  const pt = proteinTarget(req, illness, malnourished);
+  const pt = childAcute
+    ? { perKg: null, basis: "Acute malnutrition: protein comes from the feed given under the Malawi IMPOW guidelines (therapeutic or supplementary). No separate protein target is set." }
+    : proteinTarget(req, illness, malnourished);
   if (pt.perKg !== null) {
     prescription.protein_g_per_kg = pt.perKg; prescription.protein_g = round(pt.perKg * anthro.weightKg);
     if (pt.range) prescription.protein_g_range = [round(pt.range[0] * anthro.weightKg), round(pt.range[1] * anthro.weightKg)];
@@ -525,6 +529,8 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   return plan;
 }
 
+const CHILD_ACUTE_FEEDING_ADVICE = "No calculated starting target is set: the Malawi IMPOW protocol for the child's classification sets the feed. IMPOW lists urea and electrolytes for acutely unwell children and those referred for inpatient care.";
+
 /** The starting-nutrition advice. Every figure and sentence about the start and advancement comes from the stored ASPEN reference (parts.refeedingInit). */
 function refeedingAdvice({ init, missingLytes, severelyLow }) {
   const lead = [];
@@ -579,11 +585,16 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
   const add = (arr, domain, text) => { if (!arr.some((x) => x.text === text)) arr.push({ domain, text }); };
 
   if (childAcute) {
-    add(strategies, "Food and/or nutrient delivery", "Treat acute malnutrition by the Malawi CMAM protocol: RUTF in outpatient care when appetite is passed and there are no complications; inpatient F-75 then F-100 for complications (WHO).");
+    const severeAcute = req.severeAcute;
+    add(strategies, "Food and/or nutrient delivery", severeAcute
+      ? "Manage severe wasting or nutritional oedema by the Malawi IMPOW guidelines: check for medical complications and do an appetite test. Outpatient care with RUTF if there are no complications and the test is passed; otherwise inpatient care, starting on F-75."
+      : "Manage moderate wasting by the Malawi IMPOW guidelines: supplementary food (RUSF or fortified blended food) with nutrition counselling.");
     add(strategies, "Food and/or nutrient delivery", "Continue breastfeeding for infants and young children, with extra energy- and protein-dense foods once recovering.");
-    add(coordination, "Coordination of nutrition care", "Refer to the nearest CMAM site or the paediatric ward, and screen for HIV, TB and other illness per protocol.");
-    goals.push({ indicator: "Weight gain", target: "At least 5 g/kg/day during rehabilitation, discharge by CMAM criteria (MUAC and weight-for-height, no oedema)", timeframe: "per protocol" });
-    add(education, "Nutrition education", "Teach the caregiver how to give RUTF (sip water, not shared, hygiene) and complementary feeding with local foods.");
+    add(coordination, "Coordination of nutrition care", "Refer to the nearest IMPOW site or the paediatric ward, and screen for HIV, TB and other illness per protocol.");
+    goals.push({ indicator: "Weight gain", target: "At least 5 g/kg/day during rehabilitation, discharge by IMPOW criteria (MUAC and weight-for-height, no oedema)", timeframe: "per protocol" });
+    add(education, "Nutrition education", severeAcute
+      ? "Teach the caregiver how to give RUTF (sip water, not shared, hygiene) and complementary feeding with local foods."
+      : "Teach the caregiver how to use the supplementary food (not shared, hygiene) and complementary feeding with local foods.");
   }
   if (codes.has("NC-3.1") || codes.has("NC-3.2") || codes.has("NI-1.4") || codes.has("NI-52.1") || (malnourished && !childAcute)) {
     add(strategies, "Food and/or nutrient delivery", "Energy- and protein-dense meals and snacks, small and frequent (about 6 eating times a day).");
@@ -620,7 +631,7 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
     add(coordination, "Coordination of nutrition care", "Tell the medical team about the refeeding risk before feeding starts.");
     const th = prescription.refeeding?.thiamin;
     if (Array.isArray(th) && th[0]) add(strategies, "Food and/or nutrient delivery", `Thiamin (ASPEN): ${th[0]}`);
-    for (const m of refeedingRisk.missing_information.filter((x) => x.item.startsWith("baseline_"))) add(coordination, "Coordination of nutrition care", `Request ${m.item.replace("baseline_", "baseline ")} before nutrition starts. ${m.action}`);
+    for (const m of refeedingRisk.missing_information.filter((x) => !childAcute && x.item.startsWith("baseline_"))) add(coordination, "Coordination of nutrition care", `Request ${m.item.replace("baseline_", "baseline ")} before nutrition starts. ${m.action}`);
   } else if (screen?.status === "cannot_exclude") {
     add(coordination, "Coordination of nutrition care", `Refeeding risk could not be excluded. ${[...screen.missing_information.map((m) => m.action)].filter(Boolean).join(" ")}`.trim());
   }

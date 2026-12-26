@@ -66,7 +66,7 @@ export const INDICATORS = {
   stunting: { label: "Stunting (length/height-for-age below -2 SD, WHO)", groups: ["under5", "school_age", "adolescent"], statuses: ["normal", "moderate", "severe"], case: ["moderate", "severe"], severe: ["severe"], kind: "undernutrition", who: "stunting", computed: true },
   wasting: { label: "Wasting (weight-for-length/height below -2 SD, WHO)", groups: ["under5"], statuses: ["normal", "moderate", "severe"], case: ["moderate", "severe"], severe: ["severe"], kind: "undernutrition", who: "wasting", computed: true },
   underweight: { label: "Underweight (weight-for-age below -2 SD, WHO)", groups: ["under5", "school_age"], statuses: ["normal", "moderate", "severe"], case: ["moderate", "severe"], severe: ["severe"], kind: "undernutrition", computed: true },
-  muac_gam: { label: "Low MUAC, 6-59 months (CMAM cut-offs: below 115 mm severe, below 125 mm moderate)", groups: ["under5"], statuses: ["normal", "moderate", "severe"], case: ["moderate", "severe"], severe: ["severe"], kind: "undernutrition", computed: true },
+  muac_gam: { label: "Low MUAC, 6-59 months (IMPOW cut-offs: below 115 mm severe, below 125 mm moderate)", groups: ["under5"], statuses: ["normal", "moderate", "severe"], case: ["moderate", "severe"], severe: ["severe"], kind: "undernutrition", computed: true },
   acute_malnutrition: { label: "Acute malnutrition (worst of wasting, low MUAC and bilateral oedema)", groups: ["under5"], statuses: ["normal", "moderate", "severe"], case: ["moderate", "severe"], severe: ["severe"], kind: "undernutrition", derived: true },
   overweight: { label: "Overweight (weight-for-height above +2 SD under 5; BMI-for-age above +1 SD from 5 years, WHO)", groups: ["under5", "school_age", "adolescent"], statuses: ["normal", "overweight", "obese"], case: ["overweight", "obese"], severe: ["obese"], kind: "overweight", who: "overweight", computed: true },
   thinness: { label: "Thinness (BMI-for-age below -2 SD, WHO 5-19 years)", groups: ["school_age", "adolescent"], statuses: ["normal", "moderate", "severe"], case: ["moderate", "severe"], severe: ["severe"], kind: "undernutrition", computed: true },
@@ -884,17 +884,17 @@ const ACTIONS = {
     "Look at household food security, dietary diversity, water, sanitation and hygiene in the affected catchments.",
   ],
   wasting: [
-    "Check that CMAM sites (OTP and supplementary feeding) cover the area and that RUTF and RUSF are in stock.",
+    "Check that IMPOW sites (OTP and supplementary feeding) cover the area and that RUTF and RUSF are in stock.",
     "Step up community MUAC screening and referral so cases are found early.",
     "Look for recent shocks: food prices, floods or dry spells, disease outbreaks.",
   ],
   acute_malnutrition: [
-    "Check that CMAM sites (OTP and supplementary feeding) cover the area and that RUTF and RUSF are in stock.",
+    "Check that IMPOW sites (OTP and supplementary feeding) cover the area and that RUTF and RUSF are in stock.",
     "Step up community MUAC screening and referral so cases are found early.",
     "Look for recent shocks: food prices, floods or dry spells, disease outbreaks.",
   ],
   muac_gam: [
-    "Step up community MUAC screening and referral, and check CMAM site coverage and supply.",
+    "Step up community MUAC screening and referral, and check IMPOW site coverage and supply.",
     "Confirm borderline and low MUAC readings with weight-for-height and an oedema check at the health facility.",
   ],
   underweight: [

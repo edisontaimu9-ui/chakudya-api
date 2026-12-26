@@ -896,7 +896,7 @@ async function loadMealFoods(db) {
   }
   return mealFoodsCache.rows;
 }
-const CNR_VERSION = "1.85.0";
+const CNR_VERSION = "1.86.0";
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 

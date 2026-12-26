@@ -10,7 +10,7 @@
 // target_status says where the target came from:
 //   patient_specific    computed from the patient's weight, prescription, baseline result or growth z-score
 //   provisional_estimate computed, but from a provisional figure (e.g. the weight-based energy estimate)
-//   protocol            set by a named protocol (ASPEN refeeding reference, Malawi CMAM): the protocol's wording is used, no number is invented
+//   protocol            set by a named protocol (ASPEN refeeding reference, Malawi IMPOW): the protocol's wording is used, no number is invented
 //   reference_range     the laboratory reference range stored for this patient's age and sex
 //   clinician_to_set    cannot be computed from what was supplied. `needs` says what is missing. Nothing is guessed.
 //
@@ -41,8 +41,8 @@ export function riskTier({ childAcute, refeedingRisk, screen, malnourished, diag
   else if (malnourished) other.push("malnutrition criteria met or significant weight loss");
   if (diagnoses.some((d) => d.severity === "severe")) other.push("a severe nutrition diagnosis");
   if (childAcute) {
-    // Acute malnutrition in a child is managed by the CMAM protocol (F-75/F-100, RUTF), which has its own cautious-feeding schedule: not the adult-style ASPEN schedule.
-    if (refeedingRisk) other.push("refeeding risk flagged: cautious feeding per the CMAM protocol");
+    // Acute malnutrition in a child is managed by the IMPOW protocol (F-75/F-100, RUTF), which has its own cautious-feeding schedule: not the adult-style ASPEN schedule.
+    if (refeedingRisk) other.push("refeeding risk flagged: cautious feeding per the IMPOW protocol");
     return { tier: "high", label: TIER_LABELS.high, reasons: other };
   }
   if (refeedingRisk) {
@@ -162,15 +162,15 @@ export function buildMonitoring(ctx) {
     add({
       domain: "Anthropometric", indicator: "Weight gain (g/kg/day)", baseline: kg(W),
       target: `At least 5 g/kg/day = at least ${round(5 * W)} g/day (about ${round(35 * W)} g a week) from ${kg(W)}`, target_status: "protocol",
-      frequency: setting === "hospital" ? "daily weight" : "weekly, at each CMAM visit",
-      review_timeframe: "each weekly CMAM review; non-response judged by the CMAM criteria (confirm at the site)",
+      frequency: setting === "hospital" ? "daily weight" : "weekly, at each IMPOW visit",
+      review_timeframe: "each weekly IMPOW review; non-response judged by the IMPOW criteria (confirm at the site)",
     });
     add(anthro.muacMm
-      ? { domain: "Anthropometric", indicator: "MUAC (mm)", baseline: `${anthro.muacMm} mm`, target: `Above ${anthro.muacMm} mm and rising at each visit; discharge threshold per the Malawi IMPOW guideline (confirm at the site)`, target_status: "protocol", frequency: "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" }
-      : { domain: "Anthropometric", indicator: "MUAC (mm)", target: "Rising at each visit toward the CMAM discharge threshold", target_status: "clinician_to_set", needs: ["baseline MUAC (anthropometry.muac_mm)"], frequency: "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" });
+      ? { domain: "Anthropometric", indicator: "MUAC (mm)", baseline: `${anthro.muacMm} mm`, target: `Above ${anthro.muacMm} mm and rising at each visit; discharge threshold per the Malawi IMPOW guideline (confirm at the site)`, target_status: "protocol", frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" }
+      : { domain: "Anthropometric", indicator: "MUAC (mm)", target: "Rising at each visit toward the IMPOW discharge threshold", target_status: "clinician_to_set", needs: ["baseline MUAC (anthropometry.muac_mm)"], frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" });
     const wfh = (parts.growth?.attention ?? []).find((a) => /weight_for_length|weight_for_height/.test(a.indicator));
-    if (wfh) add({ domain: "Anthropometric", indicator: "Weight-for-length/height z-score", baseline: `z ${wfh.z_score ?? "?"} (${wfh.status})`, target: `Rising from z ${wfh.z_score ?? "baseline"} at each visit; discharge by CMAM criteria`, target_status: "protocol", frequency: "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" });
-    if (anthro.oedema) add({ domain: "Anthropometric", indicator: "Bilateral pitting oedema (grade)", baseline: "present at baseline", target: "Absent, with the grade falling at each visit", target_status: "protocol", frequency: setting === "hospital" ? "daily" : "weekly, at each CMAM visit", review_timeframe: "each weekly CMAM review" });
+    if (wfh) add({ domain: "Anthropometric", indicator: "Weight-for-length/height z-score", baseline: `z ${wfh.z_score ?? "?"} (${wfh.status})`, target: `Rising from z ${wfh.z_score ?? "baseline"} at each visit; discharge by IMPOW criteria`, target_status: "protocol", frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" });
+    if (anthro.oedema) add({ domain: "Anthropometric", indicator: "Bilateral pitting oedema (grade)", baseline: "present at baseline", target: "Absent, with the grade falling at each visit", target_status: "protocol", frequency: setting === "hospital" ? "daily" : "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" });
   } else if (patient.child) {
     const att = (parts.growth?.attention ?? []).slice(0, 3);
     const under2 = patient.ageMonths < 24;
@@ -219,7 +219,7 @@ export function buildMonitoring(ctx) {
   const intakeBaseline = reportedKcal !== null ? `about ${round(reportedKcal)} kcal/day${dietary?.energy_percent_of_estimated_needs ? ` (${dietary.energy_percent_of_estimated_needs}% of estimated needs)` : ""}` : null;
 
   if (prescription.energy_status === "by_protocol") {
-    add({ domain: "Food and nutrient intake", indicator: "Therapeutic feed taken (RUTF, F-75 or F-100) as a share of the ration", baseline: null, target: `The full CMAM ration for ${kg(W)} taken each day (ration from the CMAM chart); appetite test passed before outpatient care`, target_status: "protocol", frequency: setting === "hospital" ? "each feed charted" : "weekly, at each CMAM visit (carer report and sachets returned)", review_timeframe: "each weekly CMAM review" });
+    add({ domain: "Food and nutrient intake", indicator: "Therapeutic feed taken (RUTF, F-75 or F-100) as a share of the ration", baseline: null, target: `The full IMPOW ration for ${kg(W)} taken each day (ration from the IMPOW chart); appetite test passed before outpatient care`, target_status: "protocol", frequency: setting === "hospital" ? "each feed charted" : "weekly, at each IMPOW visit (carer report and sachets returned)", review_timeframe: "each weekly IMPOW review" });
   } else if (refeed && prescription.refeeding) {
     const ini = prescription.refeeding.initial;
     if (ini?.energy_kcal_range) {

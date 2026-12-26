@@ -50,7 +50,7 @@ export function parseAssessQuery(searchParams) {
   if (!has(searchParams, ALL_MEASUREMENT_PARAMS)) {
     return { error: "Provide at least one measurement: weight_kg/weight_g, length_cm/height_cm (or _mm), hc_cm/hc_mm, muac_cm/muac_mm" };
   }
-  // Default matches the acute-malnutrition signals: CMAM (115/125 mm) for 6-59 months, so one MUAC
+  // Default matches the acute-malnutrition signals: IMPOW (115/125 mm) for 6-59 months, so one MUAC
   // never reads "severe" in one block and "moderate" in another. Older children use the FANTA chart.
   const defaultScheme = "impow";
   const scheme = (searchParams.get("muac_scheme") || defaultScheme).trim().toLowerCase();
