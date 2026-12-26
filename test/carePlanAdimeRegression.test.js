@@ -177,7 +177,9 @@ describe("2. advanced HIV with significant weight loss", () => {
     assert.equal(d.adime.assessment.anthropometric.bmi, bmi(41, 160));
     assert.equal(d.adime.assessment.anthropometric.bmi_class, "moderate-thinness");
     const rx = d.adime.intervention.prescription;
-    assert.equal(rx.energy_kcal, 30 * 41);
+    assert.equal(rx.energy_kcal, null);
+    assert.equal(rx.energy_status, "by_ncst_ration");
+    assert.equal(rx.estimated_needs_kcal, 30 * 41);
     assert.equal(rx.protein_g, Math.round(1.25 * 41));
     assert.equal(rx.initial_energy_kcal_range[0], 10 * 41);
     assert.equal(rx.initial_energy_kcal_range[1], 20 * 41);

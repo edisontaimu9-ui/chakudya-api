@@ -18,6 +18,8 @@ import { screenAdultRefeedingRisk, electrolyteStatus } from "./refeedingRiskScre
 import { normalizeSexMF } from "./energyEngine.js";
 import { findMissingInformation, buildClinicalWarnings, dataCompleteness, inputQualityWarnings } from "./carePlanGaps.js";
 import { buildMonitoring } from "./carePlanMonitoring.js";
+import { ncstAssessment, onRutfRation, addNcstIntervention, NCST_RATION } from "./ncstCarePlan.js";
+import { rutfRation, impowMedicines, IMPOW_EXIT } from "./impowCarePlan.js";
 import { NCP_DEFAULT_EDITION, parseEtiologies, resolveEtiology, sign, checkTerm, consolidate, pesText, domainOfCode } from "./pesRules.js";
 
 /** Priority order of the diagnoses this module can propose, which is also the list of NCP codes the route loads from ncp_diagnosis_terms. */
@@ -294,6 +296,8 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
     warnings.push(`Refeeding risk is flagged and baseline ${missingLytes.map((m) => m.item.replace("baseline_", "")).join(", ")} ${missingLytes.length > 1 ? "are" : "is"} missing. Obtain ${missingLytes.length > 1 ? "them" : "it"} before nutrition starts; not assumed normal.`);
   }
 
+  const ncst = ncstAssessment(req, { bmi, lossPct });
+  if (ncst) anthropometric.ncst = ncst;
   // goal: explicit, else derived
   let goal = clinical.goal;
   if (!goal) goal = malnourished ? "weight_gain" : !patient.child && bmi !== null && bmi >= 30 && !illness ? "weight_loss" : "maintenance";
@@ -340,6 +344,15 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
       };
       prescription.initial_energy_kcal_range = ini?.energy_kcal_range ?? null;
     }
+  }
+  if (onRutfRation(ncst)) {
+    const hiv = clinical.conditions.some((c) => /hiv|aids/i.test(c));
+    prescription.energy_kcal = null;
+    prescription.energy_status = "by_ncst_ration";
+    prescription.energy_is_provisional = false;
+    prescription.ration = NCST_RATION;
+    prescription.energy_basis = `Severe undernutrition: the goal is the NCST ration (${NCST_RATION}), not a calculated figure.${refeedingRisk ? " Feeding starts at the ASPEN refeeding target and builds up to the ration." : ""}${hiv ? " For symptomatic HIV, NCST p.59 gives 20% above 2000 to 2580 kcal (about 2400 to 3100 kcal)." : ""}`;
+    if (prescription.refeeding) prescription.refeeding.goal = { energy_kcal: null, ration: NCST_RATION, provisional: false };
   }
   const pt = childAcute
     ? { perKg: null, basis: "Acute malnutrition: protein comes from the feed given under the Malawi IMPOW guidelines (therapeutic or supplementary). No separate protein target is set." }
@@ -474,11 +487,11 @@ export function buildCarePlan(req, parts = {}, opts = {}) {
   if (parts.mealPlan && energyKind === "provisional_weight_based") warnings.push("The meal plan is sized to a provisional energy estimate. Resize it once total energy needs are confirmed.");
 
   // — Intervention —
-  const intervention = buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan: parts.mealPlan, gaps: [...minerals, ...vitamins], bmi, lossPct, screen });
+  const intervention = buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan: parts.mealPlan, gaps: [...minerals, ...vitamins], bmi, lossPct, screen, ncst });
   if (specialist.length) intervention.specialist_modules = specialist;
 
   // — Monitoring and evaluation —
-  const { warnings: monitoringWarnings, ...monitoring } = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init, malnourished, goal, weightHistory, clinicalAssessment, dietary, parts });
+  const { warnings: monitoringWarnings, ...monitoring } = buildMonitoring({ req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init, malnourished, goal, weightHistory, clinicalAssessment, dietary, parts, ncst });
   for (const w of monitoringWarnings) if (!warnings.includes(w)) warnings.push(w);
 
   // — Missing information and structured clinical warnings (additive; the plain-text `warnings` above are unchanged) —
@@ -575,7 +588,7 @@ function foodFirstFor(gaps) {
   return out;
 }
 
-function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan, gaps, bmi, lossPct, screen }) {
+function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, childAcute, malnourished, mealPlan, gaps, bmi, lossPct, screen, ncst }) {
   const { patient } = req;
   const codes = new Set(diagnoses.map((d) => d.code));
   const goals = [];
@@ -591,7 +604,14 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
       : "Manage moderate wasting by the Malawi IMPOW guidelines: supplementary food (RUSF or fortified blended food) with nutrition counselling.");
     add(strategies, "Food and/or nutrient delivery", "Continue breastfeeding for infants and young children, with extra energy- and protein-dense foods once recovering.");
     add(coordination, "Coordination of nutrition care", "Refer to the nearest IMPOW site or the paediatric ward, and screen for HIV, TB and other illness per protocol.");
-    goals.push({ indicator: "Weight gain", target: "At least 5 g/kg/day during rehabilitation, discharge by IMPOW criteria (MUAC and weight-for-height, no oedema)", timeframe: "per protocol" });
+    if (severeAcute && patient.ageMonths >= 6 && patient.ageMonths < 180) {
+      goals.push({ indicator: "Exit from outpatient care", target: IMPOW_EXIT, timeframe: "reviewed weekly" });
+      if (patient.setting !== "hospital") {
+        const r = rutfRation(req.anthro.weightKg);
+        if (r) add(strategies, "Food and/or nutrient delivery", `RUTF if outpatient care applies: ${r.per_day} sachets a day, ${r.per_week} a week, for ${req.anthro.weightKg} kg (IMPOW Table 21).`);
+        add(coordination, "Coordination of nutrition care", impowMedicines(patient.ageMonths, req.anthro.weightKg));
+      }
+    } else goals.push({ indicator: "Weight gain", target: "Steady gain to the IMPOW exit criteria, with no oedema", timeframe: "per protocol" });
     add(education, "Nutrition education", severeAcute
       ? "Teach the caregiver how to give RUTF (sip water, not shared, hygiene) and complementary feeding with local foods."
       : "Teach the caregiver how to use the supplementary food (not shared, hygiene) and complementary feeding with local foods.");
@@ -599,8 +619,12 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
   if (codes.has("NC-3.1") || codes.has("NC-3.2") || codes.has("NI-1.4") || codes.has("NI-52.1") || (malnourished && !childAcute)) {
     add(strategies, "Food and/or nutrient delivery", "Energy- and protein-dense meals and snacks, small and frequent (about 6 eating times a day).");
     add(strategies, "Food and/or nutrient delivery", "Fortify nsima porridge, phala and relishes with groundnut flour, soya flour, milk and cooking oil.");
-    add(strategies, "Food and/or nutrient delivery", "Add oral nutritional supplements or a locally available fortified blended food when food alone does not meet the target.");
-    if (prescription.energy_kcal && prescription.refeeding) {
+    if (!ncst) add(strategies, "Food and/or nutrient delivery", "Add oral nutritional supplements or a locally available fortified blended food when food alone does not meet the target.");
+    if (onRutfRation(ncst)) {
+      const ini = prescription.refeeding?.initial;
+      if (ini?.energy_kcal_range) goals.push({ indicator: "Initial energy (starting target)", target: `${ini.energy_kcal_range[0]} to ${ini.energy_kcal_range[1]} kcal/day`, timeframe: ini.window });
+      goals.push({ indicator: "Full ration", target: NCST_RATION, timeframe: prescription.refeeding ? "built up stepwise while stable" : "from the start of outpatient care" });
+    } else if (prescription.energy_kcal && prescription.refeeding) {
       const ini = prescription.refeeding.initial;
       goals.push({ indicator: "Initial energy (starting target)", target: ini?.energy_kcal_range ? `${ini.energy_kcal_range[0]} to ${ini.energy_kcal_range[1]} kcal/day` : "not set here: use POST /refeeding/initiation", timeframe: ini?.window ?? "before feeding starts" });
       goals.push({ indicator: "Eventual energy goal", target: `${prescription.energy_kcal} kcal/day${prescription.energy_is_provisional ? " (provisional estimate)" : ""}`, timeframe: firstSentence(prescription.refeeding.advancement) ?? "reached stepwise, as the clinician directs" });
@@ -610,6 +634,7 @@ function buildIntervention({ req, diagnoses, prescription, goal, refeedingRisk, 
     add(education, "Nutrition education", "Explain why small frequent meals and fortified foods matter, and how to fortify home meals.");
     add(coordination, "Coordination of nutrition care", "Look for and treat the cause with the clinical team (infection, HIV/TB, GI symptoms, depression, food access).");
   }
+  if (ncst) addNcstIntervention({ req, ncst, refeeding: Boolean(refeedingRisk), goals, strategies, coordination, add });
   if (codes.has("NC-3.3")) {
     add(strategies, "Food and/or nutrient delivery", "Energy-reduced healthful diet: smaller nsima portions, more vegetables and legumes, less fried food, sugary drinks and sweet snacks.");
     goals.push({ indicator: "Weight", target: "About 5 to 10% loss from baseline, 0.25 to 0.5 kg a week", timeframe: "6 months" });
@@ -674,12 +699,14 @@ function renderNote(plan, req) {
   const p = plan.adime.intervention.prescription;
   const en = a.requirements.energy;
   if (en?.resting_energy_expenditure?.kcal) L.push(`- **Resting energy (REE):** ${en.resting_energy_expenditure.kcal} kcal/day (${(en.resting_energy_expenditure.method ?? "").replace(/_/g, " ")}). Resting only, not the total requirement.`);
-  if (en) L.push(`- **Total energy requirement (estimate):** ${en.total_energy_estimate.kcal} kcal/day${en.total_energy_estimate.provisional ? ", PROVISIONAL weight-based figure: confirm with a measured REE or the clinician's equation before using it as a prescription" : ", equation-based"}.`);
+  if (a.anthropometric.ncst) L.push(`- **NCST classification:** ${a.anthropometric.ncst.classification.replace(/_/g, " ")} (${a.anthropometric.ncst.reasons.join("; ")}).`);
+  if (p.energy_status === "by_ncst_ration") L.push(`- **Energy:** ${p.energy_basis}`);
+  else if (en) L.push(`- **Total energy requirement (estimate):** ${en.total_energy_estimate.kcal} kcal/day${en.total_energy_estimate.provisional ? ", PROVISIONAL weight-based figure: confirm with a measured REE or the clinician's equation before using it as a prescription" : ", equation-based"}.`);
   else if (p.energy_status === "by_protocol") L.push("- **Energy:** set by the malnutrition treatment protocol, not by a kcal figure.");
   if (p.refeeding) {
     const ini = p.refeeding.initial;
     L.push(`- **Initial feeding target (refeeding risk):** ${ini?.energy_kcal_range ? `${ini.energy_kcal_range[0]} to ${ini.energy_kcal_range[1]} kcal/day, ${ini.window}` : "not set here, use POST /refeeding/initiation"}.`);
-    L.push(`- **Eventual goal:** ${p.energy_kcal} kcal/day${p.energy_is_provisional ? " (provisional)" : ""}, reached stepwise${p.refeeding.advancement ? `. ${firstSentence(p.refeeding.advancement)}` : ""}`);
+    if (p.energy_status !== "by_ncst_ration") L.push(`- **Eventual goal:** ${p.energy_kcal} kcal/day${p.energy_is_provisional ? " (provisional)" : ""}, reached stepwise${p.refeeding.advancement ? `. ${firstSentence(p.refeeding.advancement)}` : ""}`);
   } else if (p.energy_kcal && p.energy_kcal !== en?.total_energy_estimate.kcal) L.push(`- **Energy prescription:** ${p.energy_kcal} kcal/day (total estimate adjusted for the goal).`);
   else if (p.energy_kcal && en?.total_energy_estimate.provisional) L.push(`- **Energy prescription:** none set yet: the total above is provisional.`);
   if (p.protein_g) L.push(`- **Protein:** ${p.protein_g} g/day (${p.protein_g_per_kg} g/kg).`);

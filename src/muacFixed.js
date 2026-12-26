@@ -27,11 +27,16 @@ export const MATERNAL_STATUSES = ["pregnant", "breastfeeding"];
 // severe < severe | moderate severe to < normal | normal >= normal.
 // Tables 5 and 6 cover 6 months to under 15 years. Table 6 is followed for 5-9
 // years (the community screening section prints 13.0 cm instead of 13.5 cm).
-// Older non-pregnant people are not covered, so they keep the who_hiv_2008 row.
+// Non-pregnant people aged 15 and over are not covered by IMPOW: they use NCST (below).
 const IMPOW_GROUPS = [
   { key: "6-59 months", from: 6,   to: 59,  severe: 11.5, normal: 12.5 },
   { key: "5-9 years",   from: 60,  to: 119, severe: 13.5, normal: 14.5 },
   { key: "10-14 years", from: 120, to: 179, severe: 16,   normal: 18.5 },
+];
+// Malawi NCST guidelines for adolescents and adults, 2nd edition (November 2017), pp. 10 and 14.
+const NCST_GROUPS = [
+  { key: "15-18 years", from: 180, to: 227, severe: 18.5, normal: 22 },
+  { key: "adults", from: 228, to: Infinity, severe: 19, normal: 22 },
 ];
 // Table 8: pregnant and breastfeeding women.
 const IMPOW_MATERNAL = { key: "pregnant or breastfeeding", severe: 19, normal: 22 };
@@ -89,10 +94,12 @@ export function parseMuacFixedQuery(searchParams) {
 /** Returns { age_group, status, muac_cm, cutoffs_cm: { severe_below, normal_above } }. */
 export function classifyMuacFixed(ageMonths, muacCm, scheme = "impow", maternalStatus) {
   if (scheme === "impow") {
-    const g = maternalStatus ? IMPOW_MATERNAL : IMPOW_GROUPS.find((x) => ageMonths >= x.from && ageMonths <= x.to);
+    const inRange = (x) => ageMonths >= x.from && ageMonths <= x.to;
+    const adult = !maternalStatus && ageMonths >= NCST_GROUPS[0].from;
+    const g = maternalStatus ? IMPOW_MATERNAL : (adult ? NCST_GROUPS : IMPOW_GROUPS).find(inRange);
     if (g) {
       return {
-        scheme,
+        scheme: adult ? "ncst" : scheme,
         age_group: g.key,
         status: muacCm < g.severe ? "severe" : muacCm < g.normal ? "moderate" : "normal",
         muac_cm: muacCm,

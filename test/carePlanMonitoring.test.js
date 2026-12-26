@@ -82,8 +82,8 @@ describe("monitoring: patient-specific targets", () => {
     const growth = { indicators: {}, not_assessed: [], attention: [{ indicator: "weight_for_length_height", status: "severe wasting", severity: "severe", z_score: -3.4 }], acute_malnutrition_signals: { level: "severe", reasons: ["x"] } };
     const me = buildCarePlan(req, { growth, errors: {} }).adime.monitoring_evaluation;
     assert.equal(me.next_review, "weekly");
-    assert.match(me.indicators.find((r) => /Weight gain/.test(r.indicator)).target, /at least 36 g\/day/);
-    assert.match(me.indicators.find((r) => /MUAC/.test(r.indicator)).target, /Above 110 mm/);
+    assert.match(me.indicators.find((r) => /Weight trend/.test(r.indicator)).target, /no weight gain at 21 days/);
+    assert.match(me.indicators.find((r) => /MUAC/.test(r.indicator)).target, /exit at 125 mm or more/);
   });
   test("what cannot be computed is marked clinician_to_set with needs, never guessed", () => {
     const req = parse({ patient: { sex: "female", age_years: 30 }, anthropometry: { weight_kg: 60 } });

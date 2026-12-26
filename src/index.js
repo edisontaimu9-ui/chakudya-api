@@ -3269,6 +3269,7 @@ async function handleMuacFixed(request, url, param) {
   const result = classifyMuacFixed(parsed.ageMonths, parsed.muacCm, parsed.scheme, parsed.maternalStatus);
   const sources = {
     impow: "Malawi Ministry of Health, Guidelines for Integrated Management and Prevention of Nutritional Oedema and Wasting (IMPOW), 3rd edition, January 2025",
+    ncst: "Malawi Ministry of Health, National Guidelines on Nutrition Care, Support, and Treatment (NCST) for Adolescents and Adults, 2nd edition, November 2017",
     cmam: "WHO/UNICEF community screening MUAC cut-offs for 6-59 months (115 mm / 125 mm)",
     who_hiv_2008: "WHO, Guideline for Integrated Approach to the National Care of HIV Infected Children (6 months - 14 years), 2008, as reproduced in the FANTA Ethiopia MUAC classification chart",
   };
@@ -3278,7 +3279,7 @@ async function handleMuacFixed(request, url, param) {
       ...(parsed.maternalStatus ? { maternal_status: parsed.maternalStatus } : {}),
       ...result,
       source: sources[result.scheme],
-      note: "Screening aid only, not a diagnosis. Check for bilateral pitting oedema and assess weight-for-height/length or BMI-for-age. IMPOW cut-offs cover 6 months to under 15 years, and pregnant or breastfeeding women with maternal_status; other people aged 15 years and over use the who_hiv_2008 adult cut-offs.",
+      note: "Screening aid only, not a diagnosis. Check for bilateral pitting oedema and assess weight-for-height/length or BMI-for-age. IMPOW cut-offs cover 6 months to under 15 years, and pregnant or breastfeeding women with maternal_status; other people aged 15 years and over use the Malawi NCST 2017 cut-offs.",
     },
     { message: "MUAC classification" }
   );

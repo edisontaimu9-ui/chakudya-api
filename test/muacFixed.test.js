@@ -87,9 +87,10 @@ describe("scheme=impow (default)", () => {
   test("Table 6: 5-9 years, 13.5 / 14.5", () => { band(60, 13.5, 14.5); band(119, 13.5, 14.5); });
   test("Table 6: 10-14 years, 16 / 18.5", () => { band(120, 16, 18.5); band(179, 16, 18.5); });
   test("Table 8: pregnant or breastfeeding, 19 / 22", () => { band(150, 19, 22, "pregnant"); band(300, 19, 22, "breastfeeding"); });
-  test("other people 15 years and over keep the who_hiv_2008 row", () => {
-    const r = classifyMuacFixed(360, 21);
-    assert.deepEqual([r.scheme, r.status], ["who_hiv_2008", "moderate"]);
+  test("other people 15 years and over use NCST 2017: 18.5/22 to 18 years, 19/22 from 19", () => {
+    const at = (m, x) => classifyMuacFixed(m, x).status;
+    assert.deepEqual([at(180, 18.4), at(180, 18.5), at(227, 22), at(228, 18.9), at(228, 19), at(360, 21.9), at(360, 22)], ["severe", "moderate", "normal", "severe", "moderate", "moderate", "normal"]);
+    assert.equal(classifyMuacFixed(360, 21).scheme, "ncst");
   });
   test("maternal_status is validated", () => {
     assert.equal(q("age_months=300&muac_cm=20&maternal_status=pregnant").maternalStatus, "pregnant");

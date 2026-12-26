@@ -18,6 +18,9 @@
 // weights and goal review is taken from the stored ASPEN reference (init = parts.refeedingInit), never set here. If that reference could not be
 // read, the row says so and uses a conservative interim (at least daily) rather than a made-up schedule.
 
+import { onRutfRation, ncstReview, NCST_RATION } from "./ncstCarePlan.js";
+import { rutfRation, IMPOW_NON_RESPONSE } from "./impowCarePlan.js";
+
 const round = (x, d = 0) => { const f = 10 ** d; return Math.round((x + Number.EPSILON) * f) / f; };
 const present = (v) => typeof v === "string" ? v.trim() !== "" : v !== undefined && v !== null;
 const kg = (x) => `${round(x, 1)} kg`;
@@ -136,7 +139,7 @@ function zTarget(a) {
  * Returns { next_review, risk, indicators, targets_to_set, warnings, note }.
  */
 export function buildMonitoring(ctx) {
-  const { req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init, malnourished, goal, clinicalAssessment, dietary, parts } = ctx;
+  const { req, diagnoses, prescription, childAcute, refeedingRisk, flags, screen, init, malnourished, goal, clinicalAssessment, dietary, parts, ncst } = ctx;
   const { patient, anthro, clinical } = req;
   const setting = SETTINGS.includes(patient.setting) ? patient.setting : "outpatient";
   const risk = riskTier({ childAcute, refeedingRisk, screen, malnourished, diagnoses });
@@ -145,6 +148,8 @@ export function buildMonitoring(ctx) {
   const refeed = isRefeed(tier);
   const unresolved = tier === "refeeding_unresolved";
   const W = anthro.weightKg;
+  // IMPOW outpatient therapeutic care: severe acute malnutrition, 6 months to under 15 years.
+  const ots = Boolean(childAcute) && Boolean(req.severeAcute) && patient.ageMonths >= 6 && patient.ageMonths < 180 && setting !== "hospital";
   const warnings = [];
   const issues = [];
   const rows = [];
@@ -160,16 +165,16 @@ export function buildMonitoring(ctx) {
   // ── Anthropometric ───────────────────────────────────────────────────────
   if (patient.child && childAcute) {
     add({
-      domain: "Anthropometric", indicator: "Weight gain (g/kg/day)", baseline: kg(W),
-      target: `At least 5 g/kg/day = at least ${round(5 * W)} g/day (about ${round(35 * W)} g a week) from ${kg(W)}`, target_status: "protocol",
+      domain: "Anthropometric", indicator: ots ? "Weight trend" : "Weight gain (g/kg/day)", baseline: kg(W),
+      target: ots ? `Gaining from ${kg(W)}. ${IMPOW_NON_RESPONSE}` : "Steady weight gain once oedema has gone; non-response judged by the IMPOW criteria", target_status: "protocol",
       frequency: setting === "hospital" ? "daily weight" : "weekly, at each IMPOW visit",
       review_timeframe: "each weekly IMPOW review; non-response judged by the IMPOW criteria (confirm at the site)",
     });
     add(anthro.muacMm
-      ? { domain: "Anthropometric", indicator: "MUAC (mm)", baseline: `${anthro.muacMm} mm`, target: `Above ${anthro.muacMm} mm and rising at each visit; discharge threshold per the Malawi IMPOW guideline (confirm at the site)`, target_status: "protocol", frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" }
+      ? { domain: "Anthropometric", indicator: "MUAC (mm)", baseline: `${anthro.muacMm} mm`, target: ots && patient.ageMonths < 60 ? "Rising at each visit; exit at 125 mm or more (IMPOW p.86)" : `Above ${anthro.muacMm} mm and rising at each visit; exit by the IMPOW criteria`, target_status: "protocol", frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" }
       : { domain: "Anthropometric", indicator: "MUAC (mm)", target: "Rising at each visit toward the IMPOW discharge threshold", target_status: "clinician_to_set", needs: ["baseline MUAC (anthropometry.muac_mm)"], frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" });
     const wfh = (parts.growth?.attention ?? []).find((a) => /weight_for_length|weight_for_height/.test(a.indicator));
-    if (wfh) add({ domain: "Anthropometric", indicator: "Weight-for-length/height z-score", baseline: `z ${wfh.z_score ?? "?"} (${wfh.status})`, target: `Rising from z ${wfh.z_score ?? "baseline"} at each visit; discharge by IMPOW criteria`, target_status: "protocol", frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" });
+    if (wfh) add({ domain: "Anthropometric", indicator: "Weight-for-length/height z-score", baseline: `z ${wfh.z_score ?? "?"} (${wfh.status})`, target: `Rising from z ${wfh.z_score ?? "baseline"} at each visit; ${ots ? "exit at -2 or above on two visits" : "exit by the IMPOW criteria"}`, target_status: "protocol", frequency: "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" });
     if (anthro.oedema) add({ domain: "Anthropometric", indicator: "Bilateral pitting oedema (grade)", baseline: "present at baseline", target: "Absent, with the grade falling at each visit", target_status: "protocol", frequency: setting === "hospital" ? "daily" : "weekly, at each IMPOW visit", review_timeframe: "each weekly IMPOW review" });
   } else if (patient.child) {
     const att = (parts.growth?.attention ?? []).slice(0, 3);
@@ -218,8 +223,14 @@ export function buildMonitoring(ctx) {
   const prov = prescription.energy_is_provisional;
   const intakeBaseline = reportedKcal !== null ? `about ${round(reportedKcal)} kcal/day${dietary?.energy_percent_of_estimated_needs ? ` (${dietary.energy_percent_of_estimated_needs}% of estimated needs)` : ""}` : null;
 
-  if (prescription.energy_status === "by_protocol") {
-    add({ domain: "Food and nutrient intake", indicator: "Therapeutic feed taken (RUTF, F-75 or F-100) as a share of the ration", baseline: null, target: `The full IMPOW ration for ${kg(W)} taken each day (ration from the IMPOW chart); appetite test passed before outpatient care`, target_status: "protocol", frequency: setting === "hospital" ? "each feed charted" : "weekly, at each IMPOW visit (carer report and sachets returned)", review_timeframe: "each weekly IMPOW review" });
+  const ration = ots ? rutfRation(W) : null;
+  if (onRutfRation(ncst)) {
+    const ini = prescription.refeeding?.initial?.energy_kcal_range;
+    add({ domain: "Food and nutrient intake", indicator: "Feed taken against the staged target", baseline: intakeBaseline,
+      target: `${ini ? `${ini[0]} to ${ini[1]} kcal/day at first, then build up to: ` : ""}${NCST_RATION}`, target_status: "protocol", frequency: intakeFreq, review_timeframe: intakeReview });
+    if (prescription.protein_g) add({ domain: "Food and nutrient intake", indicator: "Protein intake (g/day)", baseline: reportedProt !== null ? `about ${round(reportedProt)} g/day` : null, target: `At least ${prescription.protein_g} g/day, reached as feeding is advanced`, frequency: intakeFreq, review_timeframe: intakeReview });
+  } else if (prescription.energy_status === "by_protocol") {
+    add({ domain: "Food and nutrient intake", indicator: "Therapeutic feed taken (RUTF, F-75 or F-100) as a share of the ration", baseline: null, target: ration ? `${ration.per_day} RUTF sachets a day (${ration.per_week} a week) for ${kg(W)}; appetite test passed before outpatient care` : `The full IMPOW ration for ${kg(W)} taken each day (ration from the IMPOW chart); appetite test passed before outpatient care`, target_status: "protocol", frequency: setting === "hospital" ? "each feed charted" : "weekly, at each IMPOW visit (carer report and sachets returned)", review_timeframe: "each weekly IMPOW review" });
   } else if (refeed && prescription.refeeding) {
     const ini = prescription.refeeding.initial;
     if (ini?.energy_kcal_range) {
@@ -330,7 +341,9 @@ export function buildMonitoring(ctx) {
   if (issues.length) warnings.push(`Monitoring rows had gaps that were filled with an explicit 'clinician to set' or a default: ${issues.join("; ")}.`);
   const targets_to_set = rows.filter((r) => r.target_status === "clinician_to_set").map((r) => ({ indicator: r.indicator, needs: r.needs ?? [] }));
   return {
-    next_review: nextReviewFor({ setting, tier }),
+    next_review: ots && setting === "outpatient" ? "weekly at the outpatient therapeutic site; length and z-score monthly (IMPOW p.81)"
+      : ncst ? (refeed ? `${nextReviewFor({ setting, tier })}; after that ${ncstReview(ncst)}` : ncstReview(ncst))
+        : nextReviewFor({ setting, tier }),
     risk: { tier, label: risk.label, reasons: risk.reasons, drives: "frequency and review timeframe of every indicator below" },
     indicators: rows,
     targets_to_set,

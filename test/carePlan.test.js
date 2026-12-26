@@ -43,7 +43,11 @@ describe("buildCarePlan, adults", () => {
     // the condition is context, never the cause: it may be named only in the note saying it was not used
     for (const d of plan.adime.diagnosis.statements) assert.doesNotMatch(`${d.etiology} ${d.pes}`, /HIV/);
     assert.deepEqual(plan.adime.diagnosis.context_conditions, ["advanced HIV"]);
-    assert.equal(plan.adime.intervention.prescription.energy_kcal, 1230);
+    assert.equal(plan.adime.intervention.prescription.energy_kcal, null);
+    assert.equal(plan.adime.intervention.prescription.energy_status, "by_ncst_ration");
+    assert.equal(plan.adime.intervention.prescription.estimated_needs_kcal, 1230);
+    assert.equal(plan.adime.assessment.anthropometric.ncst.classification, "severe_undernutrition");
+    assert.match(plan.note.text, /3 RUTF sachets/);
     assert.equal(plan.adime.assessment.refeeding_risk.possible, true);
     assert.ok(plan.warnings.some((w) => /weight-based estimate/.test(w)));
     assert.equal(plan.status, "draft_for_clinician_review");
@@ -166,12 +170,13 @@ describe("energy: REE, total estimate, provisional figures, refeeding", () => {
     assert.deepEqual(rx.refeeding.initial.energy_kcal_range, [410, 820]);
     assert.deepEqual(rx.initial_energy_kcal_range, [410, 820]);
     assert.deepEqual(rx.refeeding.initial.kcal_per_kg_range, [10, 20]);
-    assert.equal(rx.refeeding.goal.energy_kcal, rx.energy_kcal);
-    assert.ok(rx.energy_kcal > rx.refeeding.initial.energy_kcal_range[1]);
-    assert.match(rx.energy_basis, /where feeding is advanced to, not where it starts/);
+    assert.equal(rx.refeeding.goal.energy_kcal, null);
+    assert.match(rx.refeeding.goal.ration, /3 RUTF sachets/);
+    assert.match(plan.adime.intervention.strategies.map((x) => x.text).join(" "), /start at the ASPEN starting target.*build up to the full NCST ration/);
+    assert.match(rx.energy_basis, /builds up to the ration/);
     assert.match(rx.refeeding.advancement, /33% of goal every 1-2 days/);
     const goals = plan.adime.intervention.goals.map((g) => g.indicator);
-    assert.ok(goals.includes("Initial energy (starting target)") && goals.includes("Eventual energy goal"));
+    assert.ok(goals.includes("Initial energy (starting target)") && goals.includes("Full ration"));
     assert.doesNotMatch(JSON.stringify(plan), /4 to 7 days|at least 75%/);
     assert.match(plan.note.text, /Initial feeding target \(refeeding risk\):\*\* 410 to 820 kcal\/day/);
   });
