@@ -27,7 +27,7 @@ export const FINDING_FOR_ITEM = {
   goitre: "neck.enlarged_thyroid",
 };
 const OEDEMA_GRADE = ["none", "mild", "moderate", "severe"]; // pitting grade 0-3
-const RANK = { none: 0, mild: 1, moderate: 2, severe: 3 };
+const RANK = { none: 0, normal: 0, mild: 1, moderate: 2, severe: 3 };
 const FAT = new Set(["orbital-fat", "triceps-fat", "rib-fat"]);
 
 const valueOf = (m) => {
