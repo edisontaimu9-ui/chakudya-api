@@ -3885,6 +3885,10 @@ async function handleFhirEvaluateGrowth(request, db, url) {
           400
         );
       }
+      // Without this, a negative value was classified "appropriate" with a null z-score.
+      if (value <= 0) {
+        return json(operationOutcome("error", `measurement.value for "${metric}" must be greater than zero.`), 400);
+      }
 
       const looked = await lookupFentonRow(db, referenceYear, sex, metric, timeDays);
       if (!looked.ok) return looked.errRes;
