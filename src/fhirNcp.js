@@ -1453,7 +1453,7 @@ const SEVERITY = {
 // (non-eNCPT) codings. The eNCPT diagnosis terms are proprietary and are not
 // bundled; callers may instead pass their own (system, code).
 const PROBLEM_SHORTCUTS = {
-  "malnutrition": [{ system: SNOMED, code: "44054006", display: "Malnutrition" }],
+  "malnutrition": [{ system: ICD10, code: "E46", display: "Unspecified protein-energy malnutrition" }],
   "malnutrition-moderate": [{ system: ICD10, code: "E44.0", display: "Moderate protein-energy malnutrition" }],
   "malnutrition-severe": [{ system: ICD10, code: "E43", display: "Unspecified severe protein-energy malnutrition" }],
   "underweight": [{ system: SNOMED, code: "248342006", display: "Underweight" }],

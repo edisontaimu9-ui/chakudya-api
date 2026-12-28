@@ -558,7 +558,8 @@ test("diagnose: PES needs etiology and signs; domain validated; subject required
 
 test("diagnose: problemCode shortcut and pass-through coding; unknown code without system is rejected", () => {
   const ok = evaluateDiagnose(P([{ name: "subject", valueString: "Patient/1" }, pes([{ name: "problemCode", valueString: "malnutrition" }])]), ctx);
-  assert.equal(ok.body.entry[0].resource.code.coding[0].code, "44054006");
+  assert.equal(ok.body.entry[0].resource.code.coding[0].system, "http://hl7.org/fhir/sid/icd-10");
+  assert.equal(ok.body.entry[0].resource.code.coding[0].code, "E46");
   const own = evaluateDiagnose(P([{ name: "subject", valueString: "Patient/1" }, pes([{ name: "problemSystem", valueString: "urn:my:terms" }, { name: "problemCode", valueString: "NI-2.1" }])]), ctx);
   assert.equal(own.body.entry[0].resource.code.coding[0].system, "urn:my:terms");
   assert.equal(evaluateDiagnose(P([{ name: "subject", valueString: "Patient/1" }, pes([{ name: "problemCode", valueString: "NI-2.1" }])]), ctx).ok, false);
