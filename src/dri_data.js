@@ -376,8 +376,17 @@ const DRI_AMDR_BY_AGE_BUCKET = {
   },
 };
 
+/**
+ * The bands are printed in whole years ("19-30" then "31-50"), so from age 1 an age is read as completed years.
+ * Without this, 30.5 matched no band and fell back to the over-70 values.
+ */
+function completedYears(age) {
+  return age >= 1 ? Math.floor(age) : age;
+}
+
 function amdrBucketForAge(ageYears) {
   if (ageYears == null) return "adults";
+  ageYears = completedYears(ageYears);
   if (ageYears >= 1 && ageYears <= 3) return "children_1_3";
   if (ageYears >= 4 && ageYears <= 18) return "children_4_18";
   return "adults";
@@ -403,6 +412,7 @@ const DRI_SODIUM_CDRR_MG = [
 
 function sodiumCdrrForAge(ageYears) {
   if (ageYears == null) return null;
+  ageYears = completedYears(ageYears);
   return DRI_SODIUM_CDRR_MG.find((b) => ageYears >= b.age_min && ageYears <= b.age_max) || null;
 }
 
@@ -416,8 +426,8 @@ function sodiumCdrrForAge(ageYears) {
  * requested for an age the source has no such group for (under 14).
  */
 function resolveDriLifeStage(ageYears, sex, lifeStageType) {
-  const age = Number(ageYears);
-  if (!Number.isFinite(age) || age < 0) return null;
+  if (!Number.isFinite(Number(ageYears)) || Number(ageYears) < 0) return null;
+  const age = completedYears(Number(ageYears));
 
   if (lifeStageType === "pregnancy" || lifeStageType === "lactation") {
     if (age < 14) return null;
