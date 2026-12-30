@@ -517,13 +517,14 @@ export function assessDiet(p) {
   const macroKcal = protein * 4 + carbs * 4 + fat * 9;
   let macronutrients = null;
   if (macroKcal > 0 && present("protein_g") && present("carbs_g") && present("fat_g")) {
-    const amdr = DRI_AMDR_BY_AGE_BUCKET[amdrBucketForAge(ageYears)] || DRI_AMDR_BY_AGE_BUCKET.adults;
+    const bucket = amdrBucketForAge(ageYears);
+    const amdr = bucket ? DRI_AMDR_BY_AGE_BUCKET[bucket] || DRI_AMDR_BY_AGE_BUCKET.adults : null; // none for infants
     const pct = { protein: rnd((protein * 4 / macroKcal) * 100, 1), carbs: rnd((carbs * 4 / macroKcal) * 100, 1), fat: rnd((fat * 9 / macroKcal) * 100, 1) };
     const judge = (percent, range) => (!range ? null : percent < range.min_percent ? "below" : percent > range.max_percent ? "above" : "within");
     macronutrients = {
       average_grams: { protein: rnd(protein, 1), carbs: rnd(carbs, 1), fat: rnd(fat, 1) },
       percent_of_energy: pct,
-      amdr: {
+      amdr: amdr && {
         protein: { ...amdr.protein, status: judge(pct.protein, amdr.protein) },
         carbs: { ...amdr.carbohydrate, status: judge(pct.carbs, amdr.carbohydrate) },
         fat: { ...amdr.fat, status: judge(pct.fat, amdr.fat) },

@@ -4800,7 +4800,7 @@ async function handleDriLookup(request, url) {
     life_stage_label: stage.label,
     nutrient_count: nutrients.length,
     nutrients,
-    amdr: DRI_AMDR_BY_AGE_BUCKET[amdrBucket],
+    amdr: DRI_AMDR_BY_AGE_BUCKET[amdrBucket] ?? null,
     sodium_chronic_disease_risk_reduction_mg: sodiumCdrr?.mg_per_day ?? null,
     additional_macronutrient_recommendations: DRI_ADDITIONAL_MACRO_RECOMMENDATIONS,
   });
@@ -5108,20 +5108,32 @@ function flagLevel(value, cautionAt, avoidAt) {
   return "appropriate";
 }
 
-function evaluateDiabetes(totalNutrients) {
+// A total is partial when an ingredient did not resolve or has no value for the field.
+function isPartialTotal(ctx, field) {
+  return ctx.unresolvedIngredients.length > 0 || ctx.resolvedIngredients.some((ing) => ing.nutrients[field] == null);
+}
+
+// A partial total can still show a meal is too high, never that it is fine.
+function screenPartial(level, partial) {
+  return partial && level === "appropriate" ? null : level;
+}
+
+function evaluateDiabetes(totalNutrients, partial = false) {
   const carbs = totalNutrients.carbs_g ?? null;
   const fiber = totalNutrients.fiber_g ?? null;
   const reasons = [];
   // ADA carb-counting guidance commonly starts patients around 45-60g
   // carbohydrate per meal; 75g+ in one sitting is a large single-meal load.
-  const level = flagLevel(carbs, 60, 75);
+  const level = screenPartial(flagLevel(carbs, 60, 75), partial);
   if (level == null) {
     reasons.push("Carbohydrate content unknown for one or more ingredients — flag is incomplete.");
   } else {
     reasons.push(
       `Meal carries ${roundServingVal(carbs)}g carbohydrate (a common per-meal starting target is ~45-60g — adjust to the individual's own carb-counting plan).`
     );
-    if (fiber != null && carbs > 0) {
+    if (partial) {
+      reasons.push("Some ingredients have no carbohydrate value, so the true total is higher.");
+    } else if (fiber != null && carbs > 0) {
       const fiberRatio = fiber / carbs;
       reasons.push(
         fiberRatio < 0.1
@@ -5138,17 +5150,18 @@ function evaluateDiabetes(totalNutrients) {
   };
 }
 
-function evaluateHypertension(totalNutrients) {
+function evaluateHypertension(totalNutrients, partial = false) {
   const sodium = totalNutrients.sodium_mg ?? null;
   const potassium = totalNutrients.potassium_mg ?? null;
   const reasons = [];
   // DASH targets ~1500-2300mg sodium/day; roughly a third of that per meal
   // is a reasonable per-meal ceiling for a three-meal day.
-  const level = flagLevel(sodium, 400, 700);
+  const level = screenPartial(flagLevel(sodium, 400, 700), partial);
   if (level == null) {
     reasons.push("Sodium content unknown for one or more ingredients — flag is incomplete.");
   } else {
     reasons.push(`Meal carries ${roundServingVal(sodium)}mg sodium (DASH guidance targets 1500-2300mg/day total).`);
+    if (partial) reasons.push("Some ingredients have no sodium value, so the true total is higher.");
   }
   if (potassium != null) {
     reasons.push(`${roundServingVal(potassium)}mg potassium — DASH favors potassium-rich meals (fruit, vegetables, legumes) alongside the sodium limit.`);
@@ -5161,7 +5174,7 @@ function evaluateHypertension(totalNutrients) {
   };
 }
 
-function evaluateKidneyDisease(totalNutrients) {
+function evaluateKidneyDisease(totalNutrients, potassiumPartial = false, sodiumPartial = false) {
   const potassium = totalNutrients.potassium_mg ?? null;
   const sodium = totalNutrients.sodium_mg ?? null;
   const protein = totalNutrients.protein_g ?? null;
@@ -5172,7 +5185,8 @@ function evaluateKidneyDisease(totalNutrients) {
   const potassiumLevel = flagLevel(potassium, 700, 1000);
   const sodiumLevel = flagLevel(sodium, 400, 700);
   const levels = [potassiumLevel, sodiumLevel].filter((l) => l != null);
-  const worst = levels.includes("avoid") ? "avoid" : levels.includes("caution") ? "caution" : levels.length ? "appropriate" : null;
+  const known = levels.includes("avoid") ? "avoid" : levels.includes("caution") ? "caution" : levels.length ? "appropriate" : null;
+  const worst = screenPartial(known, potassiumPartial || sodiumPartial);
 
   reasons.push(
     potassium != null
@@ -5180,6 +5194,7 @@ function evaluateKidneyDisease(totalNutrients) {
       : "Potassium content unknown for one or more ingredients — flag is incomplete."
   );
   if (sodium != null) reasons.push(`${roundServingVal(sodium)}mg sodium.`);
+  if (potassiumPartial || sodiumPartial) reasons.push("Some ingredients have no potassium or sodium value, so the true totals are higher and the flag may be incomplete.");
   if (protein != null && protein > 30) {
     reasons.push(
       `${roundServingVal(protein)}g protein is high for a single meal on a protein-restricted CKD diet (typical restriction: 0.6-0.8g/kg/day) — check against the patient's prescribed protein target.`
@@ -5196,9 +5211,9 @@ function evaluateKidneyDisease(totalNutrients) {
 }
 
 const CONDITION_EVALUATORS = {
-  diabetes: (ctx) => evaluateDiabetes(ctx.totalNutrients),
-  hypertension: (ctx) => evaluateHypertension(ctx.totalNutrients),
-  kidney_disease: (ctx) => evaluateKidneyDisease(ctx.totalNutrients),
+  diabetes: (ctx) => evaluateDiabetes(ctx.totalNutrients, isPartialTotal(ctx, "carbs_g")),
+  hypertension: (ctx) => evaluateHypertension(ctx.totalNutrients, isPartialTotal(ctx, "sodium_mg")),
+  kidney_disease: (ctx) => evaluateKidneyDisease(ctx.totalNutrients, isPartialTotal(ctx, "potassium_mg"), isPartialTotal(ctx, "sodium_mg")),
   pregnancy: (ctx) => evaluatePregnancy(ctx.totalNutrients, ctx.age),
   paediatric: (ctx) => evaluatePaediatric(ctx.totalNutrients, ctx.age, ctx.sex),
   anaemia: (ctx) => evaluateAnaemia(ctx.totalNutrients, ctx.age, ctx.sex),

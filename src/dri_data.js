@@ -389,6 +389,7 @@ function amdrBucketForAge(ageYears) {
   ageYears = completedYears(ageYears);
   if (ageYears >= 1 && ageYears <= 3) return "children_1_3";
   if (ageYears >= 4 && ageYears <= 18) return "children_4_18";
+  if (ageYears < 1) return null; // no AMDR is set for infants
   return "adults";
 }
 
