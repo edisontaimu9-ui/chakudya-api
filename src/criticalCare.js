@@ -69,7 +69,7 @@ export const CHO_FAT_RATIOS = [
 
 export const ELECTROLYTE_TABLE = {
   phosphate: {
-    dosing: "Supplement 1-2 mg daily = 50 mmol/24h, or 0.08 mmol/kg over 8h",
+    dosing: "Supplement 1-2 g daily = 50 mmol/24h, or 0.08 mmol/kg over 8h",
     rapid_replacement: "15 mmol NaPO4 over 2h",
   },
   potassium: {

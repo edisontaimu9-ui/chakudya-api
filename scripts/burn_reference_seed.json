@@ -975,8 +975,8 @@
   "value": {
    "protein_to_nitrogen_divisor": 6.25,
    "uun_divisor": 0.8,
-   "constant_g": 4,
-   "formula_text": "Nitrogen Balance = (protein_intake_g / 6.25) - (UUN_g / 0.8) + 4"
+   "constant_g": -4,
+   "formula_text": "Nitrogen Balance = (protein_intake_g / 6.25) - (UUN_g / 0.8) - 4"
   },
   "unit": null,
   "source": "Rousseau AF et al. ESPEN endorsed recommendations: nutritional therapy in major burns. Clin Nutr 2013;32:497-502",

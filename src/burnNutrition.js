@@ -318,7 +318,7 @@ export const computeBurnGlycemicTargets = guard((inp, ref) => {
       percent_of_total_energy: { low: t.percent_energy_low, high: t.percent_energy_high },
       max_rate_mg_per_kg_per_min: t.max_rate_mg_per_kg_per_min,
       max_g_per_day: maxCarb !== undefined ? Math.round(maxCarb) : undefined,
-      standard_adult_reference_g_per_day: t.standard_adult_g_per_day,
+      standard_adult_reference_g_per_kg_per_day: t.standard_adult_g_per_day,
       kcal_per_day_range: kcalRange,
       note: t.carbohydrate_note,
     },

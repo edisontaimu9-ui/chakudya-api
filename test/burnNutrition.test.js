@@ -88,7 +88,7 @@ describe("protein", () => {
 describe("nitrogen balance", () => {
   test("balance and burned-tissue loss", () => {
     const x = d(computeBurnNitrogenBalance({ protein_intake_g: 100, uun_g: 10, open_wound_percent: 40, weight_kg: 70 }, ref));
-    assert.equal(x.nitrogen_balance_g_per_day, 7.5); assert.equal(x.interpretation, "positive (anabolic)");
+    assert.equal(x.nitrogen_balance_g_per_day, -0.5); assert.equal(x.interpretation, "negative (catabolic)");
     assert.equal(x.estimated_burned_tissue_nitrogen_loss.band, ">31% open wound"); assert.equal(x.estimated_burned_tissue_nitrogen_loss.total_g_per_day, 8.4);
   });
   test("negative and band edges", () => {
