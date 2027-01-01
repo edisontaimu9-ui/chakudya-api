@@ -6753,6 +6753,12 @@ const PACKAGED_FOOD_DB_NUTRIENT_FIELDS = [
   ...PACKAGED_FOOD_MICRONUTRIENT_FIELDS,
 ];
 
+// What a resubmission wipes from the rejected row it overwrites.
+const REJECTED_ENTRY_CLEARED = Object.fromEntries(
+  [...PACKAGED_FOOD_DB_NUTRIENT_FIELDS, "brand", "ingredients_text", "allergens", "ai_confidence", "ocr_raw"]
+    .map((field) => [field, null])
+);
+
 /**
  * If the values were read/entered "per serving" rather than "per 100g/100ml",
  * scale them so packaged_foods stays consistent with the rest of the database
@@ -6769,7 +6775,11 @@ function scaleNutrientsToPer100(fields, per, servingSizeText, nutrientKeys = PAC
   const amount = parseFloat(m[1]);
   if (!amount) return fields;
   const scale = 100 / amount;
-  const round2 = (n) => (typeof n === "number" ? Math.round(n * scale * 100) / 100 : n);
+  // Numbers sent as text are scaled too, so one entry never mixes per-serving and per-100 values.
+  const round2 = (v) => {
+    const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+    return typeof n === "number" && Number.isFinite(n) ? Math.round(n * scale * 100) / 100 : v;
+  };
   const out = { ...fields };
   for (const key of nutrientKeys) {
     if (out[key] != null) out[key] = round2(out[key]);
@@ -9777,7 +9787,8 @@ async function handlePackaged(request, url, db, id, isSubmit) {
       ? await db.update(
           "packaged_foods",
           duplicate.id,
-          { ...data, reviewed_at: null, reviewed_by: null, rejection_reason: null },
+          // Nothing of the rejected entry stays unless it is sent again.
+          { ...REJECTED_ENTRY_CLEARED, ...data },
           "PATCH"
         )
       : await db.insert("packaged_foods", data);
