@@ -1430,7 +1430,7 @@ function routePolicy(resource, method, param, action) {
   const isMemoryWrite = resource === "memory" && param === "write" && method === "POST";
   const isMemoryRecall = resource === "memory" && param === "recall" && (method === "GET" || method === "POST");
   const isMemoryConsolidate = resource === "memory" && param === "consolidate" && method === "POST";
-  const isAdminKeys = resource === "admin" && (param === "keys" || param === "overview" || param === "activity" || param === "monitoring" || param === "usage" || param === "health-history");
+  const isAdminKeys = resource === "admin" && (param === "keys" || param === "overview" || param === "activity" || param === "monitoring" || param === "usage" || param === "health-history" || param === "summary");
   const isBulkInsert =
     ["foods", "exchange", "renal", "formulas", "drug-interactions", "glycaemic-index", "bmi-for-age", "hc-velocity", "length-velocity", "weight-velocity", "muac-for-age", "length-height-for-age", "weight-for-age", "weight-for-length-height", "bmi-for-age-under-5", "hc-for-age", "fenton-preterm", "activity-energy"].includes(resource) &&
     param === "bulk" &&
@@ -11274,7 +11274,7 @@ async function authAndRateGate(request, env, ctx, db, resource, method, param, a
 
     // Managing other API keys is root-only — a per-consumer key can't
     // mint or revoke keys, so a single leaked non-root key can't escalate.
-    if (resource === "admin" && (param === "keys" || param === "overview" || param === "activity" || param === "monitoring" || param === "usage" || param === "health-history") && !admin.isRoot) {
+    if (resource === "admin" && (param === "keys" || param === "overview" || param === "activity" || param === "monitoring" || param === "usage" || param === "health-history" || param === "summary") && !admin.isRoot) {
       tellSecurity(notifyAdminDenied, { role: admin.role, required: "root", label: admin.label });
       return { response: unauthorized("Only the root admin key can manage API keys") };
     }
