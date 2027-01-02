@@ -8631,7 +8631,7 @@ paths:
       tags:
       - Biochemistry
       summary: Interpret one or more lab results as low, normal, high or a category (API key)
-      description: 'Send an age (age_years, age_months or age_days), optional sex, and results [{analyte, value, unit}] (up to 40), or analyte, value and unit for a single result. Age 18 or more uses the adult set, younger the paediatric set. The unit is required. Where the stored ranges differ by sex, method, altitude, blood-gas sample, CVD risk, diabetes target, elderly or premature and the request does not say which, all are evaluated; if they disagree the status is indeterminate and needs names what to send. A bad item is reported in its own result. Reference and educational use; the range on the patient lab report takes precedence.'
+      description: 'Send an age (age_years, age_months or age_days), optional sex, and results [{analyte, value, unit}] (up to 40), or analyte, value and unit for a single result. Age 18 or more uses the adult set, younger the paediatric set. The unit is required. Where the stored ranges differ by sex, method, altitude, blood-gas sample, CVD risk, diabetes target, elderly or premature and the request does not say which, all are evaluated; if they disagree the status is indeterminate and needs names what to send. A bad item is reported in its own result. Urea and BUN are two analytes: BUN (mg/dL) = urea (mg/dL) / 2.14. When a result is compared with a range of the other one, conversion and range_analyte say so, and input stays as it was sent. Reference and educational use; the range on the patient lab report takes precedence.'
       requestBody:
         required: true
         content:

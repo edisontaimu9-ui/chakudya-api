@@ -28,9 +28,9 @@ describe("registry", () => {
     }
     assert.equal(new Set(ANALYTES.map((a) => a.id)).size, ANALYTES.length);
   });
-  test("no row is claimed by two analytes, and the only unclaimed rows are the known note/category rows", () => {
+  test("no row is claimed by two analytes (but urea and BUN share theirs), and the only unclaimed rows are the known note/category rows", () => {
     const claimed = new Map();
-    for (const a of ANALYTES) for (const [re, set, name] of [[a.adult, ref.sets.adult, "adult"], [a.paed, ref.sets.paediatric, "paediatric"]]) {
+    for (const a of ANALYTES.filter((x) => x.id !== "bun")) for (const [re, set, name] of [[a.adult, ref.sets.adult, "adult"], [a.paed, ref.sets.paediatric, "paediatric"]]) {
       if (!re) continue;
       for (const r of set.filter((x) => re.test(x.item_key))) {
         const k = `${name}/${r.item_key}`;
@@ -289,5 +289,43 @@ describe("loading", () => {
     const empty = await loadBiochemistryReference(db({ ok: true, body: [] }), { now: 1 });
     assert.equal(empty.ok, false); assert.match(empty.error, /sql\/045/);
     clearBiochemistryReferenceCache();
+  });
+});
+
+describe("urea and BUN are two analytes", () => {
+  test("they share the same two stored rows", () => {
+    const [urea, bun] = ["urea", "bun"].map((id) => ANALYTES.find((a) => a.id === id));
+    assert.deepEqual([String(bun.adult), String(bun.paed)], [String(urea.adult), String(urea.paed)]);
+  });
+  const adult = { age_years: 30, sex: "female" }, child = { age_years: 5, sex: "female" };
+  test("urea in mg/dL is not read as BUN", () => {
+    const urea = one(adult, { analyte: "urea", value: 40, unit: "mg/dL" }), bun = one(adult, { analyte: "BUN", value: 40, unit: "mg/dL" });
+    assert.equal(urea.analyte, "urea"); near(urea.value_in_reference_unit, 6.67);
+    assert.equal(bun.analyte, "bun"); near(bun.value_in_reference_unit, 14.28);
+    assert.equal(bun.status, "high"); assert.notEqual(urea.status, bun.status);
+  });
+  test("mmol/L gives what it gave before", () => {
+    for (const analyte of ["urea", "bun"]) near(one(adult, { analyte, value: 6.7, unit: "mmol/L" }).value_in_reference_unit, 6.7);
+    near(one(child, { analyte: "urea", value: 3.57, unit: "mmol/L" }).value_in_reference_unit, 10);
+  });
+  test("the conversion is shown and the result that was sent is kept", () => {
+    const r = one(child, { analyte: "urea", value: 21.4, unit: "mg/dL" });
+    assert.deepEqual(r.input, { value: 21.4, unit: "mg/dL" });
+    assert.deepEqual(r.conversion.from, { analyte: "urea", value: 21.4, unit: "mg/dL" });
+    assert.equal(r.conversion.to.analyte, "bun"); assert.equal(r.conversion.to.value, 10);
+    assert.equal(r.conversion.formula, "BUN (mg/dL) = Urea (mg/dL) / 2.14");
+    assert.equal(r.range_analyte, "bun"); assert.match(r.range.display, /\(as BUN\)$/);
+    for (const same of [one(child, { analyte: "bun", value: 10, unit: "mg/dL" }), one(adult, { analyte: "urea", value: 5, unit: "mmol/L" })]) {
+      assert.equal(same.conversion, undefined); assert.equal(same.range_analyte, undefined);
+    }
+  });
+  test("a range can be asked for in the unit of the result", () => {
+    const bun = d(biochemistryLookup({ ...child, analyte: "bun", unit: "mg/dL" }, ref)).ranges[0], urea = d(biochemistryLookup({ ...child, analyte: "urea", unit: "mg/dL" }, ref)).ranges[0];
+    near(urea.range_in_requested_unit.max, bun.range_in_requested_unit.max * 2.14, 0.05);
+  });
+  test("a name that says both is refused, and both are listed with their units", () => {
+    for (const analyte of ["urea/BUN", "Urea / blood urea nitrogen"]) assert.equal(one(adult, { analyte, value: 40, unit: "mg/dL" }).code, "unknown_analyte");
+    const list = d(biochemistryAnalytes({}, ref)).analytes.filter((a) => ["urea", "bun"].includes(a.id));
+    assert.deepEqual(list.map((a) => [a.id, [...a.accepted_units].sort()]), [["urea", ["mg/dl", "mmol/l"]], ["bun", ["mg/dl", "mmol/l"]]]);
   });
 });

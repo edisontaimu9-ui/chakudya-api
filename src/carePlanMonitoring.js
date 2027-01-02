@@ -65,7 +65,7 @@ const isRefeed = (t) => t === "refeeding_high" || t === "refeeding_moderate";
 /** Pick by setting then risk: spec = { hospital: [high, routine], outpatient: [high, routine], community: [high, routine] }. */
 const byRisk = (setting, tier, spec) => spec[setting][tier === "routine" ? 1 : 0];
 
-const FAST_LAB = /sodium|potass|magnes|phosph|calcium|glucose|urea|creatinine|bicarb|chlorid|lactate/i;
+const FAST_LAB = /sodium|potass|magnes|phosph|calcium|glucose|urea|\bbun\b|creatinine|bicarb|chlorid|lactate/i;
 function labTiming(analyte, setting, hi) {
   if (FAST_LAB.test(analyte)) {
     if (setting === "hospital") return hi ? { frequency: "every 2 days", review: "1 week" } : { frequency: "weekly", review: "2 weeks" };

@@ -58,7 +58,10 @@ const UF = {
   calcium: { "mmol/l": 1, "mg/dl": 0.2495, "meq/l": 0.5 },
   phosphate: { "mmol/l": 1, "mg/dl": 0.3229 },
   magnesium: { "mmol/l": 1, "meq/l": 0.5, "mg/dl": 0.4114 },
-  urea: { "mmol/l": 1, "mg/dl": 0.357 }, // mg/dl here means BUN (urea nitrogen), the way the paediatric table reports it
+  // Urea and BUN (blood urea nitrogen) are two analytes. BUN counts only the nitrogen: BUN (mg/dL) = urea (mg/dL) / 2.14.
+  // "as bun" / "as urea" is the unit of a stored range that is for the other one.
+  urea: { "mmol/l": 1, "mg/dl": 0.357 / 2.14, "mg/dl as bun": 0.357 },
+  bun: { "mmol/l": 1, "mg/dl": 0.357, "mg/dl as urea": 0.357 / 2.14 },
   urate: { "mmol/l": 1, "umol/l": 0.001, "mg/dl": 0.05948 },
   protein: { "g/l": 1, "g/dl": 10 },
   fibrinogen: { "g/l": 1, "mg/dl": 0.01, "g/dl": 10 },
@@ -105,7 +108,9 @@ export const ANALYTES = [
   A("potassium", "Potassium", ["k"], /^potassium$/, /^potassium_/, { u: "mono" }),
   A("chloride", "Chloride", ["cl"], /^chloride$/, /^chloride_/, { u: "mono" }),
   A("bicarbonate", "Bicarbonate / total CO2", ["hco3", "co2", "total co2", "carbon dioxide"], /^bicarbonate$/, /^co2_venous_all$/, { u: "mono" }),
-  A("urea", "Urea / blood urea nitrogen", ["bun", "blood urea nitrogen", "urea nitrogen"], /^urea$/, /^bun_all$/, { u: "urea" }),
+  // These two share the stored ranges: the adult table has urea, the paediatric one BUN.
+  A("urea", "Urea", ["serum urea", "blood urea"], /^urea$/, /^bun_all$/, { u: "urea" }),
+  A("bun", "Blood urea nitrogen (BUN)", ["blood urea nitrogen", "urea nitrogen", "serum urea nitrogen"], /^urea$/, /^bun_all$/, { u: "bun" }),
   A("creatinine", "Creatinine", ["serum creatinine", "scr"], /^creatinine_(male|female)$/, /^creatinine_(cord|newborn|child|adolescent|adult_male|adult_female)$/, { u: "crea" }),
   A("creatinine_clearance", "Creatinine clearance", ["crcl"], /^creatinine_clearance_(male|female)$/, /^creatinine_clearance_all$/),
   A("egfr", "eGFR (CKD G-category)", ["gfr", "estimated gfr", "ckd stage"], /^gfr_g\d[ab]?$/, null, { kind: "category", flags: { gfr_g1: "normal", gfr_g2: "low", gfr_g3a: "low", gfr_g3b: "low", gfr_g4: "low", gfr_g5: "low" } }),
@@ -266,7 +271,16 @@ const rowsFor = (ref, def, set) => {
   return rows;
 };
 const noteRow = (ref, set, key) => ref.sets[set].find((r) => r.item_key === key);
-const rowUnit = (def, row) => canonUnit(def.unitOverride?.[row.set] ?? row.unit);
+/** "bun" when the stored range is for BUN and the result is urea, "urea" the other way round, else null. */
+const otherAnalyte = (def, row) => {
+  const other = { urea: "bun", bun: "urea" }[def.id];
+  return other && row.item_key.startsWith(other) ? other : null;
+};
+const rowUnit = (def, row) => {
+  const unit = canonUnit(def.unitOverride?.[row.set] ?? row.unit);
+  const other = otherAnalyte(def, row);
+  return other && unit === "mg/dl" ? `mg/dl as ${other}` : unit;
+};
 
 // ── interval maths ───────────────────────────────────────────────────────────
 
@@ -437,7 +451,10 @@ function matchOf(r) {
 }
 
 function describeRow(def, r) {
-  return { reference_set: r.set, ...matchOf(r), range: rangeOf(r, r.unit ?? undefined), unit: r.unit ?? null, source: r.source, ...(r.notes ? { row_notes: r.notes } : {}), ...(r.value.text && def.kind !== "category" ? { comment: r.value.text } : {}) };
+  // So that nobody reads a BUN range as one for the urea result beside it.
+  const other = otherAnalyte(def, r);
+  const range = rangeOf(r, r.unit ?? undefined);
+  return { reference_set: r.set, ...matchOf(r), range: other ? { ...range, display: `${range.display} (as ${other === "bun" ? "BUN" : "urea"})` } : range, ...(other ? { range_analyte: other } : {}), unit: r.unit ?? null, source: r.source, ...(r.notes ? { row_notes: r.notes } : {}), ...(r.value.text && def.kind !== "category" ? { comment: r.value.text } : {}) };
 }
 
 /** The unit the request value is in, converted to the row's unit. Returns { value, converted } or { error }. */
@@ -453,7 +470,23 @@ function toRowUnit(def, row, v, userUnit) {
 function acceptedUnits(def, rows) {
   const out = new Set(rows.map((r) => rowUnit(def, r)).filter((u) => u && !UNITLESS.has(u)));
   if (def.u) for (const k of Object.keys(UF[def.u])) out.add(k);
-  return [...out];
+  return [...new Set([...out].map((u) => u.replace(/ as (bun|urea)$/, "")))];
+}
+
+/** How a urea result was compared with a BUN range, or the other way round; else null. The result itself never changes. */
+function ureaAndBun(def, row, inUnit, v, unit) {
+  const other = otherAnalyte(def, row);
+  if (!other) return null;
+  const a = def.id === "urea" ? "Urea" : "BUN", b = def.id === "urea" ? "BUN" : "Urea";
+  const mass = canonUnit(unit) === "mg/dl", toMass = canonUnit(row.unit) === "mg/dl";
+  const formula = mass && toMass ? (a === "Urea" ? "BUN (mg/dL) = Urea (mg/dL) / 2.14" : "Urea (mg/dL) = BUN (mg/dL) x 2.14")
+    : toMass ? (b === "BUN" ? "BUN (mg/dL) = Urea (mmol/L) / 0.357" : "Urea (mg/dL) = BUN (mmol/L) / 0.357 x 2.14")
+      : mass ? (a === "BUN" ? "Urea (mmol/L) = BUN (mg/dL) x 0.357" : "BUN (mmol/L) = Urea (mg/dL) / 2.14 x 0.357")
+        : `${b} (mmol/L) = ${a} (mmol/L), since each counts molecules of urea`;
+  return {
+    from: { analyte: def.id, value: v, unit: unit ?? null }, to: { analyte: other, value: sig(inUnit), unit: row.unit ?? null }, formula,
+    note: "Only to compare with the stored range. The result that was sent is unchanged.",
+  };
 }
 
 const DX_KEYS = ["dx_normal", "dx_ifg", "dx_diabetes"];
@@ -532,13 +565,13 @@ function interpretItem(ref, patient, item) {
   if (res.gap) pushNote("The age falls between two stored age bands; the nearest band was used.");
   if (cands.some((c) => c.age_window_basis === "label_assumed")) pushNote("The age window for this row comes from its label (assumed: child = 1 to <12 years, adolescent = 12 to <18 years), not from stored bounds.");
   if (res.set === SET_PAED && !res.fallback) pushNote("Paediatric ranges are in conventional units and depend on age, sex and method; use the range on the patient's lab report where one exists.");
-  if (def.id === "urea" && userUnit === "mg/dl") pushNote("mg/dl is read as urea nitrogen (BUN), as the paediatric table reports it.");
   if (def.id === "glucose" && res.set === SET_ADULT) pushNote("The adult range is for fasting glucose.");
   for (const c of cands) { const a = augment(def, ref, res.set, c.value_in_reference_unit); if (a) { c.diagnostic_category = a.diagnostic_category; pushNote(a.note); } }
 
   const statuses = new Set(cands.map((c) => c.status));
   const overall = statuses.size === 1 ? [...statuses][0] : "indeterminate";
-  const result = { ...base, status: overall, reference_set: res.set };
+  const conversion = ureaAndBun(def, res.rows[0], probe.value, v, item.unit);
+  const result = { ...base, status: overall, reference_set: res.set, ...(conversion ? { conversion } : {}) };
   if (def.goal && overall !== "indeterminate") result.goal_status = overall === "normal" ? "within_goal" : "above_goal";
   if (cands.length === 1) Object.assign(result, cands[0]);
   else {
